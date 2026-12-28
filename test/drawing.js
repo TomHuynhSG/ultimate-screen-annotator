@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { drag, it, js, key, profile, run, shot, sleep, step, until } from './harness.js';
+import { Store } from '../src/main/store.js';
 
 let overlay;
 
@@ -182,6 +183,44 @@ step('toolbar tooltips name the tool and its keys, beside the bar', async () => 
   it.runAction('exitDraw');
 });
 
+step('dragging the corner resizes the toolbar', async () => {
+  const send = (type, x, y, extra = {}) => {
+    const [left, top] = it.toolbar.getPosition();
+    it.toolbar.webContents.sendInputEvent({ type, x: x - left, y: y - top, globalX: x, globalY: y, button: 'left', ...extra });
+  };
+  const pull = async (dx, dy) => {
+    const b = it.toolbar.getBounds(), x = b.x + b.width - 8, y = b.y + b.height - 8;
+    send('mouseMove', x, y);
+    send('mouseDown', x, y, { clickCount: 1 });
+    for (const part of [0.3, 0.6, 1]) { send('mouseMove', Math.round(x + dx * part), Math.round(y + dy * part), { modifiers: ['leftButtonDown'] }); await sleep(60); }
+    send('mouseUp', x + dx, y + dy, { clickCount: 1 });
+    await sleep(250);
+  };
+  if (!it.session.drawing) it.runAction('toggleDraw');
+  await sleep(300);
+  const before = it.toolbar.getBounds();
+  await pull(20, 140);
+  const bigger = it.toolbar.getBounds();
+  assert.ok(Math.abs(bigger.height - before.height - 140) < 25 && bigger.width > before.width, `${before.height} -> ${bigger.height}`);
+  assert.ok(it.store.data.toolbar.scale > 1.1, 'remembered');
+  await shot(it.toolbar, 'toolbar-big');
+  await pull(-60, -700);
+  assert.equal(it.store.data.toolbar.scale, 0.7, 'stops at the smallest size');
+  await shot(it.toolbar, 'toolbar-small');
+  const area = screen.getDisplayMatching(it.toolbar.getBounds()).workArea;
+  await js(it.toolbar, `annotator.updateSettings({ toolbar: { scale: 1.6 } })`);
+  await sleep(300);
+  const most = it.toolbar.getBounds();
+  assert.ok(most.y >= area.y && most.height <= area.height + 1, `${most.height} fits ${area.height}`);
+  assert.ok(most.height > bigger.height, 'the window grew along');
+  const b = it.toolbar.getBounds();
+  for (const clickCount of [1, 2]) for (const type of ['mouseDown', 'mouseUp']) send(type, b.x + b.width - 8, b.y + b.height - 8, { clickCount });
+  await sleep(300);
+  assert.equal(it.store.data.toolbar.scale, 1, 'double-click: normal size');
+  assert.deepEqual(it.toolbar.getSize(), [before.width, before.height]);
+  it.runAction('exitDraw');
+});
+
 step('horizontal toolbar fits', async () => {
   await js(it.toolbar, `annotator.updateSettings({ toolbar: { orientation: 'horizontal' } })`);
   await sleep(300);
@@ -195,9 +234,12 @@ step('horizontal toolbar fits', async () => {
 });
 
 step('settings are saved', async () => {
+  await js(it.toolbar, `annotator.updateSettings({ toolbar: { scale: 1.25 } })`);
+  await sleep(200);
   it.store.flush();
   const saved = JSON.parse(fs.readFileSync(path.join(profile, 'settings.json'), 'utf8'));
   assert.equal(saved.toolbar.orientation, 'horizontal');
+  assert.equal(new Store(path.join(profile, 'settings.json'), false).data.toolbar.scale, 1.25, 'the size is there after a restart');
   assert.equal(saved.last.tool, 'laser');
 });
 

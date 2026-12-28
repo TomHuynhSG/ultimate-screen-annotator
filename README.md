@@ -109,7 +109,14 @@ Turn it on with **F** while drawing (**Ctrl+Alt+F** from any app), and new drawi
 
 ![The toolbar at rest, with a green Draw button, and the full toolbar while drawing, with a tooltip showing the arrow tool and its keys](docs/images/toolbar.png)
 
-The floating toolbar has every tool, and shrinks to a few buttons when you are not drawing. **Draw** starts drawing and **Stop** gives you the mouse back. Point at any button to see its name and shortcut. Drag the toolbar by the handle at its end. It can be vertical, horizontal or hidden, and is left out of screen shares by default.
+The floating toolbar has every tool, and shrinks to a few buttons when you are not drawing.
+
+- **Draw** starts drawing, and **Stop** gives you the mouse back.
+- **Point at any button** to see its name and shortcut.
+- **Move it** by the handle at its end.
+- **Resize it** by dragging its bottom right corner, from 70% to 160%. Double-click the corner for normal size.
+
+It stays where you put it, at the size you chose, the next time you open the app. It can be vertical, horizontal or hidden, and is left out of screen shares by default.
 
 ## Screenshots
 
@@ -228,7 +235,7 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 | Auto-fade | On or off, delay, fade length, waiting until you pause, fading on boards |
 | Screenshots | Their shortcuts, automatic copying, the folder to save in, and your Imgur Client ID |
 | Pens and colours | Fitting the highlighter to text, and the 8 colours |
-| Toolbar | Show, shrink, layout, and hiding it from screen shares |
+| Toolbar | Show, shrink, size, layout, and hiding it from screen shares |
 | General | Clearing when you stop drawing, and opening when you sign in |
 
 | Screenshots | Auto-fade |

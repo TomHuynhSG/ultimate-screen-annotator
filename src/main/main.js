@@ -188,7 +188,7 @@ function placeTip({ width, height }) {
   if (!tipAt || !tooltip) return;
   const bar = toolbar.getBounds();
   const area = screen.getDisplayMatching(bar).workArea;
-  const gap = 6 - SHADOW;
+  const gap = 6 - Math.round(SHADOW * store.data.toolbar.scale);
   const spot = store.data.toolbar.orientation === 'horizontal'
     ? { x: bar.x + tipAt.x - width / 2, y: bar.y - gap - height >= area.y ? bar.y - gap - height : bar.y + bar.height + gap }
     : { x: bar.x + bar.width + gap + width <= area.x + area.width ? bar.x + bar.width + gap : bar.x - gap - width, y: bar.y + tipAt.y - height / 2 };

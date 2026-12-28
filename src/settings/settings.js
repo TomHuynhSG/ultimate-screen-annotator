@@ -134,7 +134,7 @@ $('#try').addEventListener('click', () => api.action('toggleDraw'));
 // ---------------------------------------------------------- other settings
 
 const fields = [...document.querySelectorAll('[data-setting]')];
-const seconds = (v) => `${Number(v)} s`;
+const amount = (field, v) => (field.dataset.unit === '%' ? `${Math.round(v * 100)}%` : `${Number(v)} s`);
 
 for (const field of fields) {
   const [section, key] = field.dataset.setting.split('.');
@@ -150,7 +150,7 @@ function renderFields() {
     const value = field.dataset.setting.split('.').reduce((o, k) => o[k], state.settings);
     if (field.type === 'checkbox') field.checked = value;
     else if (field.type !== 'text' || field !== document.activeElement) field.value = value;
-    if (field.type === 'range') field.nextElementSibling.textContent = seconds(value);
+    if (field.type === 'range') field.nextElementSibling.textContent = amount(field, value);
   }
   $('#login input').disabled = !state.packaged;
   $('#login-note').hidden = state.packaged;

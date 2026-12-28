@@ -4,7 +4,7 @@ import { normalizeCombo, isSafeGlobal } from './keys.js';
 /** Stroke widths in pixels, thinnest to thickest. */
 export const SIZES = [3, 5, 8, 12, 18];
 
-export const LIMITS = { fadeDelay: [0.5, 60], fadeDuration: [0.1, 5] };
+export const LIMITS = { fadeDelay: [0.5, 60], fadeDuration: [0.1, 5], toolbarScale: [0.7, 1.6] };
 
 export function defaultShortcuts(isMac) {
   return Object.fromEntries(ACTIONS.map((a) => [a.id, {
@@ -23,7 +23,7 @@ export function defaultSettings(isMac) {
     palette: ['#e5322d', '#f5871f', '#ffd21f', '#1fa84a', '#1f7ae0', '#8b3fd9', '#ffffff', '#111111'],
     fade: { enabled: false, delay: 5, duration: 1, together: true, onBoard: false },
     toolbar: {
-      visible: true, orientation: 'vertical', collapse: true, hideFromCapture: true, position: null,
+      visible: true, orientation: 'vertical', collapse: true, hideFromCapture: true, position: null, scale: 1,
     },
     highlighter: { fitText: true },
     screenshot: { autoCopy: true, folder: null, imgurClientId: '' },
@@ -108,6 +108,7 @@ export function sanitizeSettings(raw, isMac) {
       orientation: bar.orientation === 'horizontal' ? 'horizontal' : 'vertical',
       collapse: bool(bar.collapse, true),
       hideFromCapture: bool(bar.hideFromCapture, true),
+      scale: num(bar.scale, LIMITS.toolbarScale, d.toolbar.scale),
       position: Number.isFinite(pos.x) && Number.isFinite(pos.y)
         ? { x: Math.round(pos.x), y: Math.round(pos.y) } : null,
     },

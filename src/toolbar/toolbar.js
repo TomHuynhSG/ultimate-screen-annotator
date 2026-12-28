@@ -1,11 +1,13 @@
 import { ICONS } from '../shared/icons.js';
 import { TOOLS, actionLabel } from '../shared/actions.js';
+import { LIMITS } from '../shared/config.js';
 import { comboLabels } from '../shared/keys.js';
 import { RULE, button, group, refresh, sizes, swatches, three } from '../shared/toolbox.js';
 
 const api = window.annotator;
 const bar = document.getElementById('bar');
 const frame = document.getElementById('frame');
+const corner = document.getElementById('corner');
 let layout = null; // rebuilt only when it changes
 const tips = new Map(); // action -> { label, keys }
 
@@ -25,6 +27,54 @@ function build(full) {
   );
   bar.innerHTML = parts.join('');
 }
+
+// ------------------------------------------------------------------- size
+
+let scale = 1;      // as chosen
+let resizing = null; // { x, y, width, height, scale } while dragging the corner
+
+/** Show at the chosen size, or smaller if that would not fit on this screen. */
+function applyScale() {
+  frame.style.zoom = scale;
+  const { width, height } = frame.getBoundingClientRect();
+  const room = Math.min(1, screen.availWidth / width, screen.availHeight / height);
+  if (room < 1) frame.style.zoom = scale * room;
+  reportSize(); // zooming alone does not always count as a resize
+}
+
+/** The window is made exactly as big as the toolbar. */
+function reportSize() {
+  const { width, height } = frame.getBoundingClientRect();
+  api.toolbarSize(width, height);
+}
+
+function finishResize() {
+  if (!resizing) return;
+  resizing = null;
+  corner.classList.remove('active');
+  api.updateSettings({ toolbar: { scale } });
+}
+
+corner.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  hideTip();
+  const { width, height } = frame.getBoundingClientRect();
+  resizing = { x: e.screenX, y: e.screenY, width, height, scale: Number(frame.style.zoom) };
+  corner.setPointerCapture(e.pointerId);
+  corner.classList.add('active');
+});
+corner.addEventListener('pointermove', (e) => {
+  if (!resizing) return;
+  const { x, y, width: w, height: h, scale: from } = resizing;
+  // How far along the diagonal the pointer has gone, so that the corner stays under it.
+  const grown = ((e.screenX - x) * w + (e.screenY - y) * h) / (w * w + h * h);
+  const [least, most] = LIMITS.toolbarScale;
+  scale = Math.round(Math.min(most, Math.max(least, from * (1 + grown))) * 100) / 100;
+  applyScale();
+});
+corner.addEventListener('pointerup', finishResize);
+corner.addEventListener('pointercancel', finishResize);
+corner.addEventListener('dblclick', () => api.updateSettings({ toolbar: { scale: 1 } }));
 
 api.onState((s) => {
   const { toolbar, fade } = s.settings;
@@ -56,6 +106,8 @@ api.onState((s) => {
     ? `${ICONS.mouse}<span>Stop</span>` : `${ICONS.pen}<span>Draw</span>`;
   const fadeButton = bar.querySelector('[data-action=toggleFade]');
   if (fadeButton) fadeButton.innerHTML = fade.enabled ? `${fade.delay}s` : ICONS.fade;
+  if (!resizing) scale = toolbar.scale;
+  applyScale();
 });
 
 // Tooltips live in a small window of their own, as there is no room for them in this one.
@@ -80,6 +132,15 @@ bar.addEventListener('pointerover', (e) => {
   }, wait);
 });
 bar.addEventListener('pointerleave', hideTip);
+corner.addEventListener('pointerenter', () => {
+  hideTip();
+  tipTimer = setTimeout(() => {
+    if (resizing) return;
+    const { left, top, width, height } = corner.getBoundingClientRect();
+    api.tip.show({ label: 'Drag to resize, double-click for normal size', keys: [], x: left + width / 2, y: top + height / 2 });
+  }, 500);
+});
+corner.addEventListener('pointerleave', hideTip);
 bar.addEventListener('pointerdown', () => { clearTimeout(tipTimer); api.tip.show(null); });
 
 bar.addEventListener('click', (e) => {
@@ -88,9 +149,6 @@ bar.addEventListener('click', (e) => {
 });
 window.addEventListener('contextmenu', (e) => e.preventDefault());
 
-new ResizeObserver(() => {
-  const { width, height } = frame.getBoundingClientRect();
-  api.toolbarSize(width, height);
-}).observe(frame);
+new ResizeObserver(reportSize).observe(frame);
 
 api.ready();
