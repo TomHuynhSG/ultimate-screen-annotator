@@ -63,7 +63,8 @@ tr:hover .remove, .remove:focus-visible { opacity: 1; }
 .range { display: flex; align-items: center; gap: 12px; }
 .range input { width: 200px; accent-color: var(--accent); }
 output { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
-select { font: inherit; color: inherit; background: var(--key); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+select, .text { width: auto; } .text { width: 190px; }
+select, .text { font: inherit; color: inherit; background: var(--key); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
 .switch { appearance: none; flex: none; margin: 0; width: 38px; height: 22px; border-radius: 11px; background: light-dark(#a9b5ae, #4b5852); position: relative; cursor: pointer; transition: background .15s; }
 .switch::before { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
 .switch:checked { background: light-dark(#1d6b4d, #3f9871); }

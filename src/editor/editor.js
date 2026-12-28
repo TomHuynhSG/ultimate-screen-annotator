@@ -21,8 +21,8 @@ let unit = 1; // picture pixels per CSS pixel on the screen it came from
 let last = null;
 
 // Which version of the drawing is on screen, on the clipboard and on disk.
-let version = 0, copied = -1, saved = -1;
-const isDirty = () => version > 0 && copied !== version && saved !== version;
+let version = 0, copied = -1, saved = -1, uploaded = -1;
+const isDirty = () => version > 0 && ![copied, saved, uploaded].includes(version);
 
 const pen = () => penOf({ last, palette: state.settings.palette });
 
@@ -119,6 +119,7 @@ function copyNow() {
 }
 
 async function finish() {
+  if (dialog.open && dialog.dataset.stage === 'busy') return; // wait for the upload
   surface.settle();
   await copying;
   shot.close(isDirty());
@@ -130,6 +131,87 @@ $('copy').addEventListener('click', copyNow);
 $('save').addEventListener('click', () => save());
 $('save-as').addEventListener('click', () => save(true));
 $('reveal').addEventListener('click', () => shot.showFile());
+
+// ------------------------------------------------------------------- Imgur
+
+const dialog = $('imgur');
+
+/** Show the pop-up: 'setup', 'busy', 'done' or 'failed'. */
+function showImgur(stage, { note = '', problem = false } = {}) {
+  const [title, text, go] = {
+    setup: ['Connect to Imgur', 'Imgur asks every app for a Client ID. Get one free on their site (an account is needed; choose anonymous usage if asked), then paste it here. You only do this once.', 'Save and upload'],
+    busy: ['Uploading to Imgur…', '', ''],
+    done: ['On Imgur', 'Anyone with a link can see this picture.', ''],
+    failed: ['The upload did not work', '', 'Try again'],
+  }[stage];
+  $('imgur-title').textContent = title;
+  $('imgur-text').textContent = text;
+  $('imgur-setup').hidden = stage !== 'setup' && stage !== 'failed';
+  $('imgur-links').hidden = $('imgur-delete').hidden = stage !== 'done';
+  $('imgur-go').hidden = !go;
+  $('imgur-go').textContent = go;
+  $('imgur-close').disabled = stage === 'busy';
+  imgurNote(note, problem);
+  dialog.dataset.stage = stage;
+  if (!dialog.open) dialog.showModal();
+}
+
+function imgurNote(note, problem = false) {
+  $('imgur-note').textContent = note;
+  $('imgur-note').classList.toggle('problem', problem);
+}
+
+async function upload() {
+  if (dialog.dataset.stage === 'busy' && dialog.open) return;
+  surface.settle();
+  $('client-id').value = state.settings.screenshot.imgurClientId;
+  if (!$('client-id').value) { showImgur('setup'); $('client-id').focus(); return; }
+  showImgur('busy');
+  const target = version;
+  await copying; // a picture still being copied must not replace the link
+  const result = await api.imgur.upload(await render());
+  if (result.error) { showImgur('failed', { note: result.error, problem: true }); return; }
+  uploaded = target;
+  if (result.copied) copied = -1; // the link has taken the picture's place
+  shot.dirty(isDirty());
+  $('image-link').value = result.image;
+  $('page-link').value = result.page;
+  const note = result.copied ? 'Image link copied to clipboard' : 'Use Copy to copy a link';
+  showImgur('done', { note });
+  say(`Uploaded to Imgur. ${note}`);
+}
+
+$('upload').addEventListener('click', upload);
+$('imgur-go').addEventListener('click', () => {
+  const id = $('client-id').value.trim();
+  if (!/^\w{5,64}$/.test(id)) { imgurNote('That does not look like a Client ID. It is a short code of letters and numbers.', true); return; }
+  state.settings.screenshot.imgurClientId = id;
+  api.updateSettings({ screenshot: { imgurClientId: id } });
+  upload();
+});
+$('imgur-setup').addEventListener('submit', (e) => { e.preventDefault(); $('imgur-go').click(); });
+$('register').addEventListener('click', () => api.imgur.open('register'));
+$('imgur-close').addEventListener('click', () => dialog.close());
+dialog.addEventListener('cancel', (e) => { if (dialog.dataset.stage === 'busy') e.preventDefault(); });
+dialog.addEventListener('click', async (e) => {
+  const { copy: toCopy, open } = e.target.dataset;
+  if (open) api.imgur.open(open);
+  if (!toCopy) return;
+  await api.imgur.copy(toCopy);
+  copied = -1;
+  shot.dirty(isDirty());
+  imgurNote(toCopy === 'page' ? 'Page link copied to clipboard' : 'Image link copied to clipboard');
+});
+$('imgur-delete').addEventListener('click', async () => {
+  $('imgur-delete').disabled = true;
+  const result = await api.imgur.remove();
+  $('imgur-delete').disabled = false;
+  if (result.error) { imgurNote(result.error, true); return; }
+  uploaded = -1;
+  shot.dirty(isDirty());
+  dialog.close();
+  say('Deleted from Imgur. The links no longer work');
+});
 
 // ------------------------------------------------------- tools and shortcuts
 
@@ -174,6 +256,7 @@ $('save').title = comboText(`${main}+S`, api.isMac);
 $('save-as').title = comboText(`${main}+Shift+S`, api.isMac);
 
 window.addEventListener('keydown', (e) => {
+  if (dialog.open) return; // typing in the pop-up
   const combo = state && bitmap && comboFromEvent(e, api.isMac);
   if (!combo) return;
   if (FIXED[combo]) {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Scene, bounds, constrain, hits, pageAround } from '../src/overlay/scene.js';
 import { findTextLine } from '../src/overlay/textline.js';
 import { comboFromEvent, comboText, isSafeGlobal, normalizeCombo } from '../src/shared/keys.js';
-import { penOf, selectPen, assignShortcut, defaultSettings, defaultShortcuts, sanitizeSettings } from '../src/shared/config.js';
+import { migrate, penOf, selectPen, assignShortcut, defaultSettings, defaultShortcuts, sanitizeSettings } from '../src/shared/config.js';
 
 const line = () => ({ type: 'line', a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, width: 4 });
 const FADE = { delay: 1000, duration: 500 };
@@ -192,6 +192,23 @@ test('the page grows around drawings that stick out, and only on those sides', (
   assert.deepEqual(page({ type: 'text', a: { x: 750, y: 580 }, w: 100, h: 30, width: 4 }), [0, 0, 860, 620]);
   const arrow = bounds(box(100, 100, 300, 100, 'arrow'));
   assert.ok(arrow.top < 95 && arrow.bottom > 105, 'the arrow head counts');
+});
+
+test('old screenshot shortcuts move to Alt+Shift, chosen ones stay', () => {
+  const old = defaultSettings(false);
+  delete old.version;
+  Object.assign(old.shortcuts.shotArea, { global: 'Control+Alt+1' });
+  Object.assign(old.shortcuts.shotWindow, { global: 'F8' });
+  Object.assign(old.shortcuts.shotScreen, { global: 'Control+Alt+3' });
+  Object.assign(old.shortcuts.pen, { global: 'Alt+Shift+3' });
+  const now = sanitizeSettings(migrate(old, false), false);
+  assert.equal(now.shortcuts.shotArea.global, 'Alt+Shift+1');
+  assert.equal(now.shortcuts.shotWindow.global, 'F8');
+  assert.equal(now.shortcuts.shotScreen.global, 'Control+Alt+3', 'the new keys were taken');
+  assert.equal(now.version, 2);
+  now.shortcuts.shotArea.global = 'Control+Alt+1';
+  assert.equal(migrate(now, false).shortcuts.shotArea.global, 'Control+Alt+1', 'only once');
+  assert.deepEqual(migrate({}, false), {});
 });
 
 test('damaged settings fall back to safe values', () => {

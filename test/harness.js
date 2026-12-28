@@ -1,6 +1,6 @@
 // Starts the real app with throwaway settings and runs steps against it.
 // Screenshots of the app's own windows go to $SHOTS, if set.
-import { app, BrowserWindow, clipboard, nativeImage } from 'electron';
+import { app, BrowserWindow, clipboard, nativeImage, net } from 'electron';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -26,6 +26,15 @@ clipboard.write = async ([item]) => {
 const ignoreMouse = BrowserWindow.prototype.setIgnoreMouseEvents;
 BrowserWindow.prototype.setIgnoreMouseEvents = () => {};
 app.on('browser-window-created', (_e, win) => ignoreMouse.call(win, true));
+
+/** Stand-ins for the network and the link clipboard: tests never go online. */
+export const links = [];
+clipboard.writeText = async (text) => { links.push(text); };
+export const web = { requests: [], answer: null };
+net.fetch = async (url, options) => {
+  web.requests.push({ url, ...options });
+  return web.answer(url, options);
+};
 
 const main = await import('../src/main/main.js');
 export const it = main.internals;

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { sanitizeSettings } from '../shared/config.js';
+import { migrate, sanitizeSettings } from '../shared/config.js';
 
 /** Settings kept in one JSON file; writes are batched and atomic. */
 export class Store {
@@ -18,7 +18,7 @@ export class Store {
         try { fs.copyFileSync(file, `${file}.bad`); } catch { /* best effort */ }
       }
     }
-    this.data = sanitizeSettings(raw, isMac);
+    this.data = sanitizeSettings(migrate(raw, isMac), isMac);
   }
 
   /** Merge a patch one level deep: { fade: { delay: 3 } } keeps other fade keys. */

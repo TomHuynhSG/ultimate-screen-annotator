@@ -3,6 +3,7 @@ import { arrowWings, trianglePoints, stepRadius } from './scene.js';
 export const FONT = '"Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
 export const textSize = (width) => Math.round(16 + width * 2.5);
 export const LINE_HEIGHT = 1.25;
+export const HIGHLIGHTER_OPACITY = 0.3;
 export const LASER_TRAIL_MS = 700;
 export const PREVIEW_HALF_WIDTH = 4;
 
@@ -77,7 +78,7 @@ export function drawObject(ctx, o, opacity = 1, picture = null) {
     return;
   }
   ctx.save();
-  ctx.globalAlpha = opacity * (o.type === 'highlighter' || o.type === 'band' ? 0.4 : 1);
+  ctx.globalAlpha = opacity * (o.type === 'highlighter' || o.type === 'band' ? HIGHLIGHTER_OPACITY : 1);
   ctx.strokeStyle = ctx.fillStyle = o.color;
   ctx.lineWidth = o.width;
   ctx.lineCap = ctx.lineJoin = 'round';

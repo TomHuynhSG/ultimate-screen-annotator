@@ -13,8 +13,12 @@ export function defaultShortcuts(isMac) {
   }]));
 }
 
+/** Raised when saved settings need adjusting; see migrate(). */
+const VERSION = 2;
+
 export function defaultSettings(isMac) {
   return {
+    version: VERSION,
     shortcuts: defaultShortcuts(isMac),
     palette: ['#e5322d', '#f5871f', '#ffd21f', '#1fa84a', '#1f7ae0', '#8b3fd9', '#ffffff', '#111111'],
     fade: { enabled: false, delay: 5, duration: 1, together: true, onBoard: false },
@@ -22,7 +26,7 @@ export function defaultSettings(isMac) {
       visible: true, orientation: 'vertical', collapse: true, hideFromCapture: true, position: null,
     },
     highlighter: { fitText: true },
-    screenshot: { autoCopy: true, folder: null },
+    screenshot: { autoCopy: true, folder: null, imgurClientId: '' },
     clearOnExit: false,
     launchAtLogin: false,
     welcomed: false,
@@ -53,6 +57,21 @@ export function penOf({ last, palette }) {
   return { tool: last.tool, size: last.size, colorIndex, color: palette[colorIndex] };
 }
 
+/** Bring settings saved by an older version up to date. */
+export function migrate(raw, isMac) {
+  if (!raw?.shortcuts || raw.version >= 2) return raw;
+  // Version 2 moved the screenshot shortcuts from Ctrl+Alt to Alt+Shift. Follow along,
+  // except where the user chose other keys or already uses the new ones.
+  const shortcuts = structuredClone(raw.shortcuts);
+  const used = new Set(Object.values(shortcuts).flatMap((k) => [k?.global, k?.draw]));
+  const old = { shotArea: 'Control+Alt+1', shotWindow: 'Control+Alt+2', shotScreen: 'Control+Alt+3' };
+  for (const [id, combo] of Object.entries(old)) {
+    const next = defaultShortcuts(isMac)[id].global;
+    if (shortcuts[id]?.global === combo && !used.has(next)) shortcuts[id].global = next;
+  }
+  return { ...raw, version: VERSION, shortcuts };
+}
+
 /** Turn anything read from disk or sent by a window into valid settings. */
 export function sanitizeSettings(raw, isMac) {
   const d = defaultSettings(isMac);
@@ -74,6 +93,7 @@ export function sanitizeSettings(raw, isMac) {
   }
   const fade = obj(s.fade), bar = obj(s.toolbar), last = obj(s.last), shot = obj(s.screenshot), pos = obj(bar.position);
   return {
+    version: VERSION,
     shortcuts,
     palette: d.palette.map((c, i) => (/^#[0-9a-f]{6}$/i.test(s.palette?.[i]) ? s.palette[i] : c)),
     fade: {
@@ -95,6 +115,7 @@ export function sanitizeSettings(raw, isMac) {
     screenshot: {
       autoCopy: bool(shot.autoCopy, d.screenshot.autoCopy),
       folder: typeof shot.folder === 'string' && shot.folder ? shot.folder : null,
+      imgurClientId: /^\w{5,64}$/.test(String(shot.imgurClientId ?? '').trim()) ? String(shot.imgurClientId).trim() : '',
     },
     clearOnExit: bool(s.clearOnExit, false),
     launchAtLogin: bool(s.launchAtLogin, false),

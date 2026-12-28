@@ -5,11 +5,13 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { copies, drag, it, js, key, profile, run, shot, sleep, step, until } from './harness.js';
+import { copies, links, web, drag, it, js, key, profile, run, shot, sleep, step, until } from './harness.js';
 
 const folder = path.join(profile, 'shots');
+const [spotX = 1500, spotY = 420] = (process.env.SPOT ?? '').split(',').filter(Boolean).map(Number);
+const SPOT = { x: spotX, y: spotY }; // where the other app's window goes
 const other = spawn(process.execPath,
-  [path.join(path.dirname(fileURLToPath(import.meta.url)), 'other-window.js'), path.join(profile, 'other')], { stdio: 'ignore' });
+  [path.join(path.dirname(fileURLToPath(import.meta.url)), 'other-window.js'), path.join(profile, 'other'), String(SPOT.x), String(SPOT.y)], { stdio: 'ignore' });
 process.on('exit', () => other.kill());
 
 const pixel = (image, x, y) => {
@@ -176,6 +178,8 @@ step('area: Esc cancels, a second press cancels', async () => {
 
 step('window: lists other apps only, captures the chosen one', async () => {
   const before = copies.length;
+  // Marked titles, so that another running copy of the app is not mistaken for this one.
+  for (const w of [it.toolbar, ...it.overlays.values()]) w.setTitle('Own test window');
   it.runAction('shotWindow');
   const pick = await until(() => it.screenshots.picker?.windows[0], 'the window picker');
   const names = await until(async () => {
@@ -183,7 +187,7 @@ step('window: lists other apps only, captures the chosen one', async () => {
     return n.length && n;
   }, 'the window list');
   assert.ok(names.includes('Annotator test window'));
-  assert.ok(!names.some((n) => /Ultimate Screen Annotator|Choose a window/.test(n)), 'our own windows are left out');
+  assert.ok(!names.some((n) => /Own test window|Choose a window/.test(n)), 'our own windows are left out');
   await js(pick, `for (const b of document.querySelectorAll('button')) if (b.title !== 'Annotator test window') b.hidden = true, b.style.display = 'none'`);
   await sleep(100);
   await shot(pick, 'window-picker'); // other windows hidden above: this picture may be looked at
@@ -262,20 +266,25 @@ step('blur removes detail, black-out covers, both stay on the picture', async ()
 });
 
 step('screen highlighter: previews, fits text, draws freely elsewhere', async () => {
+  assert.equal(other.exitCode, null, 'the test window is still open');
   const hover = async (x, y) => {
     for (let i = 0; i < 4; i++) { overlay.webContents.sendInputEvent({ type: 'mouseMove', x: x + i, y }); await sleep(60); }
   };
   const cursor = () => js(overlay, `document.querySelector('#live').style.cursor`);
   const inked = async (x) => { // rows of the overlay carrying ink in column x
-    const image = await overlay.webContents.capturePage({ x, y: 0, width: 2, height: 600 });
+    const image = await overlay.webContents.capturePage({ x, y: 0, width: 2, height: 1000 });
     const { width } = image.getSize(), bits = image.toBitmap(), rows = [];
     for (let i = 3, r = 0; i < bits.length; i += width * 4, r++) if (bits[i] > 40) rows.push(r / display.scaleFactor);
     return [rows[0], rows.at(-1)];
   };
   const { x: left, y: topEdge } = display.bounds;
-  const x = 60 - left, y = 60 + LINE.y - topEdge;
-  it.runAction('highlighter');
+  const x = SPOT.x - left, y = SPOT.y + LINE.y - topEdge;
   it.runAction('clear');
+  // Something of the user's may be on top of the test window: say so, rather than fail oddly.
+  const { data, width: across, top: firstRow, scale } = await it.screenshots.strip(display, y);
+  const blue = (dx, dy) => { const i = (Math.round((y + dy) * scale - firstRow) * across + Math.round((x + dx) * scale)) * 4; return near([data[i + 2], data[i + 1], data[i]], [20, 90, 200], 25); };
+  assert.ok([[11, 60], [200, 60], [400, 60], [11, 100], [400, 100]].every(([dx, dy]) => blue(dx, dy)), 'test window is covered by something else on this screen');
+  it.runAction('highlighter');
   await sleep(200);
   await hover(x + 200, y);
   await until(async () => await cursor() === 'none', 'the height preview');
@@ -284,10 +293,10 @@ step('screen highlighter: previews, fits text, draws freely elsewhere', async ()
   for (let i = 0; i < 6; i++) { await hover(x + 200, y); await sleep(200); }
   await drag(overlay, [x + 60, y], [x + 200, y + 6], [x + 400, y - 5]);
   const [top, bottom] = await inked(x + 300);
+  await shot(overlay, 'overlay-highlight');
   console.log(`   screen: line fitted, ${(bottom - top).toFixed(1)} css px high`);
   assert.ok(bottom - top >= LINE.height[0] && bottom - top <= LINE.height[1], `${top}-${bottom}`);
   assert.ok(Math.abs((top + bottom) / 2 - y) < 4, `${top}-${bottom}, wanted around ${y}`);
-  await shot(overlay, 'overlay-highlight');
 
   await hover(x + 200, y + 160); // plain blue part of the window
   await until(async () => await cursor() !== 'none', 'the normal cursor');
@@ -300,6 +309,57 @@ step('screen highlighter: previews, fits text, draws freely elsewhere', async ()
   assert.notEqual(await cursor(), 'none', 'off in settings');
   it.store.update({ highlighter: { fitText: true } });
   it.runAction('exitDraw');
+});
+
+step('Imgur: asks for a Client ID once, uploads, copies the link, deletes', async () => {
+  it.runAction('whiteboard');
+  await sleep(200);
+  it.runAction('shotScreen');
+  const win = await ready();
+  const text = (id) => js(win, `document.querySelector('#${id}').textContent`);
+  const click = (id) => js(win, `document.querySelector('#${id}').click()`);
+  const stage = (name) => until(() => js(win, `document.querySelector('#imgur').open && document.querySelector('#imgur').dataset.stage === '${name}'`), `the ${name} pop-up`);
+  await click('upload');
+  await stage('setup');
+  await shot(win, 'imgur-setup');
+  assert.equal(web.requests.length, 0, 'nothing is sent without a Client ID');
+
+  web.answer = () => Response.json({ data: { error: 'Invalid client_id' }, success: false, status: 403 }, { status: 403 });
+  await js(win, `document.querySelector('#client-id').value = 'abc123def456789'`);
+  await click('imgur-go');
+  await stage('failed');
+  assert.match(await text('imgur-note'), /did not accept the Client ID/);
+  assert.equal(links.length, 0);
+
+  web.answer = () => Response.json({ data: { id: 'AbC123', deletehash: 'del456', link: 'http://i.imgur.com/AbC123.png' }, success: true, status: 200 });
+  await click('imgur-go');
+  await stage('done');
+  const sent = web.requests.at(-1);
+  assert.equal(sent.url, 'https://api.imgur.com/3/image');
+  assert.equal(sent.method, 'POST');
+  assert.equal(sent.headers.Authorization, 'Client-ID abc123def456789');
+  const picture = nativeImage.createFromBuffer(Buffer.from(await sent.body.get('image').arrayBuffer()));
+  assert.deepEqual(picture.getSize(), copies.at(-1).getSize(), 'the full picture is sent');
+  assert.deepEqual(links, ['https://i.imgur.com/AbC123.png'], 'image link copied by itself');
+  assert.equal(await js(win, `document.querySelector('#page-link').value`), 'https://imgur.com/AbC123');
+  assert.equal(it.store.data.screenshot.imgurClientId, 'abc123def456789', 'remembered');
+  await shot(win, 'imgur-done');
+  await js(win, `document.querySelector('[data-copy=page]').click()`);
+  await until(() => links.at(-1) === 'https://imgur.com/AbC123', 'the page link');
+
+  web.answer = () => Response.json({ data: true, success: true, status: 200 });
+  await click('imgur-delete');
+  await until(() => js(win, `!document.querySelector('#imgur').open`), 'the pop-up to close');
+  assert.equal(web.requests.at(-1).url, 'https://api.imgur.com/3/image/del456');
+  assert.equal(web.requests.at(-1).method, 'DELETE');
+
+  web.answer = () => Response.json({ data: { id: 'x', deletehash: 'y', link: 'https://evil.example/x.png' }, success: true });
+  await click('upload');
+  await stage('failed');
+  assert.equal(links.length, 2, 'a link from elsewhere is never copied');
+  await click('imgur-close');
+  await key(win, 'Escape');
+  await closed();
 });
 
 step('auto-copy off: nothing is copied until asked, unsaved work is noticed', async () => {

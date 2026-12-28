@@ -3,6 +3,7 @@ import {
 } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
+import { REGISTER_URL, deleteFromImgur, uploadToImgur } from './imgur.js';
 
 const isMac = process.platform === 'darwin';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -13,11 +14,14 @@ export const screenshotFolder = (settings) => settings.screenshot.folder ?? defa
 
 let lastCopy = Promise.resolve();
 
-/** Put a PNG on the clipboard. Copies happen in order, so the newest always wins. */
-function copyPng(png) {
-  const write = () => clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })]);
+/** Copies happen in order, so the newest always wins. */
+function inOrder(write) {
   lastCopy = lastCopy.catch(() => {}).then(write);
   return lastCopy;
+}
+
+function copyPng(png) {
+  return inOrder(() => clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })]));
 }
 
 function timestampName() {
@@ -372,6 +376,39 @@ export function createScreenshots(host) {
   ipcMain.handle('shot:save', (e, { png, as }) => {
     const entry = editorOf(e);
     return entry ? save(entry, png, as) : { canceled: true };
+  });
+  // ---- Imgur: only ever on the user's click
+  ipcMain.handle('imgur:upload', async (e, png) => {
+    const entry = editorOf(e);
+    const { imgurClientId } = host.settings().screenshot;
+    if (!entry || !imgurClientId) return { error: 'Add your Imgur Client ID first.' };
+    try {
+      entry.imgur = await uploadToImgur(Buffer.from(png), imgurClientId);
+      const { page, image } = entry.imgur;
+      const copied = await inOrder(() => clipboard.writeText(image)).then(() => true, () => false);
+      return { page, image, copied };
+    } catch (err) {
+      return { error: err.message };
+    }
+  });
+  ipcMain.handle('imgur:delete', async (e) => {
+    const entry = editorOf(e);
+    if (!entry?.imgur) return { error: 'There is nothing to delete.' };
+    try {
+      await deleteFromImgur(entry.imgur.deleteHash, host.settings().screenshot.imgurClientId);
+      entry.imgur = null;
+      return {};
+    } catch (err) {
+      return { error: err.message };
+    }
+  });
+  ipcMain.handle('imgur:copy', (e, which) => {
+    const link = editorOf(e)?.imgur?.[which === 'page' ? 'page' : 'image'];
+    return link ? inOrder(() => clipboard.writeText(link)) : undefined;
+  });
+  ipcMain.on('imgur:open', (e, which) => {
+    const link = which === 'register' ? REGISTER_URL : editorOf(e)?.imgur?.[which === 'page' ? 'page' : 'image'];
+    if (link) shell.openExternal(link);
   });
   ipcMain.on('shot:show-file', (e) => {
     const file = editorOf(e)?.file;

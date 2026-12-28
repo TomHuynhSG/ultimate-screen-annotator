@@ -134,7 +134,7 @@ const seconds = (v) => `${Number(v)} s`;
 
 for (const field of fields) {
   const [section, key] = field.dataset.setting.split('.');
-  field.addEventListener('input', () => {
+  field.addEventListener(field.type === 'text' ? 'change' : 'input', () => {
     const value = field.type === 'checkbox' ? field.checked
       : field.type === 'range' ? Number(field.value) : field.value;
     api.updateSettings(key ? { [section]: { [key]: value } } : { [section]: value });
@@ -144,7 +144,8 @@ for (const field of fields) {
 function renderFields() {
   for (const field of fields) {
     const value = field.dataset.setting.split('.').reduce((o, k) => o[k], state.settings);
-    if (field.type === 'checkbox') field.checked = value; else field.value = value;
+    if (field.type === 'checkbox') field.checked = value;
+    else if (field.type !== 'text' || field !== document.activeElement) field.value = value;
     if (field.type === 'range') field.nextElementSibling.textContent = seconds(value);
   }
   $('#login input').disabled = !state.packaged;

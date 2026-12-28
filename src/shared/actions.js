@@ -21,9 +21,9 @@ export const ACTIONS = [
   A('toggleFade', 'Turn auto-fade on / off', 'Main', 'Control+Alt+F', 'F'),
   A('toggleHidden', 'Hide / show drawings', 'Main', 'Control+Alt+V', 'V'),
 
-  A('shotArea', 'Screenshot an area', 'Screenshots', 'Control+Alt+1', 'S'),
-  A('shotWindow', 'Screenshot a window', 'Screenshots', 'Control+Alt+2', null),
-  A('shotScreen', 'Screenshot the whole screen', 'Screenshots', 'Control+Alt+3', null),
+  A('shotArea', 'Screenshot an area', 'Screenshots', 'Alt+Shift+1', 'S'),
+  A('shotWindow', 'Screenshot a window', 'Screenshots', 'Alt+Shift+2', null),
+  A('shotScreen', 'Screenshot the whole screen', 'Screenshots', 'Alt+Shift+3', null),
 
   A('pen', 'Pen', 'Tools', 'Control+Alt+P', 'P'),
   A('highlighter', 'Highlighter', 'Tools', 'Control+Alt+H', 'H'),

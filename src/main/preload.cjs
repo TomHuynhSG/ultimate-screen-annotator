@@ -37,5 +37,12 @@ contextBridge.exposeInMainWorld('annotator', {
     onSaveAndClose: on('shot:save-and-close'),
   },
 
+  imgur: {
+    upload: (png) => ipcRenderer.invoke('imgur:upload', png),
+    remove: () => ipcRenderer.invoke('imgur:delete'),
+    copy: (which) => ipcRenderer.invoke('imgur:copy', which),
+    open: (which) => ipcRenderer.send('imgur:open', which),
+  },
+
   recording: (active) => ipcRenderer.send('shortcut:recording', active),
 });

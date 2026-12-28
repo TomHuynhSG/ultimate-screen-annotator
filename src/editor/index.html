@@ -21,9 +21,31 @@
   <button id="reveal" class="link" hidden>Show file</button>
   <span class="spacer"></span>
   <button id="copy">Copy</button>
+  <button id="upload">Upload to Imgur</button>
   <button id="save-as">Save as…</button>
   <button id="save" class="primary">Save</button>
 </footer>
+<dialog id="imgur" aria-labelledby="imgur-title">
+  <h1 id="imgur-title"></h1>
+  <p id="imgur-text"></p>
+  <form id="imgur-setup" method="dialog">
+    <label for="client-id">Client ID</label>
+    <div class="line"><input id="client-id" type="text" spellcheck="false" autocomplete="off"><button type="button" id="register">Get one free</button></div>
+  </form>
+  <div id="imgur-links">
+    <label for="image-link">Image link</label>
+    <div class="line"><input id="image-link" readonly><button data-copy="image">Copy</button><button data-open="image">Open</button></div>
+    <label for="page-link">Imgur page</label>
+    <div class="line"><input id="page-link" readonly><button data-copy="page">Copy</button><button data-open="page">Open</button></div>
+  </div>
+  <p id="imgur-note" role="status"></p>
+  <div class="actions">
+    <button id="imgur-delete">Delete from Imgur</button>
+    <span class="spacer"></span>
+    <button id="imgur-close">Close</button>
+    <button id="imgur-go" class="primary"></button>
+  </div>
+</dialog>
 <script type="module" src="editor.js"></script>
 </body>
 </html>
