@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Scene, bounds, constrain, hits, pageAround } from '../src/overlay/scene.js';
+import { outlineBox } from '../src/shared/outline.js';
 import { findTextLine } from '../src/overlay/textline.js';
 import { comboFromEvent, comboText, isSafeGlobal, normalizeCombo } from '../src/shared/keys.js';
 import { migrate, penOf, selectPen, assignShortcut, defaultSettings, defaultShortcuts, sanitizeSettings } from '../src/shared/config.js';
@@ -236,4 +237,21 @@ test('damaged settings fall back to safe values', () => {
   assert.deepEqual(s.shortcuts.pen, { global: null, draw: 'P' });
   assert.equal(s.shortcuts.line.draw, 'L');
   for (const junk of [null, 5, 'x', []]) assert.ok(sanitizeSettings(junk, false).palette);
+});
+
+test('the outline goes around a window, but stays on the screen', () => {
+  const screens = [
+    { bounds: { x: 0, y: 0, width: 1920, height: 1080 }, workArea: { x: 0, y: 0, width: 1920, height: 1040 } },
+    { bounds: { x: 1920, y: 0, width: 2560, height: 1440 }, workArea: { x: 1920, y: 0, width: 2560, height: 1400 } },
+  ];
+  const around = (x, y, width, height) => outlineBox({ x, y, width, height }, 4, screens);
+  assert.deepEqual(around(100, 100, 800, 600), { box: { x: 96, y: 96, width: 808, height: 608 }, square: false });
+  const maximised = { x: 1920, y: 0, width: 2560, height: 1400 };
+  assert.deepEqual(outlineBox(maximised, 4, screens), { box: maximised, square: true });
+  const fullScreen = { x: 0, y: 0, width: 1920, height: 1080 };
+  assert.deepEqual(outlineBox(fullScreen, 4, screens), { box: fullScreen, square: true });
+  assert.deepEqual(around(0, 0, 960, 1040), { box: { x: 0, y: 0, width: 964, height: 1040 }, square: true }, 'snapped to the left');
+  assert.deepEqual(around(-200, 100, 800, 600), { box: { x: 0, y: 96, width: 604, height: 608 }, square: false }, 'partly off the screen');
+  assert.deepEqual(around(1800, 100, 400, 300), { box: { x: 1796, y: 96, width: 408, height: 308 }, square: false }, 'across two screens');
+  assert.equal(around(9000, 0, 100, 100), null);
 });

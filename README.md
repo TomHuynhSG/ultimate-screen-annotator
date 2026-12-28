@@ -27,6 +27,12 @@ and take screenshots you can mark up, censor and paste anywhere.
 
 ## See it in use
 
+**New: share one window in Teams, with your drawings on it.** An orange outline that only you can see shows what is being shared. [How it works](#share-one-window-with-its-drawings)
+
+| On your screen | What students get in Teams |
+|---|---|
+| ![A lesson slide with drawings, the toolbar, and an orange outline around the shared window](docs/images/presenting.png) | ![The same slide and drawings, without the toolbar or the outline](docs/images/presented.png) |
+
 | Explain on a whiteboard | Walk through an idea on a blackboard |
 |---|---|
 | ![A right triangle with labelled sides and the formula c² = a² + b² circled in red](docs/images/whiteboard.png) | ![A binary search tree in white, with the path to number 6 in yellow](docs/images/blackboard.png) |
@@ -117,6 +123,8 @@ The floating toolbar has every tool, and shrinks to a few buttons when you are n
 - **Move it** by the handle at its end.
 - **Resize it** by dragging its bottom right corner, from 70% to 160%. Double-click the corner for normal size.
 
+![The toolbar at small, normal and large size](docs/images/toolbar-sizes.png)
+
 It stays where you put it, at the size you chose, the next time you open the app. It can be vertical, horizontal or hidden, and is left out of screen shares by default.
 
 ## Screenshots
@@ -164,25 +172,28 @@ The first time, you are asked for a Client ID, which Imgur gives to each app or 
 
 There are two ways to let students see your drawings.
 
-**Share your whole screen.** This always works. If you share a single window directly, Teams sends only that window, without anything drawn over it.
+### Share your whole screen
 
-**Share one window with its drawings (Windows).** The app makes a live copy of the window, drawings included, for you to share instead:
+This works on Windows and macOS. If you share a single window directly, Teams sends only that window, without anything drawn over it.
+
+### Share one window with its drawings
+
+Windows only. The app makes a live copy of the window, drawings included, for you to share instead:
 
 1. Click **Present a window** on the toolbar, or press **Alt+Shift+P**, and choose the window, for example Chrome.
 2. In Teams, share the window called **Presentation window**.
 3. Keep working in the real window and draw on it as usual. Press **Alt+Shift+P** again to stop.
 
-| On your screen | What students get in Teams |
-|---|---|
-| ![A lesson slide with drawings and the floating toolbar](docs/images/drawing.png) | ![The same slide and drawings in the presentation window, without the toolbar](docs/images/presented.png) |
+![Choosing which window to present: a lesson and a page of quiz results](docs/images/present-picker.png)
 
 The copy hides right behind the real window and follows it when you move, resize or maximise it. Students see only that window: not your other apps, and not the toolbar. A few things to know:
 
+- **An orange outline shows you what is being shared.** Only you can see it. It moves with the window, so you can put the window wherever you like. Drawings outside the outline are not shared, also on the whiteboard.
 - If you minimise the real window, students keep seeing its last picture until you open it again.
 - Menus and pop-ups that open as separate windows may not show, just as when you share a window directly. Your mouse pointer may not show while you draw; the laser pointer does.
 - A PowerPoint slide show is a window of its own. Start it first, then choose it.
 
-Good to know in both cases:
+### Good to know in both cases
 
 - Students do not see the toolbar. Recent macOS versions may show it anyway; if so, hide it with **Ctrl+Alt+T** and use shortcuts.
 - Videos and slides keep running underneath while you draw. To click or scroll them, press **Esc** first; your drawings stay.
@@ -244,7 +255,9 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 |---|---|
 | ![Screenshots page: shortcuts for area, window and whole screen, then copying and saving](docs/images/settings-screenshots.png) | ![Auto-fade page: switch, delay, fade length and waiting until you pause](docs/images/settings-fade.png) |
 | **Pens and colours** | **Toolbar** |
-| ![Pens and colours page: text-fitting highlighter switch and eight colours](docs/images/settings-colours.png) | ![Toolbar page: show, shrink, layout and hiding it from students](docs/images/settings-toolbar.png) |
+| ![Pens and colours page: text-fitting highlighter switch and eight colours](docs/images/settings-colours.png) | ![Toolbar page: show, shrink, size, layout and hiding it from students](docs/images/settings-toolbar.png) |
+| **General** | **About me** |
+| ![General page: clearing drawings, opening at sign-in, and help for Microsoft Teams](docs/images/settings-general.png) | ![About me page: a greeting from Tom Huynh with Ko-fi and GitHub buttons](docs/images/settings-about.png) |
 
 ## Development
 

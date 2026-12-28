@@ -445,6 +445,31 @@ step('presenting: a window is shown with drawings, and followed', { skip: proces
   await sees([[...px(x + 200, y + 250), blue]], 'hidden drawings to be hidden here too');
   it.runAction('toggleHidden');
 
+  // The outline: around the real window, for the user only.
+  const { outline } = it.presenter, ring = Number(outline.getNativeWindowHandle().readBigInt64LE()), t = Math.round(4 * s);
+  const outlined = (what, behind = target) => until(() => {
+    const a = win32.bounds(ring), b = win32.bounds(target);
+    return outline.isVisible() && a.x === b.x - t && a.y === b.y - t && a.width === b.width + 2 * t && a.height === b.height + 2 * t
+      && win32.isRightBehind(behind, ring);
+  }, what);
+  const layer = Number(overlay.getNativeWindowHandle().readBigInt64LE());
+  await outlined('the outline, in front of the drawing layer while drawing', layer);
+  it.runAction('exitDraw');
+  await outlined('the outline, right in front of the window');
+  const ringImage = await outline.webContents.capturePage(), size = ringImage.getSize();
+  check(pixel(ringImage, size.width / 2, 2), [255, 138, 31], 'orange edge');
+  assert.equal(ringImage.toBitmap()[(Math.round(size.height / 2) * size.width + Math.round(size.width / 2)) * 4 + 3], 0, 'see-through inside');
+  await shot(outline, 'outline');
+  await sees([[1, at.height / 2, blue], [at.width - 2, at.height / 2, blue]], 'no outline in the shared picture');
+  const cover = new BrowserWindow({ x: SPOT.x + 40, y: SPOT.y + 40, width: 300, height: 200, title: 'Cover' });
+  const coverId = Number(cover.getNativeWindowHandle().readBigInt64LE());
+  cover.moveTop();
+  await sleep(300);
+  await outlined('the outline to stay with its window');
+  assert.ok(!win32.isRightBehind(coverId, ring), 'other apps cover the outline');
+  cover.destroy();
+  it.runAction('line');
+
   // The real window moves and changes size; drawings stay where they are on the screen.
   win32.putBehind(target, -1, { x: at.x + 60, y: at.y + 40, width: at.width + 100, height: at.height + 30 });
   await until(() => win32.bounds(own).width === win32.bounds(target).width && win32.bounds(own).x === win32.bounds(target).x, 'it to follow');
@@ -452,6 +477,7 @@ step('presenting: a window is shown with drawings, and followed', { skip: proces
   const moved = win32.bounds(target);
   const [rx, ry] = px(x + 300, y + 250);
   await sees([[rx + at.x - moved.x, ry + at.y - moved.y, red]], 'the line in its new place');
+  await outlined('the outline to follow', layer);
 
   // Teams brings the window it shares to the front.
   win.focus();
@@ -460,12 +486,13 @@ step('presenting: a window is shown with drawings, and followed', { skip: proces
 
   it.runAction('whiteboard');
   await sees([[20, moved.height - 20, [255, 255, 255]]], 'the whiteboard');
+  await outlined('the outline on the whiteboard', layer);
   it.runAction('exitDraw');
   await sees([[20, moved.height - 20, blue]], 'the window again');
 
   it.runAction('present');
   assert.equal(it.presenter.window, null, 'the same command stops');
-  assert.ok(win.isDestroyed());
+  assert.ok(win.isDestroyed() && outline.isDestroyed());
 });
 
 step('presenting ends when the real window is closed', { skip: process.platform !== 'win32' }, async () => {

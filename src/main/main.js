@@ -588,12 +588,14 @@ if (!app.requestSingleInstanceLock()) {
       presenter = createPresenter({
         src,
         icon: asset('icon.png'),
+        floating,
         webPreferences,
         prepare: lockDown,
         stopDrawing: () => setDrawing(false),
         chooseWindow: () => screenshots.chooseWindow(),
         changed() { if (!quitting) { broadcast(); refreshTray(); } },
         started: explainPresenting,
+        drawingOn: (displayId) => (session.drawing ? overlays.get(displayId) : null),
       });
     }
     listen();

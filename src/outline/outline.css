@@ -1,0 +1,4 @@
+/* As thick as THICKNESS in presenter.js. The inner corners match those of a Windows 11 window. */
+html { height: 100%; background: transparent; }
+body { box-sizing: border-box; height: 100%; margin: 0; border: 4px solid #ff8a1f; border-radius: 12px; }
+body.square { border-radius: 0; }

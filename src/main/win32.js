@@ -2,7 +2,7 @@
 import { createRequire } from 'node:module';
 
 const DWMWA_EXTENDED_FRAME_BOUNDS = 9; // without the invisible border GetWindowRect includes
-const GW_HWNDNEXT = 2;
+const [GW_HWNDNEXT, GW_HWNDPREV] = [2, 3];
 const HWND_BOTTOM = 1;
 const [SWP_NOSIZE, SWP_NOMOVE, SWP_NOACTIVATE] = [0x1, 0x2, 0x10];
 
@@ -37,6 +37,12 @@ export function loadWin32() {
     putBehind(hwnd, front, at = null) {
       const { x, y, width, height } = at ?? { x: 0, y: 0, width: 0, height: 0 };
       setPos(hwnd, front, x, y, width, height, SWP_NOACTIVATE | (at ? 0 : SWP_NOSIZE | SWP_NOMOVE));
+    },
+    /** Put a window just in front of another, at the given place. */
+    putInFront(hwnd, behind, { x, y, width, height }) {
+      let above = Number(getWindow(behind, GW_HWNDPREV));
+      if (above === hwnd) above = Number(getWindow(hwnd, GW_HWNDPREV));
+      setPos(hwnd, above, x, y, width, height, SWP_NOACTIVATE); // 0: nothing above, so at the top
     },
     putAtBottom(hwnd) { setPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOSIZE | SWP_NOMOVE); },
   };

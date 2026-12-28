@@ -51,6 +51,7 @@ contextBridge.exposeInMainWorld('annotator', {
     ink: (message) => ipcRenderer.send('present:ink', message),
     onFrame: on('present:frame'),
     onInk: on('present:ink'),
+    onOutline: on('present:outline'),
   },
 
   imgur: {

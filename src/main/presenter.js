@@ -1,16 +1,21 @@
 // The presentation window: a live copy of another app's window with the drawings on it.
 // It hides right behind that window and follows it, so it can be shared in a call
-// in its place, while the user keeps working in the real one.
+// in its place, while the user keeps working in the real one. An outline around the real
+// window shows the user what is shared.
 import { BrowserWindow, dialog, ipcMain, screen } from 'electron';
 import path from 'node:path';
 import { loadWin32 } from './win32.js';
+import { outlineBox } from '../shared/outline.js';
 
 export const PRESENTER_TITLE = 'Presentation window';
 const FOLLOW_MS = 50;
+const THICKNESS = 4; // of the outline, as in outline.css
+
+const handleOf = (win) => Number(win.getNativeWindowHandle().readBigInt64LE());
 
 export function createPresenter(host) {
   let win32 = null;
-  let now = null; // { win, own, target, id, timer, frame, atBottom } while presenting
+  let now = null; // { win, own, outline, target, id, timer, frame, atBottom } while presenting
 
   async function toggle() {
     if (now) { stop(); return; }
@@ -45,7 +50,7 @@ export function createPresenter(host) {
     });
     host.prepare(win);
     const current = {
-      win, id, own: Number(win.getNativeWindowHandle().readBigInt64LE()), target: Number(id.split(':')[1]), frame: '', timer: 0, atBottom: false,
+      win, id, own: handleOf(win), outline: createOutline(), target: Number(id.split(':')[1]), frame: '', timer: 0, atBottom: false,
     };
     now = current;
     win.on('page-title-updated', (e) => e.preventDefault());
@@ -60,12 +65,52 @@ export function createPresenter(host) {
     win.loadFile(path.join(host.src, 'presenter', 'index.html'));
   }
 
+  function createOutline() {
+    const win = new BrowserWindow({
+      ...host.floating, title: '', focusable: false, thickFrame: false,
+      resizable: true, // or Windows keeps it at its first size; the mouse goes through it anyway
+      enableLargerThanScreen: true,
+      webPreferences: host.webPreferences,
+    });
+    host.prepare(win);
+    win.setIgnoreMouseEvents(true);
+    win.setContentProtection(true); // for the user only: not in screen shares or screenshots
+    win.loadFile(path.join(host.src, 'outline', 'index.html'));
+    const outline = { win, own: handleOf(win), ready: false, square: null };
+    win.webContents.once('did-finish-load', () => { outline.ready = true; });
+    return outline;
+  }
+
+  /** In front of the real window only, so that it goes behind other apps together with it.
+   *  While drawing, in front of the drawing layer, as a whiteboard would cover it. */
+  function placeOutline(at) {
+    const { outline, target } = now;
+    if (!outline.ready || outline.win.isDestroyed()) return;
+    const screens = screen.getAllDisplays().map((d) => ({
+      bounds: screen.dipToScreenRect(null, d.bounds), workArea: screen.dipToScreenRect(null, d.workArea),
+    }));
+    const display = screen.getDisplayMatching(screen.screenToDipRect(null, at));
+    const place = outlineBox(at, Math.round(THICKNESS * display.scaleFactor), screens);
+    if (!place) { outline.win.hide(); return; }
+    if (place.square !== outline.square) {
+      outline.square = place.square;
+      outline.win.webContents.send('present:outline', { square: place.square });
+    }
+    if (!outline.win.isVisible()) outline.win.showInactive();
+    const layer = host.drawingOn(display.id);
+    const behind = layer ? handleOf(layer) : target;
+    const box = win32.bounds(outline.own);
+    const moved = !box || Object.keys(box).some((k) => box[k] !== place.box[k]);
+    if (moved || !win32.isRightBehind(behind, outline.own)) win32.putInFront(outline.own, behind, place.box);
+  }
+
   /** Keep up with the real window. */
   function follow() {
     const { win, own, target } = now;
     if (!win32.exists(target)) { stop(); return; }
     if (win32.isMinimized(target)) { // keep showing the last picture, out of the way
       if (!now.atBottom) win32.putAtBottom(own);
+      if (!now.outline.win.isDestroyed()) now.outline.win.hide();
       now.atBottom = true;
       return;
     }
@@ -83,6 +128,7 @@ export function createPresenter(host) {
       win32.putBehind(own, target, at);
       win.webContents.send('present:frame', { width: at.width, height: at.height, displays });
     } else if (!win32.isRightBehind(own, target)) win32.putBehind(own, target);
+    if (now.timer) placeOutline(at);
   }
 
   function stop() {
@@ -90,7 +136,7 @@ export function createPresenter(host) {
     now = null;
     if (!was) return;
     clearInterval(was.timer);
-    if (!was.win.isDestroyed()) was.win.destroy();
+    for (const win of [was.win, was.outline.win]) if (!win.isDestroyed()) win.destroy();
     host.changed();
   }
 
@@ -120,6 +166,7 @@ export function createPresenter(host) {
     toggle,
     stop,
     get window() { return now?.win ?? null; },
+    get outline() { return now?.outline.win ?? null; },
     get active() { return Boolean(now?.timer); },
     ink(message) { if (now?.timer) now.win.webContents.send('present:ink', message); },
   };
