@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('annotator', {
   resetShortcuts: () => ipcRenderer.send('shortcut:reset'),
   rememberPen: (last) => ipcRenderer.send('pen', last),
   chooseFolder: () => ipcRenderer.send('settings:folder'),
+  openLink: (name) => ipcRenderer.send('settings:link', name),
 
   picker: {
     image: () => ipcRenderer.invoke('picker:image'),

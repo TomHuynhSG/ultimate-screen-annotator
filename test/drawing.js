@@ -1,5 +1,5 @@
 // Drawing, settings and toolbar, driven with synthetic input.
-import { screen } from 'electron';
+import { screen, shell } from 'electron';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,11 +27,21 @@ step('starts idle, with settings open on first run', async () => {
 });
 
 step('settings: every tab renders', async () => {
-  for (const tab of ['fade', 'screenshots', 'colours', 'toolbar', 'general', 'shortcuts']) {
+  for (const tab of ['fade', 'screenshots', 'colours', 'toolbar', 'general', 'about', 'shortcuts']) {
     await js(it.settingsWindow, `document.querySelector('[data-tab=${tab}]').click()`);
     await sleep(100);
     await shot(it.settingsWindow, `settings-${tab}`);
   }
+});
+
+step('settings: About me opens the right pages, and nothing else', async () => {
+  const opened = [], real = shell.openExternal;
+  shell.openExternal = async (url) => { opened.push(url); };
+  try {
+    await js(it.settingsWindow, `document.querySelectorAll('[data-link]').forEach((b) => b.click()); annotator.openLink('https://example.com')`);
+    await sleep(200);
+  } finally { shell.openExternal = real; }
+  assert.deepEqual(opened, ['https://ko-fi.com/tomhuynh', 'https://github.com/TomHuynhSG']);
 });
 
 step('settings: record, refuse and move shortcuts', async () => {

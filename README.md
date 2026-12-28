@@ -238,6 +238,7 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 | Pens and colours | Fitting the highlighter to text, and the 8 colours |
 | Toolbar | Show, shrink, size, layout, and hiding it from screen shares |
 | General | Clearing when you stop drawing, and opening when you sign in |
+| About me | Who makes the app, and how to support it |
 
 | Screenshots | Auto-fade |
 |---|---|

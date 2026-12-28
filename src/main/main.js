@@ -1,5 +1,5 @@
 import {
-  app, BrowserWindow, Menu, Notification, Tray, dialog, globalShortcut, ipcMain, nativeImage, screen,
+  app, BrowserWindow, Menu, Notification, Tray, dialog, globalShortcut, ipcMain, nativeImage, screen, shell,
 } from 'electron';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +13,12 @@ import { isSafeGlobal, normalizeCombo } from '../shared/keys.js';
 const isMac = process.platform === 'darwin';
 const src = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const asset = (name) => path.join(src, '..', 'assets', name);
+
+// The only web pages that Settings can open.
+const LINKS = new Map([
+  ['coffee', 'https://ko-fi.com/tomhuynh'],
+  ['github', 'https://github.com/TomHuynhSG'],
+]);
 
 let store;
 let tray;
@@ -440,6 +446,9 @@ function listen() {
   });
   ipcMain.on('action', (_e, id) => runAction(id));
   ipcMain.on('pen', (_e, last) => remember(last)); // chosen in the screenshot editor
+  ipcMain.on('settings:link', (_e, name) => {
+    if (LINKS.has(name)) shell.openExternal(LINKS.get(name));
+  });
   ipcMain.on('settings:folder', async () => {
     const { canceled, filePaths } = await dialog.showOpenDialog(settingsWindow, {
       defaultPath: screenshotFolder(store.data),

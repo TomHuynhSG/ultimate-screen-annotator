@@ -130,6 +130,9 @@ $('#reset').addEventListener('click', () => {
   toast('Default shortcuts restored.');
 });
 $('#try').addEventListener('click', () => api.action('toggleDraw'));
+for (const button of document.querySelectorAll('[data-link]')) {
+  button.addEventListener('click', () => api.openLink(button.dataset.link));
+}
 
 // ---------------------------------------------------------- other settings
 
