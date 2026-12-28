@@ -25,6 +25,8 @@ export const ACTIONS = [
   A('shotWindow', 'Screenshot a window', 'Screenshots', 'Alt+Shift+2', null),
   A('shotScreen', 'Screenshot the whole screen', 'Screenshots', 'Alt+Shift+3', null),
 
+  A('present', 'Present a window with drawings', 'Presenting', 'Alt+Shift+P', null),
+
   A('pen', 'Pen', 'Tools', 'Control+Alt+P', 'P'),
   A('highlighter', 'Highlighter', 'Tools', 'Control+Alt+H', 'H'),
   A('laser', 'Laser pointer', 'Tools', 'Control+Alt+Q', 'Q'),
@@ -54,6 +56,9 @@ export const ACTIONS = [
 
 /** These do nothing outside the editor, so they get no system-wide shortcut. */
 export const EDITOR_ONLY = new Set(['blur', 'censor']);
+
+/** Following another app's window has only been built for Windows. */
+export const WINDOWS_ONLY = new Set(['present']);
 
 export const ACTION_IDS = new Set(ACTIONS.map((a) => a.id));
 export const actionLabel = (id) => ACTIONS.find((a) => a.id === id)?.label ?? id;

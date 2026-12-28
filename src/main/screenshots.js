@@ -144,6 +144,18 @@ export function createScreenshots(host) {
     }
   }
 
+  /** Let the user pick a window for something other than a screenshot: { id }, or null. */
+  async function chooseWindow() {
+    if (picker) { picker.finish(null); return null; }
+    if (busy) return null;
+    busy = true;
+    try {
+      return await pickWindow(screen.getDisplayNearestPoint(screen.getCursorScreenPoint()), 'present');
+    } finally {
+      busy = false;
+    }
+  }
+
   // --------------------------------------------------------------- choosing
 
   function choose(windows, extra = {}) {
@@ -184,7 +196,7 @@ export function createScreenshots(host) {
     return choose(windows, { shots, here });
   }
 
-  function pickWindow(here) {
+  function pickWindow(here, purpose = 'shot') {
     const area = here.workArea;
     const width = Math.min(980, area.width - 40), height = Math.min(680, area.height - 40);
     const win = new BrowserWindow({
@@ -203,9 +215,9 @@ export function createScreenshots(host) {
       webPreferences: host.webPreferences,
     });
     host.prepare(win);
-    win.loadFile(path.join(host.src, 'picker', 'windows.html'));
+    win.loadFile(path.join(host.src, 'picker', 'windows.html'), { query: { for: purpose } });
     win.once('ready-to-show', () => reveal(win));
-    return choose([win], { here });
+    return choose([win], { here, purpose });
   }
 
   function reveal(win) {
@@ -357,9 +369,12 @@ export function createScreenshots(host) {
   });
   ipcMain.handle('picker:windows', (e) => (pickerWindow(e) ? listWindows() : []));
   ipcMain.on('picker:window', (e, png) => {
-    if (!pickerWindow(e)) return;
+    if (!pickerWindow(e) || picker.purpose !== 'shot') return;
     const image = nativeImage.createFromBuffer(Buffer.from(png));
     picker.finish(image.isEmpty() ? null : { image, display: picker.here });
+  });
+  ipcMain.on('picker:present', (e, id) => {
+    if (pickerWindow(e) && picker.purpose === 'present' && /^window:\d+:\d+$/.test(id)) picker.finish({ id });
   });
   ipcMain.on('picker:cancel', (e) => { if (pickerWindow(e)) picker.finish(null); });
 
@@ -419,6 +434,7 @@ export function createScreenshots(host) {
 
   return {
     start,
+    chooseWindow,
     strip,
     editors,
     get picker() { return picker; },

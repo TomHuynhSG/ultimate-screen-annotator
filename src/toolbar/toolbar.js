@@ -19,7 +19,8 @@ function build(full) {
     );
   }
   parts.push(
-    RULE, three(button('shotArea'), button('shotWindow'), button('shotScreen')),
+    RULE, api.isMac ? three(button('shotArea'), button('shotWindow'), button('shotScreen'))
+      : group(button('shotArea'), button('shotWindow'), button('shotScreen'), button('present')),
     RULE, group(button('clear', ICONS.clear, 'danger'), button('openSettings', ICONS.settings)),
   );
   bar.innerHTML = parts.join('');
@@ -30,12 +31,14 @@ api.onState((s) => {
   const full = s.drawing || !toolbar.collapse;
   if (layout !== full) { build(full); layout = full; }
   bar.classList.toggle('horizontal', toolbar.orientation === 'horizontal');
+  bar.classList.toggle('compact', screen.availHeight < 760); // small or strongly scaled screens
 
   refresh(bar, s, {
     isMac: api.isMac,
     tool: s.drawing ? s.tool : null,
     scopes: ['draw', 'global'],
     isOn: (id) => (id === 'toggleDraw' && s.drawing)
+      || (id === 'present' && s.presenting)
       || (id === 'toggleFade' && fade.enabled)
       || (id === 'whiteboard' && s.board === 'white')
       || (id === 'blackboard' && s.board === 'black'),
@@ -43,6 +46,7 @@ api.onState((s) => {
       const id = el.dataset.action;
       tips.set(id, {
         label: id === 'toggleDraw' ? (s.drawing ? 'Back to the mouse' : 'Start drawing')
+          : id === 'present' && s.presenting ? 'Stop presenting'
           : id === 'toggleFade' ? `Auto-fade: ${fade.enabled ? `after ${fade.delay} s` : 'off'}` : actionLabel(id),
         keys: combos.map((c) => comboLabels(c, api.isMac)),
       });

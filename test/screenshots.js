@@ -1,11 +1,12 @@
 // Screenshots and their editor. Captures only our own whiteboard and test window.
-import { BrowserWindow, nativeImage, screen } from 'electron';
+import { BrowserWindow, desktopCapturer, nativeImage, screen } from 'electron';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { copies, links, web, drag, it, js, key, profile, run, shot, sleep, step, until } from './harness.js';
+import { loadWin32 } from '../src/main/win32.js';
 
 const folder = path.join(profile, 'shots');
 const [spotX = 1500, spotY = 420] = (process.env.SPOT ?? '').split(',').filter(Boolean).map(Number);
@@ -84,7 +85,7 @@ step('drawing in the editor re-copies each time, at full size', async () => {
   assert.equal(it.session.drawing, false, 'choosing a tool here does not start drawing on the screen');
   await key(win, '5');
   await drag(win, await at(win, 0.6, 0.6), await at(win, 0.7, 0.6), await at(win, 0.8, 0.6));
-  await until(() => copies.length === 2, 'a second copy');
+  await until(() => copies.length === 2, 'a prompt second copy', 600);
   const { width, height } = copies[1].getSize();
   assert.deepEqual([width, height], Object.values(copies[0].getSize()));
   const blue = [31, 122, 224];
@@ -384,6 +385,97 @@ step('auto-copy off: nothing is copied until asked, unsaved work is noticed', as
   win.close();
   await closed();
   assert.equal(BrowserWindow.getAllWindows().length, it.overlays.size + 2, 'only overlays, toolbar and its tooltip remain');
+});
+
+/** What a call app such as Teams gets when it shares this window: pixels at the given places. */
+const audience = (win, ...points) => js(it.toolbar, `(async () => {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { mandatory: {
+    chromeMediaSource: 'desktop', chromeMediaSourceId: '${win.getMediaSourceId()}', maxWidth: 16384, maxHeight: 16384 } } });
+  const reader = new MediaStreamTrackProcessor({ track: stream.getVideoTracks()[0] }).readable.getReader();
+  const { value: frame } = await reader.read();
+  const canvas = new OffscreenCanvas(frame.displayWidth, frame.displayHeight), ctx = canvas.getContext('2d');
+  ctx.drawImage(frame, 0, 0);
+  frame.close();
+  for (const t of stream.getTracks()) t.stop();
+  return ${JSON.stringify(points)}.map(([x, y]) => [...ctx.getImageData(Math.round(x), Math.round(y), 1, 1).data].slice(0, 3));
+})()`);
+
+step('presenting: a window is shown with drawings, and followed', { skip: process.platform !== 'win32' }, async () => {
+  const win32 = loadWin32();
+  const s = display.scaleFactor, blue = [20, 90, 200], red = [229, 50, 45];
+  const sees = (points, what) => until(async () => {
+    const got = await audience(it.presenter.window, ...points.map(([x, y]) => [x, y]));
+    return got.every((c, i) => near(c, points[i][2], 45)) || (sees.last = JSON.stringify(got), false);
+  }, what, 5000).catch((err) => { throw new Error(`${err.message}; saw ${sees.last}`); });
+
+  it.store.update({ last: { color: 0, size: 2 } });
+  it.runAction('clear');
+  it.runAction('present');
+  const pick = await until(() => it.screenshots.picker?.windows[0], 'the window picker');
+  await until(() => js(pick, `[...document.querySelectorAll('button')].some((b) => b.title === 'Annotator test window')`), 'the window list');
+  await js(pick, `[...document.querySelectorAll('button')].find((b) => b.title === 'Annotator test window').click()`);
+  await until(() => it.presenter.active, 'the presentation window');
+  const { window: win } = it.presenter;
+  const own = Number(win.getNativeWindowHandle().readBigInt64LE());
+  const source = (await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 0, height: 0 } })).find((x) => x.name === 'Annotator test window');
+  const target = Number(source.id.split(':')[1]);
+  const inPlace = () => {
+    assert.deepEqual(win32.bounds(own), win32.bounds(target));
+    return win32.isRightBehind(own, target);
+  };
+  assert.ok(inPlace(), 'right behind the real window, same size');
+  await until(() => it.tooltip.isVisible(), 'the hint about Teams');
+  await shot(it.tooltip, 'present-hint');
+
+  // A stroke shows while it is still being drawn, and afterwards.
+  const at = win32.bounds(target), corner = screen.dipToScreenPoint({ x: display.bounds.x, y: display.bounds.y });
+  const px = (x, y) => [x * s + corner.x - at.x, y * s + corner.y - at.y];
+  const x = SPOT.x - display.bounds.x, y = SPOT.y - display.bounds.y;
+  it.runAction('line');
+  await sleep(200);
+  const send = (type, a, b, extra = {}) => overlay.webContents.sendInputEvent({ type, x: a, y: b, button: 'left', ...extra });
+  send('mouseMove', x + 100, y + 250); send('mouseDown', x + 100, y + 250, { clickCount: 1 });
+  send('mouseMove', x + 300, y + 250, { modifiers: ['leftButtonDown'] });
+  await sees([[...px(x + 200, y + 250), red], [...px(x + 200, y + 300), blue]], 'the line in progress');
+  send('mouseMove', x + 400, y + 250, { modifiers: ['leftButtonDown'] }); send('mouseUp', x + 400, y + 250, { clickCount: 1 });
+  await sees([[...px(x + 380, y + 250), red]], 'the finished line');
+  await shot(win, 'presenting');
+
+  it.runAction('toggleHidden');
+  await sees([[...px(x + 200, y + 250), blue]], 'hidden drawings to be hidden here too');
+  it.runAction('toggleHidden');
+
+  // The real window moves and changes size; drawings stay where they are on the screen.
+  win32.putBehind(target, -1, { x: at.x + 60, y: at.y + 40, width: at.width + 100, height: at.height + 30 });
+  await until(() => win32.bounds(own).width === win32.bounds(target).width && win32.bounds(own).x === win32.bounds(target).x, 'it to follow');
+  assert.ok(inPlace(), 'followed exactly');
+  const moved = win32.bounds(target);
+  const [rx, ry] = px(x + 300, y + 250);
+  await sees([[rx + at.x - moved.x, ry + at.y - moved.y, red]], 'the line in its new place');
+
+  // Teams brings the window it shares to the front.
+  win.focus();
+  await sleep(500);
+  assert.ok(win32.isRightBehind(own, target), 'steps back behind the real window');
+
+  it.runAction('whiteboard');
+  await sees([[20, moved.height - 20, [255, 255, 255]]], 'the whiteboard');
+  it.runAction('exitDraw');
+  await sees([[20, moved.height - 20, blue]], 'the window again');
+
+  it.runAction('present');
+  assert.equal(it.presenter.window, null, 'the same command stops');
+  assert.ok(win.isDestroyed());
+});
+
+step('presenting ends when the real window is closed', { skip: process.platform !== 'win32' }, async () => {
+  it.runAction('present');
+  const pick = await until(() => it.screenshots.picker?.windows[0], 'the window picker');
+  await until(() => js(pick, `[...document.querySelectorAll('button')].some((b) => b.title === 'Annotator test window')`), 'the window list');
+  await js(pick, `[...document.querySelectorAll('button')].find((b) => b.title === 'Annotator test window').click()`);
+  await until(() => it.presenter.active, 'the presentation window');
+  other.kill();
+  await until(() => !it.presenter.window, 'presenting to end');
 });
 
 run();

@@ -5,6 +5,7 @@ import { findTextLine, toGray } from '../overlay/textline.js';
 import { EDITOR_TOOLS, TOOLS } from '../shared/actions.js';
 import { penOf, selectPen } from '../shared/config.js';
 import { comboFromEvent, comboText } from '../shared/keys.js';
+import { toPng } from '../shared/png.js';
 import { RULE, button, group, refresh, sizes, swatches, three } from '../shared/toolbox.js';
 
 const api = window.annotator;
@@ -73,7 +74,7 @@ async function render() {
   drawPaper(ctx, page);
   ctx.drawImage(bitmap, 0, 0);
   for (const o of scene.objects) drawObject(ctx, o, 1, bitmap);
-  return (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer();
+  return toPng(canvas);
 }
 
 let copying = null;

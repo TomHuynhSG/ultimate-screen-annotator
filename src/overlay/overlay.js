@@ -74,8 +74,28 @@ function textLine(p, busy) {
   return line && { top: (line.top + top) / scale, bottom: (line.bottom + top) / scale };
 }
 
+// ------------------------------------------------- the presentation window
+
+let sent = null; // ids of the drawings the presentation window has
+
+function mirror({ objects, opacities, ...live }) {
+  if (!state?.presenting) { sent = null; return; }
+  const shown = state.hidden ? [] : objects;
+  const ids = `${board}:${shown.map((o) => o.id)}`;
+  api.present.ink({
+    ...(state.hidden ? {} : live),
+    board,
+    width: innerWidth,
+    height: innerHeight,
+    opacities: state.hidden ? [] : opacities,
+    ...(ids === sent ? {} : { objects: shown }), // these can be large, so only when they change
+  });
+  sent = ids;
+}
+
 const surface = createSurface({
   textLine,
+  onRender: mirror,
   page: $('page'),
   live: $('live'),
   editor: $('editor'),
@@ -107,6 +127,7 @@ api.onState((next) => {
   const nextBoard = next.drawing && next.boardDisplay === next.displayId ? next.board : 'none';
   if (state && (state.tool !== next.tool || !next.drawing || nextBoard !== board)) surface.settle();
   if (state?.drawing !== next.drawing) strip = null; // the screen may have changed meanwhile
+  if (!state?.presenting) sent = null; // a new presentation window starts empty
   state = next;
   if (nextBoard !== board) { board = nextBoard; surface.redraw(); }
 

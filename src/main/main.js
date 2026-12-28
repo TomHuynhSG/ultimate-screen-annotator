@@ -1,11 +1,12 @@
 import {
-  app, BrowserWindow, Menu, Tray, dialog, globalShortcut, ipcMain, nativeImage, screen,
+  app, BrowserWindow, Menu, Notification, Tray, dialog, globalShortcut, ipcMain, nativeImage, screen,
 } from 'electron';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Store } from './store.js';
+import { PRESENTER_TITLE, createPresenter } from './presenter.js';
 import { createScreenshots, screenshotFolder } from './screenshots.js';
-import { ACTION_IDS, EDITOR_ONLY, TOOLS } from '../shared/actions.js';
+import { ACTION_IDS, EDITOR_ONLY, TOOLS, WINDOWS_ONLY } from '../shared/actions.js';
 import { assignShortcut, defaultShortcuts, penOf, selectPen } from '../shared/config.js';
 import { isSafeGlobal, normalizeCombo } from '../shared/keys.js';
 
@@ -20,6 +21,7 @@ let tooltip = null;
 let tipAt = null; // the button it is for, in toolbar coordinates; null when hidden
 let settingsWindow = null;
 let screenshots = null;
+let presenter = null;           // Windows only
 let recording = false;          // the settings page is listening for a new shortcut
 let quitting = false;
 let quitConfirmed = false;       // the user agreed to lose unsaved screenshots
@@ -36,6 +38,7 @@ function stateFor(displayId = null) {
   const s = store.data;
   return {
     ...session,
+    presenting: Boolean(presenter?.active),
     displayId,
     ...penOf(s),
     settings: s,
@@ -170,6 +173,16 @@ function showTip(tip) {
 
 const SHADOW = 8; // see-through edge around the toolbar, as in toolbar.css
 
+/** Say what to do next in Teams. */
+function explainPresenting() {
+  const text = `In Teams, share the window called "${PRESENTER_TITLE}"`;
+  if (!toolbar?.isVisible()) { new Notification({ title: 'Ready to present', body: text }).show(); return; }
+  const { width, height } = toolbarSize;
+  const tip = { label: text, keys: [], x: width / 2, y: height / 2 };
+  showTip(tip);
+  setTimeout(() => { if (tipAt === tip) showTip(null); }, 12_000);
+}
+
 /** Next to the button, on the side of the toolbar that has room. */
 function placeTip({ width, height }) {
   if (!tipAt || !tooltip) return;
@@ -298,7 +311,7 @@ function toggleBoard(name) {
 }
 
 function runAction(id, source = 'window') {
-  if (!ACTION_IDS.has(id) || EDITOR_ONLY.has(id)) return;
+  if (!ACTION_IDS.has(id) || EDITOR_ONLY.has(id) || (isMac && WINDOWS_ONLY.has(id))) return;
   const { last } = store.data;
 
   if (TOOLS.includes(id)) {
@@ -331,6 +344,7 @@ function runAction(id, source = 'window') {
     case 'shotArea': screenshots.start('area'); break;
     case 'shotWindow': screenshots.start('window'); break;
     case 'shotScreen': screenshots.start('screen'); break;
+    case 'present': presenter.toggle(); break;
     case 'openSettings': openSettings(); break;
   }
 }
@@ -363,7 +377,7 @@ function registerShortcuts() {
   unavailable.clear();
   if (recording) return;
   for (const [id, { global }] of Object.entries(store.data.shortcuts)) {
-    if (!global) continue;
+    if (!global || (isMac && WINDOWS_ONLY.has(id))) continue;
     let ok = false;
     try {
       ok = globalShortcut.register(global, () => onGlobalShortcut(id));
@@ -399,6 +413,7 @@ function refreshTray() {
     item('shotWindow', 'Screenshot a window'),
     item('shotScreen', 'Screenshot the whole screen'),
     { type: 'separator' },
+    ...(isMac ? [] : [item('present', presenter?.active ? 'Stop presenting' : 'Present a window…')]),
     item('toggleFade', 'Auto-fade', { type: 'checkbox', checked: fade.enabled }),
     item('toggleToolbar', 'Show toolbar', { type: 'checkbox', checked: bar.visible }),
     { type: 'separator' },
@@ -452,6 +467,11 @@ function listen() {
     placeToolbar();
     if (first) showToolbar();
   });
+  ipcMain.on('present:ink', (e, message) => {
+    const win = BrowserWindow.fromWebContents(e.sender);
+    const display = [...overlays].find(([, w]) => w === win)?.[0];
+    if (display !== undefined) presenter?.ink({ ...message, display });
+  });
   ipcMain.on('tip', (_e, tip) => showTip(tip));
   ipcMain.on('tip:size', (_e, { width, height }) => {
     if (width > 0 && height > 0) placeTip({ width: Math.ceil(width), height: Math.ceil(height) });
@@ -497,7 +517,8 @@ function listen() {
 
 // On HDR monitors Chromium's DirectX grabber returns washed-out screenshots, with light
 // greys turned white. Without it Windows converts the colours itself; it is faster too.
-if (!isMac) app.commandLine.appendSwitch('disable-features', 'DirectXCapturer');
+// The other one stops Chromium from pausing windows that are covered, as the presentation window is.
+if (!isMac) app.commandLine.appendSwitch('disable-features', 'DirectXCapturer,CalculateNativeWinOcclusion');
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -522,6 +543,7 @@ if (!app.requestSingleInstanceLock()) {
     }
     quitting = true;
     screenshots?.dispose();
+    presenter?.stop();
     // These refuse to be closed, which would otherwise cancel quitting.
     for (const win of overlays.values()) win.destroy();
     overlays.clear();
@@ -553,6 +575,18 @@ if (!app.requestSingleInstanceLock()) {
         broadcast();
       },
     });
+    if (!isMac) {
+      presenter = createPresenter({
+        src,
+        icon: asset('icon.png'),
+        webPreferences,
+        prepare: lockDown,
+        stopDrawing: () => setDrawing(false),
+        chooseWindow: () => screenshots.chooseWindow(),
+        changed() { if (!quitting) { broadcast(); refreshTray(); } },
+        started: explainPresenting,
+      });
+    }
     listen();
     registerShortcuts();
     createToolbar();
@@ -574,6 +608,7 @@ export const internals = {
   get store() { return store; },
   get toolbar() { return toolbar; },
   get tooltip() { return tooltip; },
+  get presenter() { return presenter; },
   get screenshots() { return screenshots; },
   get settingsWindow() { return settingsWindow; },
   get unavailable() { return unavailable; },

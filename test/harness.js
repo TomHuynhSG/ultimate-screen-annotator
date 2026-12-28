@@ -73,7 +73,7 @@ export async function key(win, keyCode, modifiers = []) {
 export const js = (win, code) => win.webContents.executeJavaScript(code);
 const steps = [];
 const only = new RegExp(process.env.ONLY ?? ''); // ONLY="highlighter" runs just the matching steps
-export const step = (name, fn) => { if (only.test(name)) steps.push([name, fn]); };
+export const step = (name, options, fn = options) => { if (only.test(name) && !options.skip) steps.push([name, fn]); };
 
 export async function run() {
   let failed = 0;

@@ -18,12 +18,13 @@ const now = () => performance.now();
  *            highlighter to fit; busy while a stroke is in progress
  * picture(): the screenshot being drawn on, if any
  * density(): pixels of that screenshot per CSS pixel of the screen it came from
+ * onRender(view): everything now on the canvases, for showing it elsewhere too
  * onTyping(): the text box changed size
  * onChange(reason): 'draw' after drawing or erasing, 'command' after undo, redo or clear
  */
 export function createSurface({
   page, live, editor, scene, pen, onChange, fade = () => null, hold = () => false, textLine = () => null,
-  picture = () => null, density = () => 1, onTyping = () => {},
+  picture = () => null, density = () => 1, onTyping = () => {}, onRender = null,
 }) {
   const pageCtx = page.getContext('2d');
   const liveCtx = live.getContext('2d');
@@ -85,6 +86,16 @@ export function createSurface({
     if (laser.head || laser.trail.length) {
       drawLaser(liveCtx, laser.trail, laser.head, pen().color, SIZES[pen().size], t);
     }
+
+    onRender?.({
+      objects: s.objects,
+      opacities: s.objects.map((o) => s.opacity(o, t)),
+      current,
+      typing: editing && editor.value ? { type: 'text', ...editing, text: editor.value } : null,
+      laser: laser.head || laser.trail.length ? {
+        head: laser.head, trail: laser.trail.map((p) => ({ ...p, t: p.t - t })), color: pen().color, width: SIZES[pen().size],
+      } : null,
+    });
 
     if (next === 0 || laser.trail.length) schedule();
     else if (next < Infinity) wakeTimer = setTimeout(schedule, next);
@@ -302,7 +313,7 @@ export function createSurface({
     commit({ type: 'text', ...rest, text, color, ...measure(text, rest.size) });
   }
 
-  editor.addEventListener('input', () => { placeEditor(); onTyping(); });
+  editor.addEventListener('input', () => { placeEditor(); onTyping(); schedule(); });
   editor.addEventListener('keydown', (e) => {
     e.stopPropagation(); // typing must never trigger shortcuts
     if (e.isComposing) return;

@@ -20,6 +20,7 @@ export const ICONS = {
   clear: svg('<path d="M4 6h12M8 6V4h4v2M5.500 6l.8 10h7.400l.8-10M8.700 9v4.500M11.300 9v4.500"/>'),
   blackboard: svg('<rect x="3" y="4" width="14" height="9.500" rx="1"/><path d="M7 17l1.500-3.500M13 17l-1.500-3.500"/>'),
   whiteboard: svg('<rect x="3" y="4" width="14" height="9.500" rx="1" fill="currentColor"/><path d="M7 17l1.500-3.500M13 17l-1.500-3.500"/>'),
+  present: svg('<rect x="2.500" y="3.500" width="10" height="8" rx="1.500"/><path d="M15.500 7.500H16a1.500 1.500 0 011.500 1.500v6a1.500 1.500 0 01-1.500 1.500H9A1.500 1.500 0 017.500 15v-.500"/><path d="M5.500 9l3.700-3M6.800 5.700h2.500v2.300"/>'),
   shotArea: svg('<path d="M3 7V4a1 1 0 011-1h3M13 3h3a1 1 0 011 1v3M17 13v3a1 1 0 01-1 1h-3M7 17H4a1 1 0 01-1-1v-3"/><path d="M10 7.500v5M7.500 10h5"/>'),
   shotWindow: svg('<rect x="3" y="4" width="14" height="12" rx="1.500"/><path d="M3 7.500h14M5.500 5.800h.01M7.500 5.800h.01"/>'),
   shotScreen: svg('<rect x="2.500" y="4" width="15" height="10" rx="1"/><path d="M7 17h6M10 14v3"/>'),

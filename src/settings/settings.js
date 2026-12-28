@@ -1,4 +1,4 @@
-import { ACTIONS, EDITOR_ONLY, actionLabel } from '../shared/actions.js';
+import { ACTIONS, EDITOR_ONLY, WINDOWS_ONLY, actionLabel } from '../shared/actions.js';
 import { comboFromEvent, comboLabels, comboText } from '../shared/keys.js';
 
 const api = window.annotator;
@@ -53,7 +53,7 @@ function binding(action, scope) {
 function renderShortcuts() {
   const { id, scope } = document.activeElement?.dataset ?? {};
   const list = document.activeElement?.closest('tbody');
-  rows.innerHTML = shortcutRows(ACTIONS);
+  rows.innerHTML = shortcutRows(ACTIONS.filter((a) => !api.isMac || !WINDOWS_ONLY.has(a.id)));
   shotRows.innerHTML = shortcutRows(ACTIONS.filter((a) => a.group.startsWith('Screenshot')));
   if (id) list?.querySelector(`.record[data-id="${id}"][data-scope="${scope}"]`)?.focus();
 }
@@ -154,6 +154,7 @@ function renderFields() {
   }
   $('#login input').disabled = !state.packaged;
   $('#login-note').hidden = state.packaged;
+  $('#present-help').hidden = api.isMac;
 }
 
 $('#choose-folder').addEventListener('click', () => api.chooseFolder());

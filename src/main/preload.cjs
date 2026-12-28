@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld('annotator', {
     area: (box) => ipcRenderer.send('picker:area', box),
     windows: () => ipcRenderer.invoke('picker:windows'),
     window: (png) => ipcRenderer.send('picker:window', png),
+    present: (id) => ipcRenderer.send('picker:present', id),
     cancel: () => ipcRenderer.send('picker:cancel'),
   },
 
@@ -40,6 +41,15 @@ contextBridge.exposeInMainWorld('annotator', {
     close: (dirty) => ipcRenderer.send('shot:close', dirty),
     onClosing: on('shot:closing'),
     onSaveAndClose: on('shot:save-and-close'),
+  },
+
+  present: {
+    source: () => ipcRenderer.invoke('present:source'),
+    playing: () => ipcRenderer.send('present:playing'),
+    failed: (message) => ipcRenderer.send('present:failed', message),
+    ink: (message) => ipcRenderer.send('present:ink', message),
+    onFrame: on('present:frame'),
+    onInk: on('present:ink'),
   },
 
   imgur: {

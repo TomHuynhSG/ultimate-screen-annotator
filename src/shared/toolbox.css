@@ -9,6 +9,9 @@
   font: 600 12px/1 "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
   user-select: none;
 }
+
+.toolbox.compact { --cell: 29px; gap: 5px; }
+.toolbox.compact .swatch { height: 24px; }
 .toolbox .group { display: grid; grid-template-columns: repeat(2, var(--cell)); gap: 3px; }
 .toolbox .three { grid-template-columns: repeat(3, 1fr); gap: 0; }
 .toolbox .rule { background: rgba(255, 255, 255, .1); height: 1px; margin: 0 5px; }

@@ -21,6 +21,7 @@ and take screenshots you can mark up, censor and paste anywhere.
 - **Cleans up after itself:** drawings can fade away after a few seconds.
 - **Screenshots** of an area, a window or the whole screen, copied automatically and ready to annotate, blur or black out.
 - **Share a link:** upload a screenshot to Imgur with one click, and its link is copied for you.
+- **Share one window in Teams, drawings included**, without sharing your whole screen (Windows).
 - **Whiteboard and blackboard** one key away.
 - **Private by design:** works offline, with no account and no tracking. Nothing leaves your computer unless you click **Upload to Imgur**.
 
@@ -153,7 +154,28 @@ The first time, you are asked for a Client ID, which Imgur gives to each app or 
 
 ## Teaching in Microsoft Teams
 
-- **Share your whole screen, not a single window.** When you share one window, Teams sends only that window, so students would not see your drawings.
+There are two ways to let students see your drawings.
+
+**Share your whole screen.** This always works. If you share a single window directly, Teams sends only that window, without anything drawn over it.
+
+**Share one window with its drawings (Windows).** The app makes a live copy of the window, drawings included, for you to share instead:
+
+1. Click **Present a window** on the toolbar, or press **Alt+Shift+P**, and choose the window, for example Chrome.
+2. In Teams, share the window called **Presentation window**.
+3. Keep working in the real window and draw on it as usual. Press **Alt+Shift+P** again to stop.
+
+| On your screen | What students get in Teams |
+|---|---|
+| ![A lesson slide with drawings and the floating toolbar](docs/images/drawing.png) | ![The same slide and drawings in the presentation window, without the toolbar](docs/images/presented.png) |
+
+The copy hides right behind the real window and follows it when you move, resize or maximise it. Students see only that window: not your other apps, and not the toolbar. A few things to know:
+
+- If you minimise the real window, students keep seeing its last picture until you open it again.
+- Menus and pop-ups that open as separate windows may not show, just as when you share a window directly. Your mouse pointer may not show while you draw; the laser pointer does.
+- A PowerPoint slide show is a window of its own. Start it first, then choose it.
+
+Good to know in both cases:
+
 - Students do not see the toolbar. Recent macOS versions may show it anyway; if so, hide it with **Ctrl+Alt+T** and use shortcuts.
 - Videos and slides keep running underneath while you draw. To click or scroll them, press **Esc** first; your drawings stay.
 
@@ -173,6 +195,7 @@ The first time, you are asked for a Client ID, which Imgur gives to each app or 
 | Screenshot an area | Alt+Shift+1 | S |
 | Screenshot a window | Alt+Shift+2 | |
 | Screenshot the whole screen | Alt+Shift+3 | |
+| Present a window with drawings (Windows) | Alt+Shift+P | |
 | Pen | Ctrl+Alt+P | P |
 | Highlighter | Ctrl+Alt+H | H |
 | Laser pointer | Ctrl+Alt+Q | Q |
@@ -216,7 +239,7 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 
 ## Development
 
-Built with [Electron](https://www.electronjs.org). Needs [Node.js](https://nodejs.org) 22.12 or later.
+Built with [Electron](https://www.electronjs.org), plus [Koffi](https://koffi.dev) to follow other windows on Windows. Needs [Node.js](https://nodejs.org) 22.12 or later.
 
 ```sh
 npm install

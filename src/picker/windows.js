@@ -1,7 +1,13 @@
+import { toPng } from '../shared/png.js';
+
 const { picker } = window.annotator;
 const list = document.getElementById('list');
 const note = document.getElementById('note');
-const HELP = 'Minimised windows are not listed. Drawings on top of the window are not included.';
+const presenting = new URLSearchParams(location.search).get('for') === 'present';
+const HELP = presenting
+  ? 'Your audience will see this window with your drawings on it. Minimised windows are not listed.'
+  : 'Minimised windows are not listed. Drawings on top of the window are not included.';
+if (presenting) document.querySelector('h1').textContent = 'Which window do you want to present?';
 
 /**
  * Grab one frame of the window at its real size. (Electron's own window
@@ -22,7 +28,7 @@ async function capture(id) {
     const canvas = new OffscreenCanvas(frame.displayWidth, frame.displayHeight);
     canvas.getContext('2d').drawImage(frame, 0, 0);
     frame.close();
-    return await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer();
+    return await toPng(canvas);
   } finally {
     for (const track of stream.getTracks()) track.stop();
   }
@@ -49,6 +55,7 @@ function card({ id, name, picture, icon }) {
   label.append(text);
   button.append(frame, label);
   button.addEventListener('click', async () => {
+    if (presenting) { picker.present(id); return; }
     const buttons = list.querySelectorAll('button');
     for (const b of buttons) b.disabled = true;
     try {
