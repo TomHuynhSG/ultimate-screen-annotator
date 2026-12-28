@@ -1,7 +1,6 @@
 const svg = (body) => `<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 
 export const ICONS = {
-  toggleDraw: svg('<path d="M3 16c2.5-5 4-7.500 5.500-6.800 1.800.900-1.500 5.300.300 6 1.700.600 3-3.400 4.500-3 1.200.300.400 2.300 3.700 1.800"/><path d="M13 3.500l3.500 3.500"/>'),
   mouse: svg('<path d="M5 3l10.500 6.200-4.700 1.300-2.300 4.500z"/>'),
   pen: svg('<path d="M4 16l.8-3.500L13.500 3.800l2.700 2.700-8.700 8.700z"/><path d="M11.700 5.600l2.700 2.700"/>'),
   highlighter: svg('<path d="M7 11.500l6.500-7.500 3 2.600-6.600 7.400z"/><path d="M7 11.500l-1.500 3 1.200 1 3.200-1.500"/><path d="M3 17.500h14" stroke-width="2.200" opacity=".55"/>'),
@@ -19,11 +18,12 @@ export const ICONS = {
   undo: svg('<path d="M7 4L3.500 7.500 7 11"/><path d="M3.500 7.500H12a4.200 4.200 0 010 8.400H8"/>'),
   redo: svg('<path d="M13 4l3.500 3.500L13 11"/><path d="M16.500 7.500H8a4.200 4.200 0 000 8.400h4"/>'),
   clear: svg('<path d="M4 6h12M8 6V4h4v2M5.500 6l.8 10h7.400l.8-10M8.700 9v4.500M11.300 9v4.500"/>'),
-  whiteboard: svg('<rect x="3" y="4" width="14" height="9.500" rx="1"/><path d="M7 17l1.500-3.500M13 17l-1.500-3.500"/>'),
-  blackboard: svg('<rect x="3" y="4" width="14" height="9.500" rx="1" fill="currentColor"/><path d="M7 17l1.500-3.500M13 17l-1.500-3.500"/>'),
+  blackboard: svg('<rect x="3" y="4" width="14" height="9.500" rx="1"/><path d="M7 17l1.500-3.500M13 17l-1.500-3.500"/>'),
+  whiteboard: svg('<rect x="3" y="4" width="14" height="9.500" rx="1" fill="currentColor"/><path d="M7 17l1.500-3.500M13 17l-1.500-3.500"/>'),
   shotArea: svg('<path d="M3 7V4a1 1 0 011-1h3M13 3h3a1 1 0 011 1v3M17 13v3a1 1 0 01-1 1h-3M7 17H4a1 1 0 01-1-1v-3"/><path d="M10 7.500v5M7.500 10h5"/>'),
   shotWindow: svg('<rect x="3" y="4" width="14" height="12" rx="1.500"/><path d="M3 7.500h14M5.500 5.800h.01M7.500 5.800h.01"/>'),
   shotScreen: svg('<rect x="2.500" y="4" width="15" height="10" rx="1"/><path d="M7 17h6M10 14v3"/>'),
+  fade: svg('<circle cx="10" cy="10.500" r="6.500"/><path d="M10 7v3.500l2.300 1.500M8 2.500h4"/>'),
   settings: svg('<path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/>'),
   minus: svg('<path d="M5 10h10"/>'),
   plus: svg('<path d="M5 10h10M10 5v10"/>'),

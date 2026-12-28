@@ -179,7 +179,7 @@ step('area: Esc cancels, a second press cancels', async () => {
 step('window: lists other apps only, captures the chosen one', async () => {
   const before = copies.length;
   // Marked titles, so that another running copy of the app is not mistaken for this one.
-  for (const w of [it.toolbar, ...it.overlays.values()]) w.setTitle('Own test window');
+  for (const w of [it.toolbar, it.tooltip, ...it.overlays.values()]) w.setTitle('Own test window');
   it.runAction('shotWindow');
   const pick = await until(() => it.screenshots.picker?.windows[0], 'the window picker');
   const names = await until(async () => {
@@ -290,12 +290,16 @@ step('screen highlighter: previews, fits text, draws freely elsewhere', async ()
   await until(async () => await cursor() === 'none', 'the height preview');
   await shot(overlay, 'overlay-preview');
   // Hovering for a while must not make the preview grow on itself.
-  for (let i = 0; i < 6; i++) { await hover(x + 200, y); await sleep(200); }
+  // On a busy computer, reading the screen can take a while, so the picture may be old.
+  const { strip } = it.screenshots;
+  it.screenshots.strip = async (...args) => { const got = await strip(...args); await sleep(700); return got; };
+  for (let i = 0; i < 6; i++) { await hover(x + 80 + (i % 2) * 40, y); await sleep(500); }
+  it.screenshots.strip = strip;
   await drag(overlay, [x + 60, y], [x + 200, y + 6], [x + 400, y - 5]);
   const [top, bottom] = await inked(x + 300);
   await shot(overlay, 'overlay-highlight');
   console.log(`   screen: line fitted, ${(bottom - top).toFixed(1)} css px high`);
-  assert.ok(bottom - top >= LINE.height[0] && bottom - top <= LINE.height[1], `${top}-${bottom}`);
+  assert.ok(bottom - top >= LINE.height[0] && bottom - top < 19, `${top}-${bottom}`); // 17.6 unless it saw its own preview
   assert.ok(Math.abs((top + bottom) / 2 - y) < 4, `${top}-${bottom}, wanted around ${y}`);
 
   await hover(x + 200, y + 160); // plain blue part of the window
@@ -379,7 +383,7 @@ step('auto-copy off: nothing is copied until asked, unsaved work is noticed', as
   await until(() => !it.screenshots.hasUnsaved(), 'work to count as kept');
   win.close();
   await closed();
-  assert.equal(BrowserWindow.getAllWindows().length, it.overlays.size + 1, 'only overlays and toolbar remain');
+  assert.equal(BrowserWindow.getAllWindows().length, it.overlays.size + 2, 'only overlays, toolbar and its tooltip remain');
 });
 
 run();

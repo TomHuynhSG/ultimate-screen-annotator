@@ -4,6 +4,7 @@
 const EDGE = 28;           // brightness step (0-255) that counts as the side of a letter
 const LOOK_ACROSS = 170;   // how far to look either side, in CSS pixels
 const LOOK_DOWN = 75;      // and up and down
+const MIXED = 1.4;         // this much taller than one side alone: two columns of text
 const HEIGHT = [7, 64];    // plausible height of a line of text
 
 /** Brightness of each pixel, from RGBA or BGRA data (green dominates either way). */
@@ -19,9 +20,24 @@ export function toGray(data) {
  * picture: { gray, width, height }; x, y: a position in it; unit: its pixels per CSS pixel.
  * Returns { top, bottom } in picture pixels, or null when there is no clear line there.
  */
-export function findTextLine({ gray, width, height }, x, y, unit = 1) {
-  const left = Math.max(0, Math.round(x - LOOK_ACROSS * unit));
-  const right = Math.min(width - 1, Math.round(x + LOOK_ACROSS * unit));
+export function findTextLine(picture, x, y, unit = 1) {
+  const near = 10; // the halves overlap a little at the pointer
+  const line = lineWithin(picture, x - LOOK_ACROSS * unit, x + LOOK_ACROSS * unit, y, unit);
+  if (!line) return null;
+  // Close to a sidebar or another column, its lines sit at other heights and get mixed
+  // in. If one side alone gives a much shorter line, the other side does not belong.
+  const halves = [
+    lineWithin(picture, x - LOOK_ACROSS * unit, x + near * unit, y, unit),
+    lineWithin(picture, x - near * unit, x + LOOK_ACROSS * unit, y, unit),
+  ].filter(Boolean);
+  const size = (l) => l.bottom - l.top;
+  const short = halves.sort((a, b) => size(a) - size(b))[0];
+  return short && size(line) > size(short) * MIXED ? short : line;
+}
+
+function lineWithin({ gray, width, height }, from, to, y, unit) {
+  const left = Math.max(0, Math.round(from));
+  const right = Math.min(width - 1, Math.round(to));
   const first = Math.max(0, Math.round(y - LOOK_DOWN * unit));
   const last = Math.min(height, Math.round(y + LOOK_DOWN * unit));
   const rows = last - first;

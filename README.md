@@ -24,8 +24,17 @@ and take screenshots you can mark up, censor and paste anywhere.
 - **Whiteboard and blackboard** one key away.
 - **Private by design:** works offline, with no account and no tracking. Nothing leaves your computer unless you click **Upload to Imgur**.
 
+## See it in use
+
+| Explain on a whiteboard | Walk through an idea on a blackboard |
+|---|---|
+| ![A right triangle with labelled sides and the formula c² = a² + b² circled in red](docs/images/whiteboard.png) | ![A binary search tree in white, with the path to number 6 in yellow](docs/images/blackboard.png) |
+| **Give feedback without showing names** | **Share a picture as a link** |
+| ![Quiz results with names blacked out, email addresses blurred and a comment highlighted](docs/images/editor.png) | ![The Imgur pop-up with an image link and a page link, each with Copy and Open buttons](docs/images/imgur.png) |
+
 ## Contents
 
+- [See it in use](#see-it-in-use)
 - [Install](#install)
 - [Quick start](#quick-start)
 - [Drawing on the screen](#drawing-on-the-screen)
@@ -97,7 +106,9 @@ Turn it on with **F** while drawing (**Ctrl+Alt+F** from any app), and new drawi
 
 ### Toolbar
 
-The toolbar has every tool, and shrinks to a few buttons when you are not drawing. Drag it by the dotted handle. It can be vertical, horizontal or hidden, and is left out of screen shares by default.
+![The toolbar at rest, with a green Draw button, and the full toolbar while drawing, with a tooltip showing the arrow tool and its keys](docs/images/toolbar.png)
+
+The floating toolbar has every tool, and shrinks to a few buttons when you are not drawing. **Draw** starts drawing and **Stop** gives you the mouse back. Point at any button to see its name and shortcut. Drag the toolbar by the handle at its end. It can be vertical, horizontal or hidden, and is left out of screen shares by default.
 
 ## Screenshots
 
@@ -110,8 +121,6 @@ The toolbar has every tool, and shrinks to a few buttons when you are not drawin
 Area and whole-screen captures include your drawings. Window captures do not, and minimised windows are not listed. The toolbar is never in the picture.
 
 ### The editor
-
-![The screenshot editor: a results table with names blacked out and email addresses blurred, a highlighted comment, and a note in the border below](docs/images/editor.png)
 
 Each screenshot opens in its own window, with the same tools and keys as the screen (except the laser pointer), plus:
 
@@ -192,12 +201,18 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 
 | Page | What you can change |
 |---|---|
-| Shortcuts | Click a shortcut and press the new keys. If the keys were in use, you are told what lost them, or that another app has them. |
+| Shortcuts | Click a shortcut and press the new keys. If the keys were in use, you are told what lost them. Keys that another app already uses turn red. |
 | Auto-fade | On or off, delay, fade length, waiting until you pause, fading on boards |
 | Screenshots | Their shortcuts, automatic copying, the folder to save in, and your Imgur Client ID |
 | Pens and colours | Fitting the highlighter to text, and the 8 colours |
 | Toolbar | Show, shrink, layout, and hiding it from screen shares |
 | General | Clearing when you stop drawing, and opening when you sign in |
+
+| Screenshots | Auto-fade |
+|---|---|
+| ![Screenshots page: shortcuts for area, window and whole screen, then copying and saving](docs/images/settings-screenshots.png) | ![Auto-fade page: switch, delay, fade length and waiting until you pause](docs/images/settings-fade.png) |
+| **Pens and colours** | **Toolbar** |
+| ![Pens and colours page: text-fitting highlighter switch and eight colours](docs/images/settings-colours.png) | ![Toolbar page: show, shrink, layout and hiding it from students](docs/images/settings-toolbar.png) |
 
 ## Development
 

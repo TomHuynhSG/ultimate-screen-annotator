@@ -1,23 +1,26 @@
 import { ICONS } from '../shared/icons.js';
-import { TOOLS } from '../shared/actions.js';
+import { TOOLS, actionLabel } from '../shared/actions.js';
+import { comboLabels } from '../shared/keys.js';
 import { RULE, button, group, refresh, sizes, swatches, three } from '../shared/toolbox.js';
 
 const api = window.annotator;
 const bar = document.getElementById('bar');
+const frame = document.getElementById('frame');
 let layout = null; // rebuilt only when it changes
+const tips = new Map(); // action -> { label, keys }
 
 function build(full) {
-  const parts = ['<div class="grip" title="Drag to move"></div>', group(button('toggleDraw', '', 'wide'))];
+  const parts = ['<div class="grip"></div>', button('toggleDraw', '', 'draw')];
   if (full) {
     parts.push(
-      RULE, group(...TOOLS.map((t) => button(t)), button('toggleFade', '')),
+      RULE, group(...TOOLS.map((t) => button(t)), button('toggleFade', '', 'timer')),
       RULE, swatches(), sizes(),
       RULE, group(button('undo'), button('redo'), button('whiteboard'), button('blackboard')),
     );
   }
   parts.push(
     RULE, three(button('shotArea'), button('shotWindow'), button('shotScreen')),
-    RULE, group(button('clear'), button('openSettings', ICONS.settings)),
+    RULE, group(button('clear', ICONS.clear, 'danger'), button('openSettings', ICONS.settings)),
   );
   bar.innerHTML = parts.join('');
 }
@@ -36,13 +39,44 @@ api.onState((s) => {
       || (id === 'toggleFade' && fade.enabled)
       || (id === 'whiteboard' && s.board === 'white')
       || (id === 'blackboard' && s.board === 'black'),
-    title: (id, label) => (id === 'toggleFade'
-      ? `${label}\nNew drawings ${fade.enabled ? `disappear after ${fade.delay}s` : 'stay until cleared'}` : label),
+    tip: (el, combos) => {
+      const id = el.dataset.action;
+      tips.set(id, {
+        label: id === 'toggleDraw' ? (s.drawing ? 'Back to the mouse' : 'Start drawing')
+          : id === 'toggleFade' ? `Auto-fade: ${fade.enabled ? `after ${fade.delay} s` : 'off'}` : actionLabel(id),
+        keys: combos.map((c) => comboLabels(c, api.isMac)),
+      });
+    },
   });
-  bar.querySelector('[data-action=toggleDraw]').innerHTML = s.drawing ? ICONS.mouse : ICONS.toggleDraw;
+  bar.querySelector('[data-action=toggleDraw]').innerHTML = s.drawing
+    ? `${ICONS.mouse}<span>Stop</span>` : `${ICONS.pen}<span>Draw</span>`;
   const fadeButton = bar.querySelector('[data-action=toggleFade]');
-  if (fadeButton) fadeButton.textContent = fade.enabled ? `${fade.delay}s` : '∞';
+  if (fadeButton) fadeButton.innerHTML = fade.enabled ? `${fade.delay}s` : ICONS.fade;
 });
+
+// Tooltips live in a small window of their own, as there is no room for them in this one.
+// The first takes a moment to appear; moving on to the next button is instant.
+let hovered = null, tipTimer, tipSeen = 0;
+function hideTip() {
+  clearTimeout(tipTimer);
+  if (hovered) tipSeen = performance.now();
+  hovered = null;
+  api.tip.show(null);
+}
+bar.addEventListener('pointerover', (e) => {
+  const el = e.target.closest('[data-action]');
+  if (el === hovered) return;
+  if (!el) { hideTip(); return; }
+  clearTimeout(tipTimer);
+  const wait = hovered || performance.now() - tipSeen < 300 ? 0 : 350;
+  hovered = el;
+  tipTimer = setTimeout(() => {
+    const { left, top, width, height } = el.getBoundingClientRect();
+    api.tip.show({ ...tips.get(el.dataset.action), x: left + width / 2, y: top + height / 2 });
+  }, wait);
+});
+bar.addEventListener('pointerleave', hideTip);
+bar.addEventListener('pointerdown', () => { clearTimeout(tipTimer); api.tip.show(null); });
 
 bar.addEventListener('click', (e) => {
   const el = e.target.closest('[data-action]');
@@ -51,8 +85,8 @@ bar.addEventListener('click', (e) => {
 window.addEventListener('contextmenu', (e) => e.preventDefault());
 
 new ResizeObserver(() => {
-  const { width, height } = bar.getBoundingClientRect();
+  const { width, height } = frame.getBoundingClientRect();
   api.toolbarSize(width, height);
-}).observe(bar);
+}).observe(frame);
 
 api.ready();

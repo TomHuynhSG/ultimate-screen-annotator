@@ -16,6 +16,8 @@ const asset = (name) => path.join(src, '..', 'assets', name);
 let store;
 let tray;
 let toolbar = null;
+let tooltip = null;
+let tipAt = null; // the button it is for, in toolbar coordinates; null when hidden
 let settingsWindow = null;
 let screenshots = null;
 let recording = false;          // the settings page is listening for a new shortcut
@@ -137,8 +139,18 @@ function createToolbar() {
   lockDown(toolbar);
   floatAbove(toolbar, 1);
   toolbar.loadFile(path.join(src, 'toolbar', 'index.html'));
+  tooltip = new BrowserWindow({
+    ...floating, width: 100, height: 40, focusable: false, webPreferences,
+  });
+  lockDown(tooltip);
+  floatAbove(tooltip, 1);
+  tooltip.setIgnoreMouseEvents(true);
+  tooltip.setContentProtection(true);
+  tooltip.loadFile(path.join(src, 'toolbar', 'tip.html'));
+  toolbar.on('hide', () => showTip(null));
   // Remember where the user drags it; ignore the moves we make ourselves.
   toolbar.on('move', () => {
+    showTip(null);
     const [x, y] = toolbar.getPosition();
     if (placed && Math.abs(x - placed.x) <= 2 && Math.abs(y - placed.y) <= 2) return;
     placed = { x, y };
@@ -148,6 +160,33 @@ function createToolbar() {
 
 function raiseToolbar() {
   if (toolbar?.isVisible()) toolbar.moveTop();
+}
+
+function showTip(tip) {
+  tipAt = tip && toolbar?.isVisible() ? tip : null;
+  if (tipAt) send(tooltip, 'tip', tip); // it answers with its size
+  else if (tooltip?.isVisible()) tooltip.hide();
+}
+
+const SHADOW = 8; // see-through edge around the toolbar, as in toolbar.css
+
+/** Next to the button, on the side of the toolbar that has room. */
+function placeTip({ width, height }) {
+  if (!tipAt || !tooltip) return;
+  const bar = toolbar.getBounds();
+  const area = screen.getDisplayMatching(bar).workArea;
+  const gap = 6 - SHADOW;
+  const spot = store.data.toolbar.orientation === 'horizontal'
+    ? { x: bar.x + tipAt.x - width / 2, y: bar.y - gap - height >= area.y ? bar.y - gap - height : bar.y + bar.height + gap }
+    : { x: bar.x + bar.width + gap + width <= area.x + area.width ? bar.x + bar.width + gap : bar.x - gap - width, y: bar.y + tipAt.y - height / 2 };
+  tooltip.setBounds({
+    x: Math.round(Math.max(area.x, Math.min(spot.x, area.x + area.width - width))),
+    y: Math.round(Math.max(area.y, Math.min(spot.y, area.y + area.height - height))),
+    width,
+    height,
+  });
+  tooltip.showInactive();
+  tooltip.moveTop();
 }
 
 let toolbarSize = null;
@@ -413,6 +452,10 @@ function listen() {
     placeToolbar();
     if (first) showToolbar();
   });
+  ipcMain.on('tip', (_e, tip) => showTip(tip));
+  ipcMain.on('tip:size', (_e, { width, height }) => {
+    if (width > 0 && height > 0) placeTip({ width: Math.ceil(width), height: Math.ceil(height) });
+  });
   ipcMain.on('settings:update', (_e, patch) => {
     const before = store.data;
     store.update(patch);
@@ -483,7 +526,8 @@ if (!app.requestSingleInstanceLock()) {
     for (const win of overlays.values()) win.destroy();
     overlays.clear();
     toolbar?.destroy();
-    toolbar = null;
+    tooltip?.destroy();
+    toolbar = tooltip = null;
   });
   app.on('will-quit', () => { globalShortcut.unregisterAll(); store?.flush(); });
 
@@ -529,6 +573,7 @@ export const internals = {
   runAction, session, overlays,
   get store() { return store; },
   get toolbar() { return toolbar; },
+  get tooltip() { return tooltip; },
   get screenshots() { return screenshots; },
   get settingsWindow() { return settingsWindow; },
   get unavailable() { return unavailable; },

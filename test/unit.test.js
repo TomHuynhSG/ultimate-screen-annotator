@@ -182,6 +182,16 @@ test('separates tightly packed lines, ignores pictures and frames', () => {
   assert.ok(label.bottom - label.top < 24, JSON.stringify(label));
 });
 
+test('text of a neighbouring column does not make the line taller', () => {
+  const page = fakePage([{ top: 100, size: 24 }]);
+  const other = fakePage([{ top: 84, size: 22 }, { top: 118, size: 22 }]);
+  for (let row = 0; row < 200; row++) {
+    for (let x = 0; x < 260; x++) page.gray[row * 600 + x] = other.gray[row * 600 + x];
+  }
+  const alone = findTextLine(fakePage([{ top: 100, size: 24 }]), 300, 112);
+  assert.deepEqual(findTextLine(page, 300, 112), alone);
+});
+
 test('the page grows around drawings that stick out, and only on those sides', () => {
   const page = (...objects) => Object.values(pageAround(800, 600, objects.map(bounds), 10));
   const box = (ax, ay, bx, by, type = 'rectangle') => ({ type, a: { x: ax, y: ay }, b: { x: bx, y: by }, width: 4 });

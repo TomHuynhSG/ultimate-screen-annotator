@@ -11,6 +11,11 @@ contextBridge.exposeInMainWorld('annotator', {
   drew: () => ipcRenderer.send('drew'),
   screenStrip: (y) => ipcRenderer.invoke('screen:strip', y),
   toolbarSize: (width, height) => ipcRenderer.send('toolbar:size', { width, height }),
+  tip: {
+    show: (tip) => ipcRenderer.send('tip', tip),
+    onShow: on('tip'),
+    size: (width, height) => ipcRenderer.send('tip:size', { width, height }),
+  },
   updateSettings: (patch) => ipcRenderer.send('settings:update', patch),
   assignShortcut: (id, scope, combo) => ipcRenderer.invoke('shortcut:assign', { id, scope, combo }),
   resetShortcuts: () => ipcRenderer.send('shortcut:reset'),

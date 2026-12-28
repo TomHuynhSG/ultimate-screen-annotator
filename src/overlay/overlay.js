@@ -16,12 +16,14 @@ let board = 'none'; // board on this display
 const FRESH_MS = 1000; // look at the screen again this often while hovering
 const MARGIN = 80;     // rows needed above and below the pointer
 let strip = null;      // { gray, width, height, top, scale, at }
-let looking = false;
+let lookingSince = null;
 let trail = [];        // recent preview positions: the preview is in the picture too
 
 function notePreview() {
   const x = surface.previewX(), t = performance.now();
-  trail = trail.filter((p) => t - p.t < 400);
+  // A picture on its way shows the screen as it was at some point since we asked for it.
+  const since = (lookingSince ?? t) - 400;
+  trail = trail.filter((p) => p.t >= since);
   if (x !== null) trail.push({ x, t });
 }
 
@@ -30,8 +32,8 @@ const covers = (y) => strip
   && (strip.bottomEdge || y + MARGIN <= (strip.top + strip.height) / strip.scale);
 
 async function look(y) {
-  if (looking) return;
-  looking = true;
+  if (lookingSince !== null) return;
+  lookingSince = performance.now();
   try {
     const got = await api.screenStrip(y);
     if (!got) { strip = null; return; }
@@ -42,20 +44,22 @@ async function look(y) {
       ...got, data: null, gray, at: performance.now(), bottomEdge: (got.top + got.height) / got.scale >= innerHeight - 1,
     };
   } finally {
-    looking = false;
+    lookingSince = null;
   }
   surface.recheckText();
 }
 
 /** Wipe the columns our own preview was drawn over, or it would look like text. */
 function blank(gray, { width, height, scale }) {
-  const xs = trail.map((p) => p.x);
   const reach = PREVIEW_HALF_WIDTH + 3;
-  const from = Math.max(1, Math.floor((Math.min(...xs) - reach) * scale));
-  const to = Math.min(width, Math.ceil((Math.max(...xs) + reach) * scale));
-  for (let row = 0; row < height; row++) {
-    const i = row * width;
-    gray.fill(gray[i + from - 1], i + from, i + to);
+  // Left to right, so that where these overlap the colour comes from outside them all.
+  for (const x of [...new Set(trail.map((p) => p.x))].sort((a, b) => a - b)) {
+    const from = Math.max(1, Math.floor((x - reach) * scale));
+    const to = Math.min(width, Math.ceil((x + reach) * scale));
+    for (let row = 0; row < height; row++) {
+      const i = row * width;
+      gray.fill(gray[i + from - 1], i + from, i + to);
+    }
   }
 }
 

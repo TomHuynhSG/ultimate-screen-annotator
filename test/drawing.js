@@ -3,7 +3,7 @@ import { screen } from 'electron';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { drag, it, js, key, profile, run, shot, sleep, step } from './harness.js';
+import { drag, it, js, key, profile, run, shot, sleep, step, until } from './harness.js';
 
 let overlay;
 
@@ -162,12 +162,36 @@ step('laser leaves nothing behind', async () => {
   assert.equal(await ink(850, 520), 0);
 });
 
+step('toolbar tooltips name the tool and its keys, beside the bar', async () => {
+  const point = (id) => js(it.toolbar, `(() => { const r = document.querySelector('[data-action=${id}]').getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; })()`);
+  const hover = async (id) => {
+    const [x, y] = await point(id);
+    it.toolbar.webContents.sendInputEvent({ type: 'mouseMove', x, y });
+    await until(() => it.tooltip.isVisible(), 'the tooltip');
+    await sleep(150);
+    return js(it.tooltip, `document.querySelector('#tip').innerText.replace(/\\s+/g, ' ')`);
+  };
+  assert.ok(it.session.drawing);
+  assert.match(await hover('arrow'), /^Arrow ?A ?/);
+  await shot(it.tooltip, 'tooltip');
+  assert.match(await hover('toggleFade'), /^Auto-fade: off/);
+  const tip = it.tooltip.getBounds(), bar = it.toolbar.getBounds();
+  assert.ok(tip.x >= bar.x + bar.width - 8 || tip.x + tip.width <= bar.x + 8, 'does not cover the bar');
+  it.toolbar.webContents.sendInputEvent({ type: 'mouseLeave', x: -5, y: -5 });
+  await until(() => !it.tooltip.isVisible(), 'the tooltip to go');
+  it.runAction('exitDraw');
+});
+
 step('horizontal toolbar fits', async () => {
   await js(it.toolbar, `annotator.updateSettings({ toolbar: { orientation: 'horizontal' } })`);
   await sleep(300);
   await shot(it.toolbar, 'toolbar-horizontal');
+  it.runAction('toggleDraw');
+  await sleep(300);
+  await shot(it.toolbar, 'toolbar-horizontal-drawing');
   const [w, h] = it.toolbar.getSize();
   assert.ok(w > h * 3, `${w}x${h}`);
+  it.runAction('exitDraw');
 });
 
 step('settings are saved', async () => {
