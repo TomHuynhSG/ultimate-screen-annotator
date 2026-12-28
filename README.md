@@ -10,7 +10,7 @@ and take screenshots you can mark up, censor and paste anywhere.
 ![Platforms: Windows and macOS](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-1d6b4d)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-1d6b4d)](LICENSE)
 
-[**Download**](../../releases/latest) · [Quick start](#quick-start) · [All shortcuts](#all-shortcuts) · [Report a problem](../../issues)
+[**Download**](https://github.com/TomHuynhSG/ultimate-screen-annotator/releases/latest) · [Quick start](#quick-start) · [All shortcuts](#all-shortcuts) · [Report a problem](https://github.com/TomHuynhSG/ultimate-screen-annotator/issues)
 
 </div>
 
@@ -38,7 +38,7 @@ and take screenshots you can mark up, censor and paste anywhere.
 
 ## Install
 
-Get the latest version from the [Releases page](../../releases/latest).
+Get the latest version from the [Releases page](https://github.com/TomHuynhSG/ultimate-screen-annotator/releases/latest).
 
 **Windows 10 or 11:** run `Ultimate-Screen-Annotator-Setup-<version>.exe`, or use the `Portable` version, which needs no installation. The app is not signed with a paid certificate, so Windows warns you the first time: choose **More info**, then **Run anyway**.
 
@@ -204,7 +204,7 @@ npm run dist:mac           # macOS .dmg, in dist/ (must be run on a Mac)
 
 The app tests open windows on your screen but ignore your mouse, and use throwaway settings and a stand-in clipboard.
 
-No Mac to build on? Run the **Build** workflow from the [Actions tab](../../actions). It produces both versions as downloads.
+No Mac to build on? Run the **Build** workflow from the [Actions tab](https://github.com/TomHuynhSG/ultimate-screen-annotator/actions). It produces both versions as downloads.
 
 | Folder | Contents |
 |---|---|
@@ -217,7 +217,7 @@ No Mac to build on? Run the **Build** workflow from the [Actions tab](../../acti
 
 ## Contributing
 
-Bug reports and ideas are welcome in [Issues](../../issues). For a bug, please include your operating system, the number of monitors and their scaling, and what you did.
+Bug reports and ideas are welcome in [Issues](https://github.com/TomHuynhSG/ultimate-screen-annotator/issues). For a bug, please include your operating system, the number of monitors and their scaling, and what you did.
 
 For a pull request, run `npm test` and `npm run test:app` first. To add a command, start in `src/shared/actions.js`: shortcuts and the settings page pick it up from there.
 
