@@ -11,7 +11,7 @@ const folder = path.join(profile, 'shots');
 const [spotX = 1500, spotY = 420] = (process.env.SPOT ?? '').split(',').filter(Boolean).map(Number);
 const SPOT = { x: spotX, y: spotY }; // where the other app's window goes
 const other = spawn(process.execPath,
-  [path.join(path.dirname(fileURLToPath(import.meta.url)), 'other-window.js'), path.join(profile, 'other'), String(SPOT.x), String(SPOT.y)], { stdio: 'ignore' });
+  [path.join(path.dirname(fileURLToPath(import.meta.url)), 'other-window.js'), path.join(profile, 'other'), String(SPOT.x), String(SPOT.y)], { stdio: ['ignore', 'inherit', 'ignore'] });
 process.on('exit', () => other.kill());
 
 const pixel = (image, x, y) => {

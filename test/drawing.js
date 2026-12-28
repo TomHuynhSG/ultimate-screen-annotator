@@ -49,6 +49,15 @@ step('settings: record, refuse and move shortcuts', async () => {
   assert.equal(it.store.data.shortcuts.pen.global, null);
   await sleep(100);
   await shot(w, 'settings-moved');
+  // The screenshot shortcuts can be changed on their own page too.
+  assert.equal(it.store.data.shortcuts.shotArea.global, 'Alt+Shift+1');
+  await js(w, `document.querySelector('[data-tab=screenshots]').click()`);
+  await js(w, `document.querySelector('#shot-rows .record[data-id=shotArea][data-scope=global]').click()`);
+  await key(w, '9', ['alt', 'shift']);
+  assert.equal(it.store.data.shortcuts.shotArea.global, 'Alt+Shift+9');
+  await sleep(100);
+  assert.match(await js(w, `document.querySelector('#shot-rows .record[data-id=shotArea]').textContent`), /9$/);
+  await shot(w, 'settings-shot-keys');
   await js(w, `document.querySelector('#reset').click()`);
   await sleep(150);
   assert.equal(it.store.data.shortcuts.pen.global, 'Control+Alt+P');

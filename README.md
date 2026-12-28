@@ -20,8 +20,9 @@ and take screenshots you can mark up, censor and paste anywhere.
 - **Quick to reach:** every tool has a shortcut, and you can change all of them.
 - **Cleans up after itself:** drawings can fade away after a few seconds.
 - **Screenshots** of an area, a window or the whole screen, copied automatically and ready to annotate, blur or black out.
+- **Share a link:** upload a screenshot to Imgur with one click, and its link is copied for you.
 - **Whiteboard and blackboard** one key away.
-- **Private by design:** works offline, with no account and no tracking. Nothing leaves your computer.
+- **Private by design:** works offline, with no account and no tracking. Nothing leaves your computer unless you click **Upload to Imgur**.
 
 ## Contents
 
@@ -50,13 +51,13 @@ Get the latest version from the [Releases page](https://github.com/TomHuynhSG/ul
 
 ## Quick start
 
-Shortcuts below are the defaults, and every one can be changed. On macOS, **Ctrl+Alt** is **⌃⌥**, and **Ctrl** on its own is **⌘**.
+Shortcuts below are the defaults, and every one can be changed. On macOS, **Ctrl+Alt** is **⌃⌥**, **Alt+Shift** is **⌥⇧**, and **Ctrl** on its own is **⌘**.
 
 1. Press **Ctrl+Alt+D** in any app. Your mouse is now a pen.
 2. Press a single key to switch tool (**A** for arrow, **R** for rectangle), or use the floating toolbar.
 3. Press **Esc** to get your mouse back. Drawings stay on screen until you clear them with **Ctrl+Alt+C**.
 
-To take a screenshot, press **Ctrl+Alt+1** and drag over an area. It is copied at once, and opens in an editor where you can draw on it.
+To take a screenshot, press **Alt+Shift+1** and drag over an area. It is copied at once, and opens in an editor where you can draw on it.
 
 The app runs in the background. Its icon in the system tray (menu bar on macOS) has a menu with the main commands, Settings and Quit. On Windows, clicking the icon starts or stops drawing.
 
@@ -102,9 +103,9 @@ The toolbar has every tool, and shrinks to a few buttons when you are not drawin
 
 | Capture | Shortcut |
 |---|---|
-| **An area:** the screen freezes and you drag over the part you want | Ctrl+Alt+1, or **S** while drawing |
-| **A window:** pick one from pictures of your open windows | Ctrl+Alt+2 |
-| **The whole screen** that the mouse is on | Ctrl+Alt+3 |
+| **An area:** the screen freezes and you drag over the part you want | Alt+Shift+1, or **S** while drawing |
+| **A window:** pick one from pictures of your open windows | Alt+Shift+2 |
+| **The whole screen** that the mouse is on | Alt+Shift+3 |
 
 Area and whole-screen captures include your drawings. Window captures do not, and minimised windows are not listed. The toolbar is never in the picture.
 
@@ -132,6 +133,15 @@ With **Copy automatically** on (the default), the clipboard always holds the lat
 > [!WARNING]
 > **Hiding something private?** The first copy is made before you blur anything. If Windows clipboard history (Win+V) or a clipboard manager is on, that earlier version stays in it. Turn off Copy automatically before taking sensitive screenshots.
 
+### Uploading to Imgur
+
+Click **Upload to Imgur** in the editor to put the picture online. A pop-up shows the image link and its Imgur page, and the image link is copied to the clipboard, replacing the picture. **Delete from Imgur** in the same pop-up takes it down again; once you close the editor, the app can no longer do that for you.
+
+The first time, you are asked for a Client ID, which Imgur gives to each app or user: [register for one](https://api.imgur.com/oauth2/addclient) with an Imgur account, choose anonymous usage if asked, and paste it in. You can change it later in Settings.
+
+> [!WARNING]
+> Anyone with the link can see an uploaded picture. Check it for names, grades and other private details first.
+
 ## Teaching in Microsoft Teams
 
 - **Share your whole screen, not a single window.** When you share one window, Teams sends only that window, so students would not see your drawings.
@@ -151,9 +161,9 @@ With **Copy automatically** on (the default), the clipboard always holds the lat
 | Redo | | Ctrl+Shift+Z |
 | Auto-fade on / off | Ctrl+Alt+F | F |
 | Hide / show drawings | Ctrl+Alt+V | V |
-| Screenshot an area | Ctrl+Alt+1 | S |
-| Screenshot a window | Ctrl+Alt+2 | |
-| Screenshot the whole screen | Ctrl+Alt+3 | |
+| Screenshot an area | Alt+Shift+1 | S |
+| Screenshot a window | Alt+Shift+2 | |
+| Screenshot the whole screen | Alt+Shift+3 | |
 | Pen | Ctrl+Alt+P | P |
 | Highlighter | Ctrl+Alt+H | H |
 | Laser pointer | Ctrl+Alt+Q | Q |
@@ -184,7 +194,7 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 |---|---|
 | Shortcuts | Click a shortcut and press the new keys. If the keys were in use, you are told what lost them, or that another app has them. |
 | Auto-fade | On or off, delay, fade length, waiting until you pause, fading on boards |
-| Screenshots | Automatic copying, and the folder to save in |
+| Screenshots | Their shortcuts, automatic copying, the folder to save in, and your Imgur Client ID |
 | Pens and colours | Fitting the highlighter to text, and the 8 colours |
 | Toolbar | Show, shrink, layout, and hiding it from screen shares |
 | General | Clearing when you stop drawing, and opening when you sign in |

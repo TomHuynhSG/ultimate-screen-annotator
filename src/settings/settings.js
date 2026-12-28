@@ -3,7 +3,7 @@ import { comboFromEvent, comboLabels, comboText } from '../shared/keys.js';
 
 const api = window.annotator;
 const $ = (selector) => document.querySelector(selector);
-const rows = $('#rows');
+const rows = $('#rows'), shotRows = $('#shot-rows'); // the screenshot ones are on both pages
 let state = null;
 let listening = null; // { id, scope } while recording a shortcut
 
@@ -51,18 +51,22 @@ function binding(action, scope) {
 }
 
 function renderShortcuts() {
-  const focused = document.activeElement?.dataset ?? {};
+  const { id, scope } = document.activeElement?.dataset ?? {};
+  const list = document.activeElement?.closest('tbody');
+  rows.innerHTML = shortcutRows(ACTIONS);
+  shotRows.innerHTML = shortcutRows(ACTIONS.filter((a) => a.group.startsWith('Screenshot')));
+  if (id) list?.querySelector(`.record[data-id="${id}"][data-scope="${scope}"]`)?.focus();
+}
+
+function shortcutRows(actions) {
   let group = '';
-  rows.innerHTML = ACTIONS.map((a) => {
+  return actions.map((a) => {
     const heading = a.group === group ? '' : `<tr class="group"><th colspan="3">${a.group}</th></tr>`;
     group = a.group;
     const dot = a.id.startsWith('color')
       ? `<i class="dot" style="background:${state.settings.palette[Number(a.id.slice(5)) - 1]}"></i>` : '';
     return `${heading}<tr><th scope="row">${dot}${a.label}</th>${binding(a, 'global')}${binding(a, 'draw')}</tr>`;
   }).join('');
-  if (focused.id) {
-    rows.querySelector(`.record[data-id="${focused.id}"][data-scope="${focused.scope}"]`)?.focus();
-  }
 }
 
 function stopListening() {
@@ -85,7 +89,7 @@ async function assign(id, scope, combo) {
   return true;
 }
 
-rows.addEventListener('click', (e) => {
+for (const list of [rows, shotRows]) list.addEventListener('click', (e) => {
   const remove = e.target.closest('.remove');
   if (remove) { assign(remove.dataset.id, remove.dataset.scope, null); return; }
   const record = e.target.closest('.record');
@@ -156,11 +160,6 @@ $('#choose-folder').addEventListener('click', () => api.chooseFolder());
 
 function renderScreenshots() {
   $('#folder').textContent = state.screenshotFolder;
-  $('#shot-keys').innerHTML = [['shotArea', 'Area'], ['shotWindow', 'Window'], ['shotScreen', 'Whole screen']]
-    .map(([id, name]) => {
-      const keys = comboLabels(state.settings.shortcuts[id].global, api.isMac);
-      return `<span>${name}</span><span>${keys.map((k) => `<kbd>${k}</kbd>`).join('') || '<span class="none">None</span>'}</span>`;
-    }).join('');
 }
 
 const palette = $('#palette');
