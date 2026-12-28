@@ -35,6 +35,7 @@ and take screenshots you can mark up, censor and paste anywhere.
 - [Development](#development)
 - [Contributing](#contributing)
 - [Licence](#licence)
+- [Author](#author)
 
 ## Install
 
@@ -224,3 +225,7 @@ For a pull request, run `npm test` and `npm run test:app` first. To add a comman
 ## Licence
 
 [MIT](LICENSE)
+
+## Author
+
+**Tom Huynh** ([@TomHuynhSG](https://github.com/TomHuynhSG))
