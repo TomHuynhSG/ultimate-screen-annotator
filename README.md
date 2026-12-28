@@ -46,6 +46,7 @@ and take screenshots you can mark up, censor and paste anywhere.
 - [Development](#development)
 - [Contributing](#contributing)
 - [Licence](#licence)
+- [Support this project](#support-this-project)
 - [Author](#author)
 
 ## Install
@@ -280,6 +281,12 @@ For a pull request, run `npm test` and `npm run test:app` first. To add a comman
 ## Licence
 
 [MIT](LICENSE)
+
+## Support this project
+
+Ultimate Screen Annotator is free and open source. If it helps your teaching, you can buy me a coffee:
+
+[![Support me on Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/tomhuynh)
 
 ## Author
 
