@@ -1,0 +1,220 @@
+// The drawings on one page (the screen, the whiteboard or the blackboard),
+// with undo history and auto-fade. No DOM in here, so it can be unit-tested.
+
+export class Scene {
+  constructor() {
+    this.objects = [];
+    this.undoStack = []; // { type: 'add' | 'remove', objs }
+    this.redoStack = [];
+    this.nextId = 1;
+    this.eraseOp = null;
+  }
+
+  /** `fade` is { delay, duration } in ms, or null to stay until cleared. */
+  add(obj, now, fade = null) {
+    Object.assign(obj, { id: this.nextId++, born: now, fade });
+    this.objects.push(obj);
+    this.#record({ type: 'add', objs: [obj] });
+    return obj;
+  }
+
+  clear() {
+    if (!this.objects.length) return;
+    this.#record({ type: 'remove', objs: this.objects });
+    this.objects = [];
+  }
+
+  /** Everything erased between beginErase() calls is undone in one step. */
+  beginErase() { this.eraseOp = null; }
+
+  erase(objs) {
+    if (!objs.length) return;
+    if (!this.eraseOp) {
+      this.eraseOp = { type: 'remove', objs: [] };
+      this.#record(this.eraseOp);
+    }
+    this.eraseOp.objs.push(...objs);
+    this.#take(objs);
+  }
+
+  undo(now) { this.#step(this.undoStack, this.redoStack, 'remove', now); }
+
+  redo(now) { this.#step(this.redoStack, this.undoStack, 'add', now); }
+
+  #step(from, to, restoreType, now) {
+    this.eraseOp = null;
+    const op = from.pop();
+    if (!op) return;
+    to.push(op);
+    if (op.type === restoreType) this.#restore(op.objs, now);
+    else this.#take(op.objs);
+  }
+
+  #record(op) {
+    this.undoStack.push(op);
+    this.redoStack = [];
+  }
+
+  #take(objs) {
+    const gone = new Set(objs);
+    this.objects = this.objects.filter((o) => !gone.has(o));
+  }
+
+  #restore(objs, now) {
+    for (const o of objs) o.born = now;
+    this.objects = [...this.objects, ...objs].sort((a, b) => a.id - b.id);
+  }
+
+  opacity(obj, now) {
+    if (!obj.fade) return 1;
+    const t = now - obj.born - obj.fade.delay;
+    return t <= 0 ? 1 : Math.max(0, 1 - t / obj.fade.duration);
+  }
+
+  /** Restart the countdown of drawings that have not begun to fade. */
+  touch(now) {
+    for (const o of this.objects) if (o.fade && this.opacity(o, now) === 1) o.born = now;
+  }
+
+  /** Drop fully faded drawings, including from history. True if any went. */
+  expire(now) {
+    const gone = new Set(this.objects.filter((o) => o.fade && this.opacity(o, now) === 0));
+    if (!gone.size) return false;
+    this.objects = this.objects.filter((o) => !gone.has(o));
+    const prune = (stack) => stack
+      .map((op) => ({ ...op, objs: op.objs.filter((o) => !gone.has(o)) }))
+      .filter((op) => op.objs.length);
+    this.undoStack = prune(this.undoStack);
+    this.redoStack = prune(this.redoStack);
+    this.eraseOp = null;
+    return true;
+  }
+
+  /** Ms until the picture next changes by itself: 0 = now, Infinity = never. */
+  nextChange(now) {
+    let next = Infinity;
+    for (const o of this.objects) {
+      if (o.fade) next = Math.min(next, Math.max(0, o.born + o.fade.delay - now));
+    }
+    return next;
+  }
+
+  nextStepNumber() {
+    return Math.max(0, ...this.objects.filter((o) => o.type === 'step').map((o) => o.number)) + 1;
+  }
+}
+
+// ---------------------------------------------------------------- geometry
+
+/** Shift: snap lines to 15° steps, make boxes square. */
+export function constrain(tool, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  if (tool !== 'line' && tool !== 'arrow') {
+    const side = Math.max(Math.abs(dx), Math.abs(dy));
+    return { x: a.x + (dx < 0 ? -side : side), y: a.y + (dy < 0 ? -side : side) };
+  }
+  const step = Math.PI / 12;
+  const angle = Math.round(Math.atan2(dy, dx) / step) * step;
+  const length = Math.hypot(dx, dy);
+  return { x: a.x + Math.cos(angle) * length, y: a.y + Math.sin(angle) * length };
+}
+
+export function trianglePoints({ a, b }) {
+  return [{ x: (a.x + b.x) / 2, y: a.y }, { x: b.x, y: b.y }, { x: a.x, y: b.y }];
+}
+
+/** `k` is the object's drawing scale: 1 on the screen, more on large screenshots. */
+export const stepRadius = ({ width, k = 1 }) => 13 * k + width * 1.2;
+
+/** Ends of the two short strokes of an arrow's head. */
+export function arrowWings({ a, b, width, k = 1 }) {
+  const angle = Math.atan2(b.y - a.y, b.x - a.x);
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
+  const head = Math.min(length * 0.6, 12 * k + width * 2.6);
+  return [0.5, -0.5].map((side) => ({
+    x: b.x - head * Math.cos(angle + side), y: b.y - head * Math.sin(angle + side),
+  }));
+}
+
+const FILLED = new Set(['band', 'blur', 'censor']);
+
+/** The smallest box containing everything an object draws. */
+export function bounds(o) {
+  if (o.type === 'text') return { left: o.a.x, top: o.a.y, right: o.a.x + o.w, bottom: o.a.y + o.h };
+  let points = o.points ?? [o.a, o.b];
+  let around = o.width / 2;
+  if (FILLED.has(o.type)) around = 0;
+  else if (o.type === 'step') { points = [o.a]; around = stepRadius(o); } else if (o.type === 'arrow') points = [...points, ...arrowWings(o)];
+  const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+  for (const { x, y } of points) {
+    box.left = Math.min(box.left, x - around);
+    box.right = Math.max(box.right, x + around);
+    box.top = Math.min(box.top, y - around);
+    box.bottom = Math.max(box.bottom, y + around);
+  }
+  return box;
+}
+
+/**
+ * The page needed to show a width x height picture and everything drawn on it.
+ * It is just the picture unless something sticks out; those sides get `margin` more.
+ */
+export function pageAround(width, height, boxes, margin) {
+  const page = { left: 0, top: 0, right: width, bottom: height };
+  for (const box of boxes) {
+    if (box.left < 0) page.left = Math.min(page.left, Math.floor(box.left - margin));
+    if (box.top < 0) page.top = Math.min(page.top, Math.floor(box.top - margin));
+    if (box.right > width) page.right = Math.max(page.right, Math.ceil(box.right + margin));
+    if (box.bottom > height) page.bottom = Math.max(page.bottom, Math.ceil(box.bottom + margin));
+  }
+  return page;
+}
+
+/** Outline of an object as points, for hit-testing. */
+function outline(o) {
+  switch (o.type) {
+    case 'pen': case 'highlighter': return o.points;
+    case 'rectangle': {
+      const { a, b } = o;
+      return [a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }, a];
+    }
+    case 'triangle': { const t = trianglePoints(o); return [...t, t[0]]; }
+    case 'ellipse': {
+      const cx = (o.a.x + o.b.x) / 2, cy = (o.a.y + o.b.y) / 2;
+      const rx = Math.abs(o.b.x - o.a.x) / 2, ry = Math.abs(o.b.y - o.a.y) / 2;
+      return Array.from({ length: 49 }, (_, i) => {
+        const t = (i / 48) * Math.PI * 2;
+        return { x: cx + rx * Math.cos(t), y: cy + ry * Math.sin(t) };
+      });
+    }
+    default: return [o.a, o.b];
+  }
+}
+
+function distanceToSegment(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 ? Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2)) : 0;
+  return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+}
+
+export function hits(o, p, radius) {
+  if (o.type === 'text') {
+    return p.x >= o.a.x - radius && p.x <= o.a.x + o.w + radius
+      && p.y >= o.a.y - radius && p.y <= o.a.y + o.h + radius;
+  }
+  if (o.type === 'step') {
+    return Math.hypot(p.x - o.a.x, p.y - o.a.y) <= stepRadius(o) + radius;
+  }
+  if (FILLED.has(o.type)) {
+    return p.x >= Math.min(o.a.x, o.b.x) - radius && p.x <= Math.max(o.a.x, o.b.x) + radius
+      && p.y >= Math.min(o.a.y, o.b.y) - radius && p.y <= Math.max(o.a.y, o.b.y) + radius;
+  }
+  const pts = outline(o);
+  const reach = radius + o.width / 2;
+  if (pts.length === 1) return Math.hypot(p.x - pts[0].x, p.y - pts[0].y) <= reach;
+  for (let i = 1; i < pts.length; i++) {
+    if (distanceToSegment(p, pts[i - 1], pts[i]) <= reach) return true;
+  }
+  return false;
+}

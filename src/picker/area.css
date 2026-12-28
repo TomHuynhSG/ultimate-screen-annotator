@@ -1,0 +1,11 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; cursor: crosshair; user-select: none; touch-action: none; }
+#picture { position: absolute; inset: 0; width: 100%; height: 100%; }
+#shade { position: absolute; inset: 0; background: rgba(0, 0, 0, .35); }
+body.dragging #shade { display: none; }
+#box { position: absolute; outline: 1.5px solid #fff; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .45); }
+#box[hidden] { display: none; }
+#size, #hint { font: 600 13px/1 "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif; color: #fff; background: #20262a; border-radius: 6px; padding: 7px 10px; white-space: nowrap; }
+#size { position: absolute; left: 0; top: calc(100% + 8px); font-variant-numeric: tabular-nums; }
+#size.inside { top: auto; bottom: 8px; left: 8px; }
+#hint { position: absolute; top: 40px; left: 50%; transform: translateX(-50%); margin: 0; padding: 11px 16px; pointer-events: none; }
+body.dragging #hint { display: none; }

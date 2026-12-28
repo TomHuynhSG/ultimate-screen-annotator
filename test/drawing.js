@@ -1,0 +1,171 @@
+// Drawing, settings and toolbar, driven with synthetic input.
+import { screen } from 'electron';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { drag, it, js, key, profile, run, shot, sleep, step } from './harness.js';
+
+let overlay;
+
+/** How many pixels near (x, y) carry something drawn. */
+async function ink(x, y, r = 14) {
+  const rect = { x: Math.round(x - r), y: Math.round(y - r), width: r * 2, height: r * 2 };
+  const bits = (await overlay.webContents.capturePage(rect)).toBitmap();
+  let n = 0;
+  for (let i = 3; i < bits.length; i += 4) if (bits[i] > 20) n++;
+  return n;
+}
+
+step('starts idle, with settings open on first run', async () => {
+  assert.equal(it.session.drawing, false);
+  assert.ok(it.settingsWindow?.isVisible());
+  assert.ok(it.toolbar.isVisible());
+  console.log('   shortcuts owned by other apps:', [...it.unavailable].join(', ') || 'none');
+  await shot(it.settingsWindow, 'settings-shortcuts');
+  await shot(it.toolbar, 'toolbar-idle');
+});
+
+step('settings: every tab renders', async () => {
+  for (const tab of ['fade', 'screenshots', 'colours', 'toolbar', 'general', 'shortcuts']) {
+    await js(it.settingsWindow, `document.querySelector('[data-tab=${tab}]').click()`);
+    await sleep(100);
+    await shot(it.settingsWindow, `settings-${tab}`);
+  }
+});
+
+step('settings: record, refuse and move shortcuts', async () => {
+  const w = it.settingsWindow;
+  w.focus();
+  await sleep(150);
+  const click = (id, scope) => js(w, `document.querySelector('.record[data-id=${id}][data-scope=${scope}]').click()`);
+  await click('line', 'draw');
+  await key(w, 'K');
+  assert.equal(it.store.data.shortcuts.line.draw, 'K');
+  await click('line', 'global');
+  await key(w, 'K');
+  assert.equal(it.store.data.shortcuts.line.global, null, 'bare letters are refused system-wide');
+  await key(w, 'P', ['control', 'alt']);
+  assert.equal(it.store.data.shortcuts.line.global, 'Control+Alt+P');
+  assert.equal(it.store.data.shortcuts.pen.global, null);
+  await sleep(100);
+  await shot(w, 'settings-moved');
+  await js(w, `document.querySelector('#reset').click()`);
+  await sleep(150);
+  assert.equal(it.store.data.shortcuts.pen.global, 'Control+Alt+P');
+});
+
+step('draws every shape', async () => {
+  it.settingsWindow.close();
+  const { x, y } = screen.getCursorScreenPoint();
+  overlay = it.overlays.get(screen.getDisplayNearestPoint({ x, y }).id);
+  it.runAction('pen');
+  await sleep(300);
+  await shot(it.toolbar, 'toolbar-drawing');
+  await drag(overlay, [200, 200], [240, 160], [280, 230], [320, 170], [360, 200]);
+  assert.ok(await ink(360, 200) > 0, 'pen');
+  const box = async (tool, keyCode, px, py) => {
+    await key(overlay, keyCode);
+    assert.equal(it.store.data.last.tool, tool);
+    await drag(overlay, [px, 160], [px + 60, 200], [px + 120, 240]);
+    assert.ok(await ink(px + 120, 240, 30) > 0 || await ink(px + 60, 160) > 0, tool);
+  };
+  await box('arrow', 'A', 420, 160);
+  await box('line', 'L', 580, 160);
+  await key(overlay, '5');
+  await box('rectangle', 'R', 740, 160);
+  await box('ellipse', 'E', 900, 160);
+  await box('triangle', 'G', 1060, 160);
+  await box('highlighter', 'H', 200, 300);
+  await key(overlay, 'N');
+  await drag(overlay, [420, 330]); await drag(overlay, [480, 330]);
+  assert.ok(await ink(420, 330) > 0, 'step');
+});
+
+step('typing text does not trigger shortcuts', async () => {
+  await key(overlay, 'T');
+  await drag(overlay, [560, 330]);
+  for (const c of 'chalk') await key(overlay, c);
+  assert.equal(it.store.data.last.tool, 'text');
+  await key(overlay, 'Enter');
+  assert.ok(await ink(575, 330) > 0);
+  assert.equal(it.session.drawing, true);
+  await shot(overlay, 'overlay-shapes');
+});
+
+step('eraser, undo, clear', async () => {
+  await key(overlay, 'X');
+  await drag(overlay, [740, 200], [742, 202]);
+  assert.equal(await ink(740, 200), 0, 'rectangle erased');
+  await key(overlay, 'Z', ['control']);
+  assert.ok(await ink(740, 200) > 0, 'rectangle back');
+  await key(overlay, 'C');
+  assert.equal(await ink(740, 200), 0);
+  await key(overlay, 'Z', ['control']);
+  assert.ok(await ink(740, 200) > 0);
+});
+
+step('drawings stay on screen after returning to the mouse', async () => {
+  await key(overlay, 'Escape');
+  assert.equal(it.session.drawing, false);
+  await sleep(150);
+  assert.ok(await ink(740, 200) > 0);
+  it.runAction('clear');
+  await sleep(100);
+});
+
+step('auto-fade removes drawings, and waits while writing', async () => {
+  it.store.update({ fade: { enabled: true, delay: 0.8, duration: 0.3 } });
+  it.runAction('line');
+  await sleep(200);
+  await drag(overlay, [300, 500], [400, 500]);
+  await sleep(500);
+  await drag(overlay, [300, 560], [400, 560]); // restarts the first one's countdown
+  await sleep(450);
+  assert.ok(await ink(350, 500) > 0, 'first line waited for the second');
+  await sleep(1100);
+  assert.equal(await ink(350, 500), 0);
+  assert.equal(await ink(350, 560), 0);
+  it.store.update({ fade: { enabled: false } });
+});
+
+step('whiteboard keeps its own page', async () => {
+  it.runAction('line');
+  await sleep(100);
+  await drag(overlay, [300, 500], [400, 500]);
+  it.runAction('whiteboard');
+  await sleep(200);
+  const px = (await overlay.webContents.capturePage({ x: 350, y: 500, width: 1, height: 1 })).toBitmap();
+  assert.deepEqual([...px.subarray(0, 4)], [255, 255, 255, 255]);
+  await drag(overlay, [600, 500], [700, 500]);
+  await shot(overlay, 'overlay-whiteboard');
+  it.runAction('whiteboard');
+  await sleep(200);
+  assert.ok(await ink(350, 500) > 0, 'screen drawing is back');
+  assert.equal(await ink(650, 500), 0, 'board drawing is not on the screen');
+});
+
+step('laser leaves nothing behind', async () => {
+  it.runAction('laser');
+  await sleep(100);
+  await drag(overlay, [800, 500], [850, 520], [900, 500]);
+  await shot(overlay, 'overlay-laser');
+  await sleep(900);
+  assert.equal(await ink(850, 520), 0);
+});
+
+step('horizontal toolbar fits', async () => {
+  await js(it.toolbar, `annotator.updateSettings({ toolbar: { orientation: 'horizontal' } })`);
+  await sleep(300);
+  await shot(it.toolbar, 'toolbar-horizontal');
+  const [w, h] = it.toolbar.getSize();
+  assert.ok(w > h * 3, `${w}x${h}`);
+});
+
+step('settings are saved', async () => {
+  it.store.flush();
+  const saved = JSON.parse(fs.readFileSync(path.join(profile, 'settings.json'), 'utf8'));
+  assert.equal(saved.toolbar.orientation, 'horizontal');
+  assert.equal(saved.last.tool, 'laser');
+});
+
+run();

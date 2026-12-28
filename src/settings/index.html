@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Ultimate Screen Annotator settings</title>
+<link rel="stylesheet" href="settings.css">
+</head>
+<body>
+<nav aria-label="Settings sections">
+  <button data-tab="shortcuts">Shortcuts</button>
+  <button data-tab="fade">Auto-fade</button>
+  <button data-tab="screenshots">Screenshots</button>
+  <button data-tab="colours">Pens and colours</button>
+  <button data-tab="toolbar">Toolbar</button>
+  <button data-tab="general">General</button>
+  <div class="spacer"></div>
+  <button id="try" class="primary">Start drawing</button>
+</nav>
+
+<main>
+  <section id="shortcuts">
+    <header>
+      <h1>Shortcuts</h1>
+      <button id="reset" class="plain">Restore defaults</button>
+    </header>
+    <p>Click a shortcut, then press the new keys. <b>Any app</b> shortcuts work while you are in Teams, PowerPoint or a browser. <b>While drawing</b> shortcuts only work once drawing has started, so they can be single keys. They also work in the screenshot editor.</p>
+    <table>
+      <thead><tr><th scope="col">Action</th><th scope="col">Any app</th><th scope="col">While drawing</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="hint">Hold Shift while drawing for straight lines, squares and circles.</p>
+  </section>
+
+  <section id="fade" hidden>
+    <header><h1>Auto-fade</h1></header>
+    <p>Drawings can disappear by themselves so you never have to stop and clean up. This applies to new drawings; ones already on screen stay until cleared.</p>
+    <label class="row"><span>Fade out new drawings</span><input type="checkbox" class="switch" data-setting="fade.enabled"></label>
+    <label class="row"><span>Disappear after</span><span class="range"><input type="range" min="0.5" max="30" step="0.5" data-setting="fade.delay"><output></output></span></label>
+    <label class="row"><span>Fade-out takes</span><span class="range"><input type="range" min="0.1" max="5" step="0.1" data-setting="fade.duration"><output></output></span></label>
+    <label class="row"><span>Wait until I pause<small>The countdown restarts with each stroke, so a sentence fades as a whole.</small></span><input type="checkbox" class="switch" data-setting="fade.together"></label>
+    <label class="row"><span>Also fade on the whiteboard and blackboard</span><input type="checkbox" class="switch" data-setting="fade.onBoard"></label>
+  </section>
+
+  <section id="screenshots" hidden>
+    <header><h1>Screenshots</h1></header>
+    <p>Capture an area, a window or the whole screen. The picture opens in its own window, where you can draw on it and save it.</p>
+    <div class="row"><span>Shortcuts, from any app</span><span id="shot-keys"></span></div>
+    <label class="row"><span>Copy automatically<small>Puts the screenshot on the clipboard straight away, then replaces it after every change you draw, so you can paste at any moment. Turn this off for private material: a version from before you blurred it could stay in your clipboard history.</small></span><input type="checkbox" class="switch" data-setting="screenshot.autoCopy"></label>
+    <div class="row"><span>Save to<small id="folder"></small></span><button id="choose-folder" class="plain">Change…</button></div>
+  </section>
+
+  <section id="colours" hidden>
+    <header><h1>Pens and colours</h1></header>
+    <label class="row"><span>Fit the highlighter to lines of text<small>Over text, the highlighter matches the height of the line and stays straight. Elsewhere, or with Shift held, it draws freely. On macOS this needs the Screen Recording permission.</small></span><input type="checkbox" class="switch" data-setting="highlighter.fitText"></label>
+    <h2>Colours</h2>
+    <p>Click a colour to change it. The highlighter remembers its own colour separately from the other tools.</p>
+    <div id="palette"></div>
+  </section>
+
+  <section id="toolbar" hidden>
+    <header><h1>Toolbar</h1></header>
+    <label class="row"><span>Show the toolbar</span><input type="checkbox" class="switch" data-setting="toolbar.visible"></label>
+    <label class="row"><span>Shrink when I am not drawing</span><input type="checkbox" class="switch" data-setting="toolbar.collapse"></label>
+    <label class="row"><span>Layout</span>
+      <select data-setting="toolbar.orientation"><option value="vertical">Vertical</option><option value="horizontal">Horizontal</option></select></label>
+    <label class="row"><span>Hide the toolbar from students<small>Leaves it out of screen shares and recordings. Your drawings are still shared. Recent macOS versions may show it anyway.</small></span><input type="checkbox" class="switch" data-setting="toolbar.hideFromCapture"></label>
+  </section>
+
+  <section id="general" hidden>
+    <header><h1>General</h1></header>
+    <label class="row"><span>Clear drawings when I stop drawing</span><input type="checkbox" class="switch" data-setting="clearOnExit"></label>
+    <label class="row" id="login"><span>Open when I sign in to this computer<small id="login-note" hidden>Available in the installed app.</small></span><input type="checkbox" class="switch" data-setting="launchAtLogin"></label>
+    <h2>Teaching in Microsoft Teams</h2>
+    <p>Share your <b>whole screen</b>, not a single window. Teams only sends the pixels of the window you pick, so drawings on top of it would not reach your students.</p>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="settings.js"></script>
+</body>
+</html>

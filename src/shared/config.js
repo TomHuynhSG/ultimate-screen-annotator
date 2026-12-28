@@ -1,0 +1,128 @@
+import { ACTIONS, TOOLS, EDITOR_ONLY, EDITOR_TOOLS, COLOR_COUNT } from './actions.js';
+import { normalizeCombo, isSafeGlobal } from './keys.js';
+
+/** Stroke widths in pixels, thinnest to thickest. */
+export const SIZES = [3, 5, 8, 12, 18];
+
+export const LIMITS = { fadeDelay: [0.5, 60], fadeDuration: [0.1, 5] };
+
+export function defaultShortcuts(isMac) {
+  return Object.fromEntries(ACTIONS.map((a) => [a.id, {
+    global: normalizeCombo(a.global, isMac),
+    draw: normalizeCombo(a.draw, isMac),
+  }]));
+}
+
+export function defaultSettings(isMac) {
+  return {
+    shortcuts: defaultShortcuts(isMac),
+    palette: ['#e5322d', '#f5871f', '#ffd21f', '#1fa84a', '#1f7ae0', '#8b3fd9', '#ffffff', '#111111'],
+    fade: { enabled: false, delay: 5, duration: 1, together: true, onBoard: false },
+    toolbar: {
+      visible: true, orientation: 'vertical', collapse: true, hideFromCapture: true, position: null,
+    },
+    highlighter: { fitText: true },
+    screenshot: { autoCopy: true, folder: null },
+    clearOnExit: false,
+    launchAtLogin: false,
+    welcomed: false,
+    last: { tool: 'pen', color: 0, highlightColor: 2, size: 1 },
+  };
+}
+
+const bool = (v, d) => (typeof v === 'boolean' ? v : d);
+const num = (v, [lo, hi], d) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+const index = (v, n, d) => (Number.isInteger(v) && v >= 0 && v < n ? v : d);
+const obj = (v) => (v && typeof v === 'object' ? v : {});
+
+/** The pen after choosing a tool, colour or thickness; null if `id` is none of those. */
+export function selectPen(last, id) {
+  if (TOOLS.includes(id) || EDITOR_TOOLS.includes(id)) return { ...last, tool: id };
+  if (/^color\d+$/.test(id)) {
+    const index = Number(id.slice(5)) - 1;
+    return { ...last, [last.tool === 'highlighter' ? 'highlightColor' : 'color']: index };
+  }
+  if (id === 'thinner') return { ...last, size: Math.max(0, last.size - 1) };
+  if (id === 'thicker') return { ...last, size: Math.min(SIZES.length - 1, last.size + 1) };
+  return null;
+}
+
+/** What to draw with: palette position and actual colour included. */
+export function penOf({ last, palette }) {
+  const colorIndex = last.tool === 'highlighter' ? last.highlightColor : last.color;
+  return { tool: last.tool, size: last.size, colorIndex, color: palette[colorIndex] };
+}
+
+/** Turn anything read from disk or sent by a window into valid settings. */
+export function sanitizeSettings(raw, isMac) {
+  const d = defaultSettings(isMac);
+  const s = obj(raw);
+  const shortcuts = {};
+  const taken = new Set();
+  for (const { id } of ACTIONS) {
+    const given = obj(s.shortcuts)[id];
+    const source = given && typeof given === 'object' ? given : d.shortcuts[id];
+    const pick = (scope) => {
+      const combo = normalizeCombo(source[scope], isMac);
+      if (!combo || (scope === 'global' && (EDITOR_ONLY.has(id) || !isSafeGlobal(combo)))) return null;
+      const key = `${scope}:${combo}`;
+      if (taken.has(key)) return null;
+      taken.add(key);
+      return combo;
+    };
+    shortcuts[id] = { global: pick('global'), draw: pick('draw') };
+  }
+  const fade = obj(s.fade), bar = obj(s.toolbar), last = obj(s.last), shot = obj(s.screenshot), pos = obj(bar.position);
+  return {
+    shortcuts,
+    palette: d.palette.map((c, i) => (/^#[0-9a-f]{6}$/i.test(s.palette?.[i]) ? s.palette[i] : c)),
+    fade: {
+      enabled: bool(fade.enabled, d.fade.enabled),
+      delay: num(fade.delay, LIMITS.fadeDelay, d.fade.delay),
+      duration: num(fade.duration, LIMITS.fadeDuration, d.fade.duration),
+      together: bool(fade.together, d.fade.together),
+      onBoard: bool(fade.onBoard, d.fade.onBoard),
+    },
+    toolbar: {
+      visible: bool(bar.visible, true),
+      orientation: bar.orientation === 'horizontal' ? 'horizontal' : 'vertical',
+      collapse: bool(bar.collapse, true),
+      hideFromCapture: bool(bar.hideFromCapture, true),
+      position: Number.isFinite(pos.x) && Number.isFinite(pos.y)
+        ? { x: Math.round(pos.x), y: Math.round(pos.y) } : null,
+    },
+    highlighter: { fitText: bool(obj(s.highlighter).fitText, d.highlighter.fitText) },
+    screenshot: {
+      autoCopy: bool(shot.autoCopy, d.screenshot.autoCopy),
+      folder: typeof shot.folder === 'string' && shot.folder ? shot.folder : null,
+    },
+    clearOnExit: bool(s.clearOnExit, false),
+    launchAtLogin: bool(s.launchAtLogin, false),
+    welcomed: bool(s.welcomed, false),
+    last: {
+      tool: TOOLS.includes(last.tool) ? last.tool : d.last.tool,
+      color: index(last.color, COLOR_COUNT, d.last.color),
+      highlightColor: index(last.highlightColor, COLOR_COUNT, d.last.highlightColor),
+      size: index(last.size, SIZES.length, d.last.size),
+    },
+  };
+}
+
+/**
+ * Give `combo` to one action, taking it from whichever other action had it.
+ * Checks both scopes: a system-wide shortcut also fires while drawing.
+ */
+export function assignShortcut(shortcuts, id, scope, combo) {
+  const next = structuredClone(shortcuts);
+  const movedFrom = [];
+  if (combo) {
+    for (const [other, keys] of Object.entries(next)) {
+      if (other === id) continue;
+      for (const s of ['global', 'draw']) {
+        if (keys[s] === combo) { keys[s] = null; movedFrom.push(other); }
+      }
+    }
+  }
+  next[id][scope] = combo;
+  return { shortcuts: next, movedFrom };
+}

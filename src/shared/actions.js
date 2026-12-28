@@ -1,0 +1,59 @@
+// Every command the app understands, and the shortcuts it ships with.
+//   global: works from any app      draw: works only while drawing
+export const TOOLS = [
+  'pen', 'highlighter', 'laser', 'arrow', 'line', 'rectangle',
+  'ellipse', 'triangle', 'text', 'step', 'eraser',
+];
+
+/** Tools that make sense on a still picture. */
+export const EDITOR_TOOLS = [...TOOLS.filter((t) => t !== 'laser'), 'blur', 'censor'];
+
+export const COLOR_COUNT = 8;
+
+const A = (id, label, group, global, draw) => ({ id, label, group, global, draw });
+
+export const ACTIONS = [
+  A('toggleDraw', 'Start / stop drawing', 'Main', 'Control+Alt+D', null),
+  A('exitDraw', 'Stop drawing (back to mouse)', 'Main', null, 'Escape'),
+  A('clear', 'Clear everything', 'Main', 'Control+Alt+C', 'C'),
+  A('undo', 'Undo', 'Main', 'Control+Alt+Z', 'CommandOrControl+Z'),
+  A('redo', 'Redo', 'Main', null, 'CommandOrControl+Shift+Z'),
+  A('toggleFade', 'Turn auto-fade on / off', 'Main', 'Control+Alt+F', 'F'),
+  A('toggleHidden', 'Hide / show drawings', 'Main', 'Control+Alt+V', 'V'),
+
+  A('shotArea', 'Screenshot an area', 'Screenshots', 'Control+Alt+1', 'S'),
+  A('shotWindow', 'Screenshot a window', 'Screenshots', 'Control+Alt+2', null),
+  A('shotScreen', 'Screenshot the whole screen', 'Screenshots', 'Control+Alt+3', null),
+
+  A('pen', 'Pen', 'Tools', 'Control+Alt+P', 'P'),
+  A('highlighter', 'Highlighter', 'Tools', 'Control+Alt+H', 'H'),
+  A('laser', 'Laser pointer', 'Tools', 'Control+Alt+Q', 'Q'),
+  A('arrow', 'Arrow', 'Tools', 'Control+Alt+A', 'A'),
+  A('line', 'Line', 'Tools', null, 'L'),
+  A('rectangle', 'Rectangle', 'Tools', 'Control+Alt+R', 'R'),
+  A('ellipse', 'Ellipse', 'Tools', 'Control+Alt+E', 'E'),
+  A('triangle', 'Triangle', 'Tools', null, 'G'),
+  A('text', 'Text', 'Tools', null, 'T'),
+  A('step', 'Numbered marker', 'Tools', null, 'N'),
+  A('eraser', 'Eraser', 'Tools', null, 'X'),
+
+  A('blur', 'Blur an area', 'Screenshot editor only', null, 'U'),
+  A('censor', 'Black out an area', 'Screenshot editor only', null, 'K'),
+
+  A('thinner', 'Thinner', 'Size', null, '['),
+  A('thicker', 'Thicker', 'Size', null, ']'),
+
+  ...Array.from({ length: COLOR_COUNT }, (_, i) =>
+    A(`color${i + 1}`, `Colour ${i + 1}`, 'Colours', null, String(i + 1))),
+
+  A('whiteboard', 'Whiteboard', 'Boards and windows', 'Control+Alt+W', 'W'),
+  A('blackboard', 'Blackboard', 'Boards and windows', 'Control+Alt+B', 'B'),
+  A('toggleToolbar', 'Show / hide toolbar', 'Boards and windows', 'Control+Alt+T', null),
+  A('openSettings', 'Open settings', 'Boards and windows', null, 'CommandOrControl+,'),
+];
+
+/** These do nothing outside the editor, so they get no system-wide shortcut. */
+export const EDITOR_ONLY = new Set(['blur', 'censor']);
+
+export const ACTION_IDS = new Set(ACTIONS.map((a) => a.id));
+export const actionLabel = (id) => ACTIONS.find((a) => a.id === id)?.label ?? id;

@@ -1,0 +1,32 @@
+.toolbox {
+  --cell: 34px;
+  display: inline-flex; flex-direction: column; gap: 5px;
+  padding: 5px; box-sizing: border-box;
+  background: #20262a; color: #dfe5e2;
+  font: 600 11px/1 "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  user-select: none;
+}
+.toolbox .group { display: grid; grid-template-columns: repeat(2, var(--cell)); gap: 2px; }
+.toolbox .three { grid-template-columns: repeat(3, 1fr); gap: 0; }
+.toolbox .rule { background: #3a434a; height: 1px; }
+.toolbox button {
+  all: unset; box-sizing: border-box; height: var(--cell);
+  display: grid; place-items: center; border-radius: 6px; cursor: default;
+}
+.toolbox button:hover { background: #343d43; }
+.toolbox button:active { background: #414c53; }
+.toolbox button:focus-visible { outline: 2px solid #6cc79f; }
+.toolbox button.on { background: #dff0e6; color: #143a2c; }
+.toolbox button.wide { grid-column: span 2; }
+.toolbox .swatch i { width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
+.toolbox .swatch.on { background: none; }
+.toolbox .swatch.on i { box-shadow: 0 0 0 2px #20262a, 0 0 0 4px #fff; }
+.toolbox .size { display: grid; place-items: center; }
+.toolbox .size i { display: block; border-radius: 50%; background: currentColor; }
+
+.toolbox.horizontal { flex-direction: row; }
+.horizontal .group { grid-template-columns: none; grid-template-rows: repeat(2, var(--cell)); grid-auto-flow: column; grid-auto-columns: var(--cell); }
+.horizontal .three { grid-template-columns: none; grid-template-rows: repeat(3, 1fr); }
+.horizontal .three button { height: auto; }
+.horizontal .rule { width: 1px; height: auto; }
+.horizontal button.wide { grid-column: auto; grid-row: span 2; height: auto; }

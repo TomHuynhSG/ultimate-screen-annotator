@@ -1,0 +1,192 @@
+import { ACTIONS, EDITOR_ONLY, actionLabel } from '../shared/actions.js';
+import { comboFromEvent, comboLabels, comboText } from '../shared/keys.js';
+
+const api = window.annotator;
+const $ = (selector) => document.querySelector(selector);
+const rows = $('#rows');
+let state = null;
+let listening = null; // { id, scope } while recording a shortcut
+
+// -------------------------------------------------------------------- tabs
+
+const tabs = [...document.querySelectorAll('[data-tab]')];
+function openTab(name) {
+  stopListening();
+  for (const tab of tabs) {
+    const active = tab.dataset.tab === name;
+    if (active) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
+    document.getElementById(tab.dataset.tab).hidden = !active;
+  }
+  $('main').scrollTop = 0;
+}
+for (const tab of tabs) tab.addEventListener('click', () => openTab(tab.dataset.tab));
+
+let toastTimer;
+function toast(message) {
+  const el = $('#toast');
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 5000);
+}
+
+// --------------------------------------------------------------- shortcuts
+
+const SCOPE_NAMES = { global: 'any app', draw: 'while drawing' };
+
+function binding(action, scope) {
+  if (scope === 'global' && EDITOR_ONLY.has(action.id)) return '<td></td>';
+  const combo = state.settings.shortcuts[action.id][scope];
+  const active = listening?.id === action.id && listening.scope === scope;
+  const taken = scope === 'global' && combo && state.unavailable.includes(action.id);
+  const keys = active ? 'Press keys…'
+    : combo ? comboLabels(combo, api.isMac).map((k) => `<kbd>${k}</kbd>`).join('')
+      : '<span class="none">None</span>';
+  const label = `${action.label}, ${SCOPE_NAMES[scope]}`;
+  return `<td><div class="binding">
+    <button class="record${active ? ' listening' : ''}${taken ? ' taken' : ''}" data-id="${action.id}" data-scope="${scope}"
+      aria-label="${label}: ${combo ? comboLabels(combo, api.isMac).join(' ') : 'none'}. Change">${keys}</button>
+    ${combo && !active ? `<button class="remove" data-id="${action.id}" data-scope="${scope}" title="Remove shortcut" aria-label="Remove shortcut for ${label}">✕</button>` : ''}
+  </div>${taken ? '<span class="note">Used by another app</span>' : ''}</td>`;
+}
+
+function renderShortcuts() {
+  const focused = document.activeElement?.dataset ?? {};
+  let group = '';
+  rows.innerHTML = ACTIONS.map((a) => {
+    const heading = a.group === group ? '' : `<tr class="group"><th colspan="3">${a.group}</th></tr>`;
+    group = a.group;
+    const dot = a.id.startsWith('color')
+      ? `<i class="dot" style="background:${state.settings.palette[Number(a.id.slice(5)) - 1]}"></i>` : '';
+    return `${heading}<tr><th scope="row">${dot}${a.label}</th>${binding(a, 'global')}${binding(a, 'draw')}</tr>`;
+  }).join('');
+  if (focused.id) {
+    rows.querySelector(`.record[data-id="${focused.id}"][data-scope="${focused.scope}"]`)?.focus();
+  }
+}
+
+function stopListening() {
+  if (!listening) return;
+  listening = null;
+  api.recording(false);
+  renderShortcuts();
+}
+
+async function assign(id, scope, combo) {
+  const result = await api.assignShortcut(id, scope, combo);
+  if (result.error === 'unsafe') {
+    toast(`"Any app" shortcuts need ${api.isMac ? '⌃, ⌥ or ⌘' : 'Ctrl or Alt'}, or an F-key. Otherwise that key would stop working everywhere else.`);
+    return false;
+  }
+  if (result.error) { toast('That key cannot be used as a shortcut.'); return false; }
+  const others = result.movedFrom.filter((other) => other !== id).map(actionLabel);
+  if (result.taken) toast(`${comboText(combo, api.isMac)} is already used by another app. Try a different one.`);
+  else if (others.length) toast(`${comboText(combo, api.isMac)} was used by "${others.join('", "')}", which no longer has it.`);
+  return true;
+}
+
+rows.addEventListener('click', (e) => {
+  const remove = e.target.closest('.remove');
+  if (remove) { assign(remove.dataset.id, remove.dataset.scope, null); return; }
+  const record = e.target.closest('.record');
+  if (!record) return;
+  const { id, scope } = record.dataset;
+  const same = listening?.id === id && listening.scope === scope;
+  stopListening();
+  if (same) return;
+  listening = { id, scope };
+  api.recording(true); // pause global shortcuts so they can be re-used here
+  renderShortcuts();
+});
+
+window.addEventListener('keydown', async (e) => {
+  if (!listening) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (e.repeat) return;
+  const { id, scope } = listening;
+  // Esc cancels, except for the one action it is meant for.
+  if (e.key === 'Escape' && !(id === 'exitDraw' && scope === 'draw')) { stopListening(); return; }
+  const combo = comboFromEvent(e, api.isMac);
+  if (!combo) return; // only modifiers so far
+  if (await assign(id, scope, combo)) {
+    listening = null;
+    renderShortcuts();
+  }
+}, true);
+
+window.addEventListener('blur', stopListening);
+document.addEventListener('pointerdown', (e) => {
+  if (listening && !e.target.closest('.record')) stopListening();
+});
+
+$('#reset').addEventListener('click', () => {
+  stopListening();
+  api.resetShortcuts();
+  toast('Default shortcuts restored.');
+});
+$('#try').addEventListener('click', () => api.action('toggleDraw'));
+
+// ---------------------------------------------------------- other settings
+
+const fields = [...document.querySelectorAll('[data-setting]')];
+const seconds = (v) => `${Number(v)} s`;
+
+for (const field of fields) {
+  const [section, key] = field.dataset.setting.split('.');
+  field.addEventListener('input', () => {
+    const value = field.type === 'checkbox' ? field.checked
+      : field.type === 'range' ? Number(field.value) : field.value;
+    api.updateSettings(key ? { [section]: { [key]: value } } : { [section]: value });
+  });
+}
+
+function renderFields() {
+  for (const field of fields) {
+    const value = field.dataset.setting.split('.').reduce((o, k) => o[k], state.settings);
+    if (field.type === 'checkbox') field.checked = value; else field.value = value;
+    if (field.type === 'range') field.nextElementSibling.textContent = seconds(value);
+  }
+  $('#login input').disabled = !state.packaged;
+  $('#login-note').hidden = state.packaged;
+}
+
+$('#choose-folder').addEventListener('click', () => api.chooseFolder());
+
+function renderScreenshots() {
+  $('#folder').textContent = state.screenshotFolder;
+  $('#shot-keys').innerHTML = [['shotArea', 'Area'], ['shotWindow', 'Window'], ['shotScreen', 'Whole screen']]
+    .map(([id, name]) => {
+      const keys = comboLabels(state.settings.shortcuts[id].global, api.isMac);
+      return `<span>${name}</span><span>${keys.map((k) => `<kbd>${k}</kbd>`).join('') || '<span class="none">None</span>'}</span>`;
+    }).join('');
+}
+
+const palette = $('#palette');
+function renderPalette() {
+  const colors = state.settings.palette;
+  if (!palette.children.length) {
+    palette.innerHTML = colors.map((_, i) =>
+      `<label><input type="color" data-index="${i}"><span>Colour ${i + 1}</span></label>`).join('');
+    palette.addEventListener('input', (e) => {
+      const next = [...state.settings.palette];
+      next[Number(e.target.dataset.index)] = e.target.value;
+      api.updateSettings({ palette: next });
+    });
+  }
+  for (const input of palette.querySelectorAll('input')) {
+    const color = colors[Number(input.dataset.index)];
+    if (input.value !== color) input.value = color;
+  }
+}
+
+api.onState((next) => {
+  state = next;
+  renderShortcuts();
+  renderFields();
+  renderScreenshots();
+  renderPalette();
+});
+
+openTab('shortcuts');
+api.ready();

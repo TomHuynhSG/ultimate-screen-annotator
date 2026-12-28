@@ -1,0 +1,41 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+const on = (channel) => (handler) => ipcRenderer.on(channel, (_event, data) => handler(data));
+
+contextBridge.exposeInMainWorld('annotator', {
+  isMac: process.platform === 'darwin',
+  ready: () => ipcRenderer.send('ready'),
+  action: (id) => ipcRenderer.send('action', id),
+  onState: on('state'),
+  onCommand: on('command'),
+  drew: () => ipcRenderer.send('drew'),
+  screenStrip: (y) => ipcRenderer.invoke('screen:strip', y),
+  toolbarSize: (width, height) => ipcRenderer.send('toolbar:size', { width, height }),
+  updateSettings: (patch) => ipcRenderer.send('settings:update', patch),
+  assignShortcut: (id, scope, combo) => ipcRenderer.invoke('shortcut:assign', { id, scope, combo }),
+  resetShortcuts: () => ipcRenderer.send('shortcut:reset'),
+  rememberPen: (last) => ipcRenderer.send('pen', last),
+  chooseFolder: () => ipcRenderer.send('settings:folder'),
+
+  picker: {
+    image: () => ipcRenderer.invoke('picker:image'),
+    shown: () => ipcRenderer.send('picker:shown'),
+    area: (box) => ipcRenderer.send('picker:area', box),
+    windows: () => ipcRenderer.invoke('picker:windows'),
+    window: (png) => ipcRenderer.send('picker:window', png),
+    cancel: () => ipcRenderer.send('picker:cancel'),
+  },
+
+  shot: {
+    get: () => ipcRenderer.invoke('shot:get'),
+    copy: (png) => ipcRenderer.invoke('shot:copy', png),
+    save: (png, as) => ipcRenderer.invoke('shot:save', { png, as }),
+    showFile: () => ipcRenderer.send('shot:show-file'),
+    dirty: (dirty) => ipcRenderer.send('shot:dirty', dirty),
+    close: (dirty) => ipcRenderer.send('shot:close', dirty),
+    onClosing: on('shot:closing'),
+    onSaveAndClose: on('shot:save-and-close'),
+  },
+
+  recording: (active) => ipcRenderer.send('shortcut:recording', active),
+});

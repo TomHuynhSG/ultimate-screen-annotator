@@ -1,0 +1,535 @@
+import {
+  app, BrowserWindow, Menu, Tray, dialog, globalShortcut, ipcMain, nativeImage, screen,
+} from 'electron';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Store } from './store.js';
+import { createScreenshots, screenshotFolder } from './screenshots.js';
+import { ACTION_IDS, EDITOR_ONLY, TOOLS } from '../shared/actions.js';
+import { assignShortcut, defaultShortcuts, penOf, selectPen } from '../shared/config.js';
+import { isSafeGlobal, normalizeCombo } from '../shared/keys.js';
+
+const isMac = process.platform === 'darwin';
+const src = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const asset = (name) => path.join(src, '..', 'assets', name);
+
+let store;
+let tray;
+let toolbar = null;
+let settingsWindow = null;
+let screenshots = null;
+let recording = false;          // the settings page is listening for a new shortcut
+let quitting = false;
+let quitConfirmed = false;       // the user agreed to lose unsaved screenshots
+let lastDrawnDisplay = null;    // undo goes to the screen last drawn on
+const overlays = new Map();     // display id -> BrowserWindow
+const unavailable = new Set();  // actions whose global shortcut another app owns
+
+// hidden: by the user    covered: while one of our screenshot windows is in front
+const session = { drawing: false, hidden: false, covered: false, board: 'none', boardDisplay: null };
+
+// ------------------------------------------------------------------- state
+
+function stateFor(displayId = null) {
+  const s = store.data;
+  return {
+    ...session,
+    displayId,
+    ...penOf(s),
+    settings: s,
+    unavailable: [...unavailable],
+    screenshotFolder: screenshotFolder(s),
+    packaged: app.isPackaged,
+  };
+}
+
+function send(win, channel, data) {
+  if (win && !win.isDestroyed()) win.webContents.send(channel, data);
+}
+
+function broadcast() {
+  for (const [id, win] of overlays) send(win, 'state', stateFor(id));
+  send(toolbar, 'state', stateFor());
+  send(settingsWindow, 'state', stateFor());
+  for (const win of screenshots?.windows() ?? []) send(win, 'state', stateFor());
+}
+
+function remember(last) {
+  store.update({ last });
+  broadcast();
+}
+
+// ----------------------------------------------------------------- windows
+
+const webPreferences = {
+  preload: path.join(src, 'main', 'preload.cjs'),
+  sandbox: true,
+  contextIsolation: true,
+  nodeIntegration: false,
+};
+
+function lockDown(win) {
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+}
+
+/** Options shared by the overlay and the toolbar: see-through, floating, not in the task switcher. */
+const floating = {
+  show: false,
+  frame: false,
+  transparent: true,
+  backgroundColor: '#00000000',
+  hasShadow: false,
+  roundedCorners: false,
+  resizable: false,
+  minimizable: false,
+  maximizable: false,
+  fullscreenable: false,
+  closable: false,
+  skipTaskbar: true,
+  acceptFirstMouse: true,
+  type: isMac ? 'panel' : 'toolbar',
+};
+
+function floatAbove(win, level) {
+  win.setAlwaysOnTop(true, 'screen-saver', level);
+  if (isMac) {
+    win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
+  }
+}
+
+function createOverlay(display) {
+  const win = new BrowserWindow({
+    ...floating,
+    ...display.bounds,
+    enableLargerThanScreen: true,
+    webPreferences: { ...webPreferences, backgroundThrottling: false },
+  });
+  overlays.set(display.id, win);
+  lockDown(win);
+  floatAbove(win, 0);
+  win.setBounds(display.bounds); // again: Windows can mis-size it when displays differ in scale
+  win.setIgnoreMouseEvents(true);
+  win.on('focus', raiseToolbar);
+  win.loadFile(path.join(src, 'overlay', 'index.html'));
+  win.once('ready-to-show', () => { win.showInactive(); raiseToolbar(); });
+}
+
+function syncOverlays() {
+  const displays = screen.getAllDisplays();
+  const present = new Set(displays.map((d) => d.id));
+  for (const [id, win] of overlays) {
+    if (!present.has(id)) { overlays.delete(id); win.destroy(); }
+  }
+  for (const display of displays) {
+    const win = overlays.get(display.id);
+    if (win) win.setBounds(display.bounds);
+    else createOverlay(display);
+  }
+  if (session.drawing) applyDrawing();
+  placeToolbar();
+}
+
+function createToolbar() {
+  toolbar = new BrowserWindow({
+    ...floating, width: 100, height: 100, focusable: false, webPreferences,
+  });
+  lockDown(toolbar);
+  floatAbove(toolbar, 1);
+  toolbar.loadFile(path.join(src, 'toolbar', 'index.html'));
+  // Remember where the user drags it; ignore the moves we make ourselves.
+  toolbar.on('move', () => {
+    const [x, y] = toolbar.getPosition();
+    if (placed && Math.abs(x - placed.x) <= 2 && Math.abs(y - placed.y) <= 2) return;
+    placed = { x, y };
+    store.update({ toolbar: { position: { x, y } } });
+  });
+}
+
+function raiseToolbar() {
+  if (toolbar?.isVisible()) toolbar.moveTop();
+}
+
+let toolbarSize = null;
+let placed = null;
+
+/** Keep the toolbar where the user left it, nudged to stay fully on screen. */
+function placeToolbar() {
+  if (!toolbar || !toolbarSize) return;
+  const { width, height } = toolbarSize;
+  const saved = store.data.toolbar.position;
+  const area = (saved
+    ? screen.getDisplayNearestPoint(saved) : screen.getPrimaryDisplay()).workArea;
+  const horizontal = store.data.toolbar.orientation === 'horizontal';
+  const want = saved ?? (horizontal
+    ? { x: area.x + 24, y: area.y + area.height - height - 24 }
+    : { x: area.x + 16, y: area.y + Math.round(area.height * 0.18) });
+  const clamp = (v, lo, hi) => Math.round(Math.max(lo, Math.min(v, hi)));
+  placed = {
+    x: clamp(want.x, area.x, area.x + area.width - width),
+    y: clamp(want.y, area.y, area.y + area.height - height),
+  };
+  toolbar.setBounds({ ...placed, width, height });
+}
+
+function showToolbar() {
+  if (!toolbar || !toolbarSize) return;
+  toolbar.setContentProtection(store.data.toolbar.hideFromCapture);
+  if (store.data.toolbar.visible) { toolbar.showInactive(); raiseToolbar(); } else toolbar.hide();
+}
+
+function openSettings() {
+  setDrawing(false);
+  if (settingsWindow) {
+    if (settingsWindow.isMinimized()) settingsWindow.restore();
+    settingsWindow.show();
+    settingsWindow.focus();
+    return;
+  }
+  settingsWindow = new BrowserWindow({
+    width: 860,
+    height: 720,
+    minWidth: 640,
+    minHeight: 480,
+    title: 'Ultimate Screen Annotator settings',
+    icon: asset('icon.png'),
+    show: false,
+    webPreferences,
+  });
+  lockDown(settingsWindow);
+  settingsWindow.loadFile(path.join(src, 'settings', 'index.html'));
+  settingsWindow.once('ready-to-show', () => {
+    settingsWindow.show();
+    if (isMac) app.focus({ steal: true });
+  });
+  settingsWindow.on('blur', () => setRecording(false));
+  settingsWindow.on('closed', () => { settingsWindow = null; setRecording(false); });
+}
+
+// ----------------------------------------------------------------- drawing
+
+function applyDrawing() {
+  for (const win of overlays.values()) win.setIgnoreMouseEvents(!session.drawing);
+}
+
+const displayUnderCursor = () => screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).id;
+
+function setDrawing(on) {
+  if (session.drawing === on) return;
+  session.drawing = on;
+  if (on) {
+    session.hidden = false;
+  } else {
+    session.board = 'none';
+    session.boardDisplay = null;
+  }
+  applyDrawing();
+  broadcast();
+  if (on) {
+    overlays.get(displayUnderCursor())?.focus();
+    raiseToolbar();
+  } else {
+    // Hand the keyboard back to whatever the user was presenting.
+    for (const win of overlays.values()) if (win.isFocused()) win.blur();
+    if (store.data.clearOnExit) sendCommand('clear');
+  }
+  refreshTray();
+}
+
+function sendCommand(command) {
+  if (command === 'clear') {
+    for (const win of overlays.values()) send(win, 'command', 'clear');
+    return;
+  }
+  const win = overlays.get(lastDrawnDisplay) ?? overlays.get(displayUnderCursor());
+  send(win, 'command', command);
+}
+
+function toggleBoard(name) {
+  if (session.drawing && session.board === name) {
+    session.board = 'none';
+    session.boardDisplay = null;
+    broadcast();
+    return;
+  }
+  session.board = name;
+  session.boardDisplay = displayUnderCursor();
+  if (session.drawing) broadcast();
+  else setDrawing(true);
+}
+
+function runAction(id, source = 'window') {
+  if (!ACTION_IDS.has(id) || EDITOR_ONLY.has(id)) return;
+  const { last } = store.data;
+
+  if (TOOLS.includes(id)) {
+    // A tool's global shortcut is a switch: press it again to get the mouse back.
+    if (source === 'global' && session.drawing && last.tool === id) { setDrawing(false); return; }
+    remember(selectPen(last, id));
+    setDrawing(true);
+    return;
+  }
+  const pen = selectPen(last, id);
+  if (pen) { remember(pen); return; }
+  switch (id) {
+    case 'toggleDraw': setDrawing(!session.drawing); break;
+    case 'exitDraw': setDrawing(false); break;
+    case 'clear': case 'undo': case 'redo': sendCommand(id); break;
+    case 'toggleFade':
+      store.update({ fade: { enabled: !store.data.fade.enabled } });
+      broadcast();
+      refreshTray();
+      break;
+    case 'toggleHidden': session.hidden = !session.hidden; broadcast(); break;
+    case 'whiteboard': toggleBoard('white'); break;
+    case 'blackboard': toggleBoard('black'); break;
+    case 'toggleToolbar':
+      store.update({ toolbar: { visible: !store.data.toolbar.visible } });
+      showToolbar();
+      broadcast();
+      refreshTray();
+      break;
+    case 'shotArea': screenshots.start('area'); break;
+    case 'shotWindow': screenshots.start('window'); break;
+    case 'shotScreen': screenshots.start('screen'); break;
+    case 'openSettings': openSettings(); break;
+  }
+}
+
+// -------------------------------------------------------- global shortcuts
+
+const REPEATABLE = new Set(['undo', 'redo', 'thinner', 'thicker']);
+const presses = new Map(); // action id -> { at, timer }
+
+/**
+ * Windows re-fires a shortcut while it is held: once after up to a second, then
+ * rapidly. There is no key-up event, so a second firing within that first
+ * second waits briefly; if more follow at once, the key is being held.
+ */
+function onGlobalShortcut(id) {
+  const run = () => runAction(id, 'global');
+  if (isMac || REPEATABLE.has(id)) { run(); return; }
+  const at = Date.now();
+  const before = presses.get(id);
+  clearTimeout(before?.timer);
+  const gap = at - (before?.at ?? -Infinity);
+  const press = { at, timer: null };
+  presses.set(id, press);
+  if (gap > 1100) run();
+  else if (gap > 120) press.timer = setTimeout(run, 130);
+}
+
+function registerShortcuts() {
+  globalShortcut.unregisterAll();
+  unavailable.clear();
+  if (recording) return;
+  for (const [id, { global }] of Object.entries(store.data.shortcuts)) {
+    if (!global) continue;
+    let ok = false;
+    try {
+      ok = globalShortcut.register(global, () => onGlobalShortcut(id));
+    } catch (err) {
+      console.error(`Shortcut ${global} rejected:`, err.message);
+    }
+    if (!ok) unavailable.add(id);
+  }
+}
+
+function setRecording(active) {
+  if (recording === active) return;
+  recording = active;
+  registerShortcuts();
+  if (!active && !quitting) broadcast();
+}
+
+// -------------------------------------------------------------------- tray
+
+function refreshTray() {
+  if (!tray) return;
+  const { shortcuts, fade, toolbar: bar } = store.data;
+  const item = (id, label, extra = {}) => {
+    const key = shortcuts[id].global;
+    const hint = key ? { accelerator: key, registerAccelerator: false } : {}; // shown, not bound
+    return { label, click: () => runAction(id), ...hint, ...extra };
+  };
+  tray.setContextMenu(Menu.buildFromTemplate([
+    item('toggleDraw', session.drawing ? 'Stop drawing' : 'Start drawing'),
+    item('clear', 'Clear drawings'),
+    { type: 'separator' },
+    item('shotArea', 'Screenshot an area'),
+    item('shotWindow', 'Screenshot a window'),
+    item('shotScreen', 'Screenshot the whole screen'),
+    { type: 'separator' },
+    item('toggleFade', 'Auto-fade', { type: 'checkbox', checked: fade.enabled }),
+    item('toggleToolbar', 'Show toolbar', { type: 'checkbox', checked: bar.visible }),
+    { type: 'separator' },
+    { label: 'Settings…', click: openSettings },
+    { label: 'Quit Ultimate Screen Annotator', click: () => app.quit() },
+  ]));
+}
+
+function createTray() {
+  const image = nativeImage.createFromPath(asset(isMac ? 'trayTemplate.png' : 'tray.png'));
+  tray = new Tray(image);
+  tray.setToolTip('Ultimate Screen Annotator');
+  if (!isMac) tray.on('click', () => runAction('toggleDraw'));
+  refreshTray();
+}
+
+// ---------------------------------------------------------------- messages
+
+function listen() {
+  ipcMain.on('ready', (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender);
+    const id = [...overlays].find(([, w]) => w === win)?.[0] ?? null;
+    send(win, 'state', stateFor(id));
+  });
+  ipcMain.on('action', (_e, id) => runAction(id));
+  ipcMain.on('pen', (_e, last) => remember(last)); // chosen in the screenshot editor
+  ipcMain.on('settings:folder', async () => {
+    const { canceled, filePaths } = await dialog.showOpenDialog(settingsWindow, {
+      defaultPath: screenshotFolder(store.data),
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    if (canceled || !filePaths[0]) return;
+    store.update({ screenshot: { folder: filePaths[0] } });
+    broadcast();
+  });
+  ipcMain.handle('screen:strip', (e, y) => {
+    const win = BrowserWindow.fromWebContents(e.sender);
+    const id = [...overlays].find(([, w]) => w === win)?.[0];
+    const display = screen.getAllDisplays().find((d) => d.id === id);
+    if (!display || !session.drawing || !Number.isFinite(y)) return null;
+    return screenshots.strip(display, y).catch(() => null);
+  });
+  ipcMain.on('drew', (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender);
+    lastDrawnDisplay = [...overlays].find(([, w]) => w === win)?.[0] ?? null;
+  });
+  ipcMain.on('toolbar:size', (_e, { width, height }) => {
+    if (!(width > 0 && height > 0)) return;
+    const first = !toolbarSize;
+    toolbarSize = { width: Math.ceil(width), height: Math.ceil(height) };
+    placeToolbar();
+    if (first) showToolbar();
+  });
+  ipcMain.on('settings:update', (_e, patch) => {
+    const before = store.data;
+    store.update(patch);
+    const after = store.data;
+    if (before.toolbar.orientation !== after.toolbar.orientation) {
+      store.update({ toolbar: { position: null } });
+    }
+    if (before.launchAtLogin !== after.launchAtLogin && app.isPackaged) {
+      app.setLoginItemSettings({ openAtLogin: after.launchAtLogin });
+    }
+    showToolbar();
+    broadcast();
+    refreshTray();
+  });
+  ipcMain.handle('shortcut:assign', (_e, { id, scope, combo }) => {
+    if (!ACTION_IDS.has(id) || !['global', 'draw'].includes(scope)
+      || (scope === 'global' && EDITOR_ONLY.has(id))) return { error: 'invalid' };
+    const clean = combo === null ? null : normalizeCombo(combo, isMac);
+    if (combo !== null && !clean) return { error: 'invalid' };
+    if (clean && scope === 'global' && !isSafeGlobal(clean)) return { error: 'unsafe' };
+    const { shortcuts, movedFrom } = assignShortcut(store.data.shortcuts, id, scope, clean);
+    store.update({ shortcuts });
+    recording = false;
+    registerShortcuts();
+    broadcast();
+    refreshTray();
+    return { movedFrom, taken: Boolean(clean) && scope === 'global' && unavailable.has(id) };
+  });
+  ipcMain.on('shortcut:reset', () => {
+    store.update({ shortcuts: defaultShortcuts(isMac) });
+    registerShortcuts();
+    broadcast();
+    refreshTray();
+  });
+  ipcMain.on('shortcut:recording', (_e, active) => setRecording(Boolean(active)));
+}
+
+// ----------------------------------------------------------------- startup
+
+// On HDR monitors Chromium's DirectX grabber returns washed-out screenshots, with light
+// greys turned white. Without it Windows converts the colours itself; it is faster too.
+if (!isMac) app.commandLine.appendSwitch('disable-features', 'DirectXCapturer');
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  if (isMac) app.setActivationPolicy('accessory'); // menu-bar app, no Dock icon
+  app.on('second-instance', openSettings);
+  app.on('activate', openSettings);
+  app.on('window-all-closed', () => { /* keep running in the tray */ });
+  app.on('before-quit', (e) => {
+    if (screenshots?.hasUnsaved() && !quitConfirmed) {
+      e.preventDefault();
+      const choice = dialog.showMessageBoxSync({
+        type: 'question',
+        message: 'Quit without saving your screenshots?',
+        detail: 'At least one open screenshot has annotations that were not saved or copied.',
+        buttons: ['Quit without saving', 'Cancel'],
+        defaultId: 1,
+        cancelId: 1,
+      });
+      if (choice === 0) { quitConfirmed = true; app.quit(); }
+      return;
+    }
+    quitting = true;
+    screenshots?.dispose();
+    // These refuse to be closed, which would otherwise cancel quitting.
+    for (const win of overlays.values()) win.destroy();
+    overlays.clear();
+    toolbar?.destroy();
+    toolbar = null;
+  });
+  app.on('will-quit', () => { globalShortcut.unregisterAll(); store?.flush(); });
+
+  app.whenReady().then(() => {
+    Menu.setApplicationMenu(isMac
+      ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }])
+      : null);
+    store = new Store(path.join(app.getPath('userData'), 'settings.json'), isMac);
+    screenshots = createScreenshots({
+      src,
+      icon: asset('icon.png'),
+      webPreferences,
+      floating,
+      floatAbove,
+      prepare: lockDown,
+      settings: () => store.data,
+      toolbar: () => toolbar,
+      showToolbar,
+      stopDrawing: () => setDrawing(false),
+      setCovered(covered) {
+        if (session.covered === covered || quitting) return;
+        session.covered = covered;
+        broadcast();
+      },
+    });
+    listen();
+    registerShortcuts();
+    createToolbar();
+    syncOverlays();
+    createTray();
+    for (const event of ['display-added', 'display-removed', 'display-metrics-changed']) {
+      screen.on(event, syncOverlays);
+    }
+    if (!store.data.welcomed) {
+      store.update({ welcomed: true });
+      openSettings();
+    }
+  });
+}
+
+/** For the smoke test. */
+export const internals = {
+  runAction, session, overlays,
+  get store() { return store; },
+  get toolbar() { return toolbar; },
+  get screenshots() { return screenshots; },
+  get settingsWindow() { return settingsWindow; },
+  get unavailable() { return unavailable; },
+};

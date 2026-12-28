@@ -1,0 +1,325 @@
+// Screenshots and their editor. Captures only our own whiteboard and test window.
+import { BrowserWindow, nativeImage, screen } from 'electron';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { copies, drag, it, js, key, profile, run, shot, sleep, step, until } from './harness.js';
+
+const folder = path.join(profile, 'shots');
+const other = spawn(process.execPath,
+  [path.join(path.dirname(fileURLToPath(import.meta.url)), 'other-window.js'), path.join(profile, 'other')], { stdio: 'ignore' });
+process.on('exit', () => other.kill());
+
+const pixel = (image, x, y) => {
+  const { width } = image.getSize();
+  const i = (Math.round(y) * width + Math.round(x)) * 4;
+  return [...image.toBitmap().subarray(i, i + 3)].reverse(); // BGRA to RGB
+};
+const check = (got, want, what, tolerance = 12) => assert.ok(near(got, want, tolerance), `${what}: got ${got}, wanted ${want}`);
+const near = (a, b, tolerance = 12) => a.every((v, i) => Math.abs(v - b[i]) <= tolerance);
+const editor = () => it.screenshots.windows()[0];
+const ready = async () => {
+  const win = await until(editor, 'the editor');
+  await until(() => win.isVisible() && js(win, `document.querySelector('#status').textContent !== ''`), 'the picture');
+  await sleep(300);
+  return win;
+};
+const status = (win) => js(win, `document.querySelector('#status').textContent`);
+/** Page position of a point given as fractions of the picture. */
+const at = (win, fx, fy) => js(win, `(() => { const stage = document.querySelector('#stage'), r = stage.getBoundingClientRect();
+  const [, , , zoom, topLeft] = JSON.parse(stage.dataset.view), [w, h] = JSON.parse(stage.dataset.picture);
+  return [Math.round(r.left + (w * ${fx} - topLeft.x) * zoom), Math.round(r.top + (h * ${fy} - topLeft.y) * zoom)]; })()`);
+const closed = () => until(() => !editor(), 'the editor to close');
+
+let display, overlay;
+/** First and last row that differ between two pictures in column x. */
+const changedRows = (a, b, x) => {
+  const { width, height } = a.getSize(), p = a.toBitmap(), q = b.toBitmap();
+  const rows = [];
+  for (let y = 0; y < height; y++) {
+    const i = (y * width + Math.round(x)) * 4;
+    if (Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) > 30) rows.push(y);
+  }
+  return [rows[0], rows.at(-1)];
+};
+// Where the second line of text in the test window is, measured from its top left corner in CSS pixels.
+const LINE = { y: 105, height: [15, 23] };
+
+step('whole screen: includes drawings, copies at once', async () => {
+  it.settingsWindow?.close();
+  it.store.update({ screenshot: { folder } });
+  display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  overlay = it.overlays.get(display.id);
+  it.runAction('whiteboard');
+  it.runAction('rectangle');
+  await sleep(300);
+  await drag(overlay, [400, 300], [600, 400], [800, 500]);
+  const started = Date.now();
+  it.runAction('shotScreen');
+  const win = await ready();
+  console.log(`   ready after ${Date.now() - started} ms`);
+  assert.equal(it.session.drawing, false, 'mouse is back for the editor');
+  assert.equal(copies.length, 1);
+  const { width, height } = copies[0].getSize();
+  if (process.env.SHOTS) fs.writeFileSync(path.join(process.env.SHOTS, 'whole-screen.png'), copies[0].toPNG());
+  assert.equal(width, Math.round(display.size.width * display.scaleFactor));
+  assert.equal(height, Math.round(display.size.height * display.scaleFactor));
+  const s = display.scaleFactor;
+  check(pixel(copies[0], 700 * s, 450 * s), [255, 255, 255], 'whiteboard');
+  check(pixel(copies[0], 600 * s, 300 * s), [229, 50, 45], 'red outline');
+  const bar = it.toolbar.getBounds();
+  assert.ok(it.toolbar.isVisible());
+  check(pixel(copies[0], (bar.x - display.bounds.x + bar.width / 2) * s, (bar.y - display.bounds.y + 30) * s), [255, 255, 255], 'toolbar left out');
+  assert.match(await status(win), /Copied/);
+});
+
+step('drawing in the editor re-copies each time, at full size', async () => {
+  const win = editor();
+  await key(win, 'L');
+  assert.equal(it.store.data.last.tool, 'line');
+  assert.equal(it.session.drawing, false, 'choosing a tool here does not start drawing on the screen');
+  await key(win, '5');
+  await drag(win, await at(win, 0.6, 0.6), await at(win, 0.7, 0.6), await at(win, 0.8, 0.6));
+  await until(() => copies.length === 2, 'a second copy');
+  const { width, height } = copies[1].getSize();
+  assert.deepEqual([width, height], Object.values(copies[0].getSize()));
+  const blue = [31, 122, 224];
+  check(pixel(copies[1], width * 0.7, height * 0.6), blue, 'blue line');
+  await key(win, 'Z', ['control']);
+  await until(() => copies.length === 3, 'a copy after undo');
+  check(pixel(copies[2], width * 0.7, height * 0.6), [255, 255, 255], 'undone in the copy too');
+  await key(win, 'Z', ['control', 'shift']);
+  await until(() => copies.length === 4, 'a copy after redo');
+  await key(win, 'T');
+  await drag(win, await at(win, 0.1, 0.7));
+  for (const c of 'cat') await key(win, c);
+  await key(win, 'Enter');
+  await until(() => copies.length === 5, 'a copy after typing');
+  await key(win, 'N');
+  await drag(win, await at(win, 0.2, 0.85));
+  await key(win, 'H');
+  await drag(win, await at(win, 0.3, 0.85), await at(win, 0.5, 0.85));
+  // Switching tool right after a stroke must apply at once, even mid-copy.
+  const where = [await at(win, 0.6, 0.85), await at(win, 0.7, 0.85)];
+  for (const k of ['N', 'L']) {
+    win.webContents.sendInputEvent({ type: 'keyDown', keyCode: k });
+    const [x, y] = where[0];
+    win.webContents.sendInputEvent({ type: 'mouseDown', x, y, button: 'left', clickCount: 1 });
+    win.webContents.sendInputEvent({ type: 'mouseMove', x: where[1][0], y: where[1][1], modifiers: ['leftButtonDown'] });
+    win.webContents.sendInputEvent({ type: 'mouseUp', x: where[1][0], y: where[1][1], button: 'left', clickCount: 1 });
+  }
+  await until(() => near(pixel(copies.at(-1), width * 0.68, height * 0.85), blue), 'the quick line');
+  await shot(win, 'editor');
+  const yellow = async () => { // quick strokes may share a copy, but the newest must have everything
+    const [r, g, b] = pixel(copies.at(-1), width * 0.4, height * 0.85);
+    return r > 240 && g > 220 && b < 200;
+  };
+  await until(yellow, 'the highlighter in the newest copy').catch((err) => {
+    throw new Error(`${err.message}: got ${pixel(copies.at(-1), width * 0.4, height * 0.85)}, tool ${it.store.data.last.tool}`);
+  });
+});
+
+step('save writes a file, and saving again updates it', async () => {
+  const win = editor();
+  await key(win, 'S', ['control']);
+  await until(async () => /Saved/.test(await status(win)), 'saving');
+  const files = fs.readdirSync(folder);
+  assert.equal(files.length, 1);
+  assert.match(files[0], /^Screenshot \d{4}-\d\d-\d\d \d\d\.\d\d\.\d\d\.png$/);
+  const file = path.join(folder, files[0]);
+  const first = fs.readFileSync(file);
+  assert.deepEqual(nativeImage.createFromBuffer(first).getSize(), copies[0].getSize());
+  await key(win, 'C'); // clear
+  await key(win, 'S', ['control']);
+  await until(() => !fs.readFileSync(file).equals(first), 'the file to change');
+  assert.equal(fs.readdirSync(folder).length, 1);
+  await key(win, 'Escape');
+  await closed();
+});
+
+step('area: drag selects exactly that part', async () => {
+  const before = copies.length;
+  it.runAction('blackboard');
+  await sleep(300);
+  it.runAction('shotArea');
+  const pick = await until(() => it.screenshots.picker?.windows.find((w) => w.isVisible()), 'the area picker');
+  await sleep(200);
+  const drawn = drag(pick, [200, 200], [300, 260], [500, 350]);
+  await sleep(45);
+  await shot(pick, 'area-picker').catch(() => {});
+  await drawn.catch(() => {});
+  const win = await ready();
+  const { width, height } = copies[before].getSize();
+  const s = display.scaleFactor;
+  assert.ok(Math.abs(width - 300 * s) <= 1 && Math.abs(height - 150 * s) <= 1, `${width}x${height}`);
+  check(pixel(copies[before], 10, 10), [29, 36, 33], 'blackboard colour');
+  await shot(win, 'editor-small');
+  await key(win, 'Escape');
+  await closed();
+});
+
+step('area: Esc cancels, a second press cancels', async () => {
+  const before = copies.length;
+  for (const cancel of [(w) => key(w, 'Escape'), () => it.runAction('shotArea')]) {
+    it.runAction('shotArea');
+    const pick = await until(() => it.screenshots.picker?.windows.find((w) => w.isVisible()), 'the picker');
+    await cancel(pick);
+    await until(() => !it.screenshots.picker, 'the picker to close');
+    await sleep(100);
+  }
+  assert.equal(editor(), undefined);
+  assert.equal(copies.length, before);
+  assert.equal(it.session.covered, false);
+});
+
+step('window: lists other apps only, captures the chosen one', async () => {
+  const before = copies.length;
+  it.runAction('shotWindow');
+  const pick = await until(() => it.screenshots.picker?.windows[0], 'the window picker');
+  const names = await until(async () => {
+    const n = await js(pick, `[...document.querySelectorAll('.name span')].map((e) => e.textContent)`);
+    return n.length && n;
+  }, 'the window list');
+  assert.ok(names.includes('Annotator test window'));
+  assert.ok(!names.some((n) => /Ultimate Screen Annotator|Choose a window/.test(n)), 'our own windows are left out');
+  await js(pick, `for (const b of document.querySelectorAll('button')) if (b.title !== 'Annotator test window') b.hidden = true, b.style.display = 'none'`);
+  await sleep(100);
+  await shot(pick, 'window-picker'); // other windows hidden above: this picture may be looked at
+  await js(pick, `[...document.querySelectorAll('button')].find((b) => b.title === 'Annotator test window').click()`);
+  const win = await ready();
+  const { width, height } = copies[before].getSize();
+  assert.ok(Math.abs(width - 620 * display.scaleFactor) < 30 && Math.abs(height - 420 * display.scaleFactor) < 30, `${width}x${height}`);
+  check(pixel(copies[before], width / 2, height * 0.8), [20, 90, 200], 'window colour', 20);
+  await shot(win, 'editor-window');
+
+  // The highlighter fits the second line of text: right height, straight although the hand is not.
+  await key(win, 'H');
+  const s = display.scaleFactor, y = (LINE.y * s) / height;
+  await drag(win, await at(win, 0.1, y), await at(win, 0.4, y + 0.02), await at(win, 0.8, y - 0.03));
+  await until(() => copies.length === before + 2, 'the highlighted copy');
+  const [top, bottom] = changedRows(copies[before], copies[before + 1], width * 0.5);
+  console.log(`   editor: line fitted at ${top}-${bottom} of ${height} (${((bottom - top) / s).toFixed(1)} css px)`);
+  assert.ok((bottom - top) / s >= LINE.height[0] && (bottom - top) / s <= LINE.height[1], `${top}-${bottom}`);
+  assert.ok(Math.abs((top + bottom) / 2 / s - LINE.y) < 4, `${top}-${bottom}`);
+  assert.deepEqual(changedRows(copies[before], copies[before + 1], width * 0.2), [top, bottom], 'straight');
+  await shot(win, 'editor-highlight');
+  await key(win, 'Escape');
+  await closed();
+});
+
+step('blur removes detail, black-out covers, both stay on the picture', async () => {
+  it.runAction('shotWindow');
+  const before = copies.length;
+  const pick = await until(() => it.screenshots.picker?.windows[0], 'the window picker');
+  await until(() => js(pick, `(() => { const b = [...document.querySelectorAll('button')].find((e) => e.title === 'Annotator test window'); b?.click(); return Boolean(b); })()`), 'the test window');
+  const win = await ready();
+  const { width, height } = copies[before].getSize();
+  const s = display.scaleFactor;
+  const spread = (image, y) => { // brightest minus darkest along a line of text
+    const greens = [];
+    for (let x = width * 0.15; x < width * 0.7; x++) greens.push(pixel(image, x, y * s)[1]);
+    return Math.max(...greens) - Math.min(...greens);
+  };
+  assert.ok(spread(copies[before], LINE.y) > 120, 'text is there to begin with');
+  await key(win, 'U');
+  await drag(win, await at(win, 0.02, (LINE.y - 12) * s / height), await at(win, 0.5, 0.25), await at(win, 0.85, (LINE.y + 9) * s / height));
+  await until(() => copies.length > before + 1, 'the blurred copy');
+  console.log(`   contrast along the text: ${spread(copies[before], LINE.y)} before, ${spread(copies.at(-1), LINE.y)} blurred`);
+  assert.ok(spread(copies.at(-1), LINE.y) < 45, 'letters are gone');
+  assert.equal(it.store.data.last.tool, 'highlighter', 'the screen tool is untouched');
+
+  await key(win, 'K');
+  await drag(win, await at(win, 0.5, 0.6), await at(win, 0.8, 0.8), await at(win, 1.1, 1.1)); // sloppy: past the corner
+  await until(() => near(pixel(copies.at(-1), width * 0.9, height * 0.9), [17, 17, 17], 2), 'the black-out');
+  assert.deepEqual(Object.values(copies.at(-1).getSize()), [width, height], 'no border for a black-out');
+  await shot(win, 'editor-censor');
+
+  // ---- the border follows the drawings
+  const size = () => Object.values(copies.at(-1).getSize());
+  await key(win, 'R');
+  await drag(win, await at(win, 0.8, 0.3), await at(win, 0.9, 0.4), await at(win, 1.04, 0.5));
+  await until(() => size()[0] > width, 'the border to grow');
+  assert.equal(size()[1], height, 'only on that side');
+  check(pixel(copies.at(-1), size()[0] - 3, 5), [255, 255, 255], 'white border', 2);
+  await key(win, 'T');
+  await drag(win, await at(win, 0.7, 1.05));
+  for (const c of 'a long remark that runs off the page') await key(win, c === ' ' ? 'Space' : c);
+  const fits = await js(win, `(() => { const e = document.querySelector('#editor').getBoundingClientRect(),
+    r = document.querySelector('#stage').getBoundingClientRect(); return e.right <= r.right && e.bottom <= r.bottom; })()`);
+  await shot(win, 'editor-typing');
+  assert.ok(fits, 'text is visible while typing');
+  await key(win, 'Enter');
+  await until(() => size()[1] > height, 'the border to grow below');
+  await shot(win, 'editor-border');
+  await key(win, 'Z', ['control']);
+  await until(() => size()[1] === height && size()[0] > width, 'the border to shrink below');
+  await key(win, 'Z', ['control']);
+  await until(() => size()[0] === width, 'the border to go');
+  await key(win, 'Escape');
+  await closed();
+});
+
+step('screen highlighter: previews, fits text, draws freely elsewhere', async () => {
+  const hover = async (x, y) => {
+    for (let i = 0; i < 4; i++) { overlay.webContents.sendInputEvent({ type: 'mouseMove', x: x + i, y }); await sleep(60); }
+  };
+  const cursor = () => js(overlay, `document.querySelector('#live').style.cursor`);
+  const inked = async (x) => { // rows of the overlay carrying ink in column x
+    const image = await overlay.webContents.capturePage({ x, y: 0, width: 2, height: 600 });
+    const { width } = image.getSize(), bits = image.toBitmap(), rows = [];
+    for (let i = 3, r = 0; i < bits.length; i += width * 4, r++) if (bits[i] > 40) rows.push(r / display.scaleFactor);
+    return [rows[0], rows.at(-1)];
+  };
+  const { x: left, y: topEdge } = display.bounds;
+  const x = 60 - left, y = 60 + LINE.y - topEdge;
+  it.runAction('highlighter');
+  it.runAction('clear');
+  await sleep(200);
+  await hover(x + 200, y);
+  await until(async () => await cursor() === 'none', 'the height preview');
+  await shot(overlay, 'overlay-preview');
+  // Hovering for a while must not make the preview grow on itself.
+  for (let i = 0; i < 6; i++) { await hover(x + 200, y); await sleep(200); }
+  await drag(overlay, [x + 60, y], [x + 200, y + 6], [x + 400, y - 5]);
+  const [top, bottom] = await inked(x + 300);
+  console.log(`   screen: line fitted, ${(bottom - top).toFixed(1)} css px high`);
+  assert.ok(bottom - top >= LINE.height[0] && bottom - top <= LINE.height[1], `${top}-${bottom}`);
+  assert.ok(Math.abs((top + bottom) / 2 - y) < 4, `${top}-${bottom}, wanted around ${y}`);
+  await shot(overlay, 'overlay-highlight');
+
+  await hover(x + 200, y + 160); // plain blue part of the window
+  await until(async () => await cursor() !== 'none', 'the normal cursor');
+  await drag(overlay, [x + 100, y + 160], [x + 200, y + 200], [x + 300, y + 160]);
+  await key(overlay, 'C');
+
+  it.store.update({ highlighter: { fitText: false } });
+  it.runAction('highlighter');
+  await hover(x + 200, y);
+  assert.notEqual(await cursor(), 'none', 'off in settings');
+  it.store.update({ highlighter: { fitText: true } });
+  it.runAction('exitDraw');
+});
+
+step('auto-copy off: nothing is copied until asked, unsaved work is noticed', async () => {
+  it.store.update({ screenshot: { autoCopy: false } });
+  it.runAction('whiteboard');
+  await sleep(200);
+  const before = copies.length;
+  it.runAction('shotScreen');
+  const win = await ready();
+  await key(win, 'P');
+  await drag(win, await at(win, 0.4, 0.4), await at(win, 0.5, 0.5));
+  await sleep(400);
+  assert.equal(copies.length, before);
+  assert.equal(it.screenshots.hasUnsaved(), true);
+  await key(win, 'C', ['control']);
+  await until(() => copies.length === before + 1, 'copying on request');
+  await until(() => !it.screenshots.hasUnsaved(), 'work to count as kept');
+  win.close();
+  await closed();
+  assert.equal(BrowserWindow.getAllWindows().length, it.overlays.size + 1, 'only overlays and toolbar remain');
+});
+
+run();

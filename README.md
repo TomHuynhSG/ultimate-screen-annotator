@@ -1,0 +1,226 @@
+<div align="center">
+
+<img src="assets/icon.png" width="96" alt="">
+
+# Ultimate Screen Annotator
+
+Draw on top of anything on your screen while you teach,<br>
+and take screenshots you can mark up, censor and paste anywhere.
+
+![Platforms: Windows and macOS](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-1d6b4d)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-1d6b4d)](LICENSE)
+
+[**Download**](../../releases/latest) · [Quick start](#quick-start) · [All shortcuts](#all-shortcuts) · [Report a problem](../../issues)
+
+</div>
+
+![A lesson slide with a highlighted sentence, numbered markers, a circle and an arrow drawn over it, and the floating toolbar on the left](docs/images/drawing.png)
+
+- **Draw over any app** with a pen, highlighter, laser pointer, shapes, text and numbered markers, without leaving your slides or video call.
+- **Quick to reach:** every tool has a shortcut, and you can change all of them.
+- **Cleans up after itself:** drawings can fade away after a few seconds.
+- **Screenshots** of an area, a window or the whole screen, copied automatically and ready to annotate, blur or black out.
+- **Whiteboard and blackboard** one key away.
+- **Private by design:** works offline, with no account and no tracking. Nothing leaves your computer.
+
+## Contents
+
+- [Install](#install)
+- [Quick start](#quick-start)
+- [Drawing on the screen](#drawing-on-the-screen)
+- [Screenshots](#screenshots)
+- [Teaching in Microsoft Teams](#teaching-in-microsoft-teams)
+- [All shortcuts](#all-shortcuts)
+- [Settings](#settings)
+- [Development](#development)
+- [Contributing](#contributing)
+- [Licence](#licence)
+
+## Install
+
+Get the latest version from the [Releases page](../../releases/latest).
+
+**Windows 10 or 11:** run `Ultimate-Screen-Annotator-Setup-<version>.exe`, or use the `Portable` version, which needs no installation. The app is not signed with a paid certificate, so Windows warns you the first time: choose **More info**, then **Run anyway**.
+
+**macOS:** open the `.dmg` and drag the app to Applications. Try to open it once, then allow it in **System Settings > Privacy & Security > Open Anyway**. Screenshots and the text-fitting highlighter need the **Screen Recording** permission, which macOS asks for at your first screenshot. Reopen the app after allowing it.
+
+> [!NOTE]
+> The macOS version is built from the same code but has not been tested on a Mac yet. Reports are welcome.
+
+## Quick start
+
+Shortcuts below are the defaults, and every one can be changed. On macOS, **Ctrl+Alt** is **⌃⌥**, and **Ctrl** on its own is **⌘**.
+
+1. Press **Ctrl+Alt+D** in any app. Your mouse is now a pen.
+2. Press a single key to switch tool (**A** for arrow, **R** for rectangle), or use the floating toolbar.
+3. Press **Esc** to get your mouse back. Drawings stay on screen until you clear them with **Ctrl+Alt+C**.
+
+To take a screenshot, press **Ctrl+Alt+1** and drag over an area. It is copied at once, and opens in an editor where you can draw on it.
+
+The app runs in the background. Its icon in the system tray (menu bar on macOS) has a menu with the main commands, Settings and Quit. On Windows, clicking the icon starts or stops drawing.
+
+## Drawing on the screen
+
+### Tools
+
+| Tool | What it does |
+|---|---|
+| Pen | Smooth freehand lines |
+| Highlighter | See-through marker that fits itself to lines of text |
+| Laser pointer | Glowing dot with a short trail while you press; leaves nothing behind |
+| Arrow, line, rectangle, ellipse, triangle | Drag to draw |
+| Text | Click and type. **Enter** finishes, **Shift+Enter** starts a new line |
+| Numbered marker | Each click places the next number: 1, 2, 3… |
+| Eraser | Drag over drawings to remove them whole |
+
+- Hold **Shift** for straight lines, squares and circles.
+- There are 8 colours, which you can change, and 5 thicknesses. The highlighter remembers its own colour.
+- Undo and redo cover drawing, erasing and clearing.
+- A tool's own system-wide shortcut, such as **Ctrl+Alt+P** for the pen, starts drawing with it straight away. Press it again to stop.
+- Drawing works on every connected monitor.
+
+### Highlighter that fits the text
+
+Move the highlighter over a line of text and it takes on the height of that line. Drag, and the stroke stays straight and covers the line neatly even if your hand wobbles. Away from text it draws freely; hold **Shift** to draw freely over text too.
+
+It works on the live screen and in the screenshot editor. You can turn it off in Settings.
+
+### Auto-fade
+
+Turn it on with **F** while drawing (**Ctrl+Alt+F** from any app), and new drawings disappear by themselves. You choose how long they stay and how long the fade takes. By default the countdown waits until you pause, so a sentence does not vanish while you are still writing it.
+
+### Whiteboard and blackboard
+
+**W** and **B** cover the screen with a clean board. Each board keeps its own drawings, separate from those on the screen, until you clear them. Auto-fade leaves boards alone unless you choose otherwise.
+
+### Toolbar
+
+The toolbar has every tool, and shrinks to a few buttons when you are not drawing. Drag it by the dotted handle. It can be vertical, horizontal or hidden, and is left out of screen shares by default.
+
+## Screenshots
+
+| Capture | Shortcut |
+|---|---|
+| **An area:** the screen freezes and you drag over the part you want | Ctrl+Alt+1, or **S** while drawing |
+| **A window:** pick one from pictures of your open windows | Ctrl+Alt+2 |
+| **The whole screen** that the mouse is on | Ctrl+Alt+3 |
+
+Area and whole-screen captures include your drawings. Window captures do not, and minimised windows are not listed. The toolbar is never in the picture.
+
+### The editor
+
+![The screenshot editor: a results table with names blacked out and email addresses blurred, a highlighted comment, and a note in the border below](docs/images/editor.png)
+
+Each screenshot opens in its own window, with the same tools and keys as the screen (except the laser pointer), plus:
+
+- **Blur** (**U**): averages an area until the detail is really gone, not just softened.
+- **Black out** (**K**): covers an area with solid black. The safest choice for passwords and names.
+- **A border that adjusts itself:** draw or type past the edge and a border appears to make room, so nothing is cut off. It shrinks back when nothing is out there.
+
+| Key | Action |
+|---|---|
+| Ctrl+S | Save as PNG in your screenshots folder; again to update the same file |
+| Ctrl+Shift+S | Save as: choose the name and place, PNG or JPEG |
+| Ctrl+C | Copy |
+| Esc | Close. Asks first if you have changes that were neither saved nor copied |
+
+### Automatic copying
+
+With **Copy automatically** on (the default), the clipboard always holds the latest version: right after capture, and again after every change. Just switch to Teams, Word or an email and paste.
+
+> [!WARNING]
+> **Hiding something private?** The first copy is made before you blur anything. If Windows clipboard history (Win+V) or a clipboard manager is on, that earlier version stays in it. Turn off Copy automatically before taking sensitive screenshots.
+
+## Teaching in Microsoft Teams
+
+- **Share your whole screen, not a single window.** When you share one window, Teams sends only that window, so students would not see your drawings.
+- Students do not see the toolbar. Recent macOS versions may show it anyway; if so, hide it with **Ctrl+Alt+T** and use shortcuts.
+- Videos and slides keep running underneath while you draw. To click or scroll them, press **Esc** first; your drawings stay.
+
+## All shortcuts
+
+**Any app** shortcuts work wherever you are. **While drawing** shortcuts are active once drawing has started. In the screenshot editor, the keys for tools, colours, thickness, undo, redo and clear work too.
+
+| Action | Any app | While drawing |
+|---|---|---|
+| Start / stop drawing | Ctrl+Alt+D | |
+| Stop drawing | | Esc |
+| Clear everything | Ctrl+Alt+C | C |
+| Undo | Ctrl+Alt+Z | Ctrl+Z |
+| Redo | | Ctrl+Shift+Z |
+| Auto-fade on / off | Ctrl+Alt+F | F |
+| Hide / show drawings | Ctrl+Alt+V | V |
+| Screenshot an area | Ctrl+Alt+1 | S |
+| Screenshot a window | Ctrl+Alt+2 | |
+| Screenshot the whole screen | Ctrl+Alt+3 | |
+| Pen | Ctrl+Alt+P | P |
+| Highlighter | Ctrl+Alt+H | H |
+| Laser pointer | Ctrl+Alt+Q | Q |
+| Arrow | Ctrl+Alt+A | A |
+| Line | | L |
+| Rectangle | Ctrl+Alt+R | R |
+| Ellipse | Ctrl+Alt+E | E |
+| Triangle | | G |
+| Text | | T |
+| Numbered marker | | N |
+| Eraser | | X |
+| Blur (editor only) | | U |
+| Black out (editor only) | | K |
+| Thinner / thicker | | [ and ] |
+| Colours 1 to 8 | | 1 to 8 |
+| Whiteboard | Ctrl+Alt+W | W |
+| Blackboard | Ctrl+Alt+B | B |
+| Show / hide toolbar | Ctrl+Alt+T | |
+| Open settings | | Ctrl+, |
+
+## Settings
+
+Open Settings from the toolbar or the tray / menu-bar icon.
+
+![The Shortcuts page in Settings, listing each action with its keys](docs/images/settings.png)
+
+| Page | What you can change |
+|---|---|
+| Shortcuts | Click a shortcut and press the new keys. If the keys were in use, you are told what lost them, or that another app has them. |
+| Auto-fade | On or off, delay, fade length, waiting until you pause, fading on boards |
+| Screenshots | Automatic copying, and the folder to save in |
+| Pens and colours | Fitting the highlighter to text, and the 8 colours |
+| Toolbar | Show, shrink, layout, and hiding it from screen shares |
+| General | Clearing when you stop drawing, and opening when you sign in |
+
+## Development
+
+Built with [Electron](https://www.electronjs.org). Needs [Node.js](https://nodejs.org) 22.12 or later.
+
+```sh
+npm install
+npm start                  # run it
+npm test                   # logic tests
+npm run test:app           # drive the real app, about a minute (or test:drawing / test:screenshots)
+npm run icons              # redraw the icons
+npm run dist:win           # Windows installer and portable app, in dist/
+npm run dist:mac           # macOS .dmg, in dist/ (must be run on a Mac)
+```
+
+The app tests open windows on your screen but ignore your mouse, and use throwaway settings and a stand-in clipboard.
+
+No Mac to build on? Run the **Build** workflow from the [Actions tab](../../actions). It produces both versions as downloads.
+
+| Folder | Contents |
+|---|---|
+| `src/main` | Windows, system-wide shortcuts, tray, saved settings, screen capture |
+| `src/overlay` | The drawing engine, also used by the editor: `surface.js` (input and rendering), `scene.js` (history, fading, geometry), `draw.js` (shapes, blur), `textline.js` (finding lines of text) |
+| `src/editor` | The screenshot editor |
+| `src/picker` | Choosing an area or a window |
+| `src/toolbar`, `src/settings` | The toolbar and the settings window |
+| `src/shared` | Actions and default shortcuts, settings rules, icons |
+
+## Contributing
+
+Bug reports and ideas are welcome in [Issues](../../issues). For a bug, please include your operating system, the number of monitors and their scaling, and what you did.
+
+For a pull request, run `npm test` and `npm run test:app` first. To add a command, start in `src/shared/actions.js`: shortcuts and the settings page pick it up from there.
+
+## Licence
+
+[MIT](LICENSE)

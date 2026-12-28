@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:">
+<title>Screenshot</title>
+<link rel="stylesheet" href="../shared/toolbox.css">
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<div id="tools" class="toolbox" role="toolbar" aria-label="Drawing tools"></div>
+<main id="stage">
+  <canvas id="picture"></canvas>
+  <canvas id="page"></canvas>
+  <canvas id="live"></canvas>
+  <textarea id="editor" hidden spellcheck="false" autocomplete="off"></textarea>
+</main>
+<footer>
+  <span id="size"></span>
+  <p id="status" role="status"></p>
+  <button id="reveal" class="link" hidden>Show file</button>
+  <span class="spacer"></span>
+  <button id="copy">Copy</button>
+  <button id="save-as">Save as…</button>
+  <button id="save" class="primary">Save</button>
+</footer>
+<script type="module" src="editor.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+html, body { margin: 0; overflow: hidden; background: transparent; }
+#bar { border: 1px solid #48525a; border-radius: 10px; }
+.grip {
+  -webkit-app-region: drag; height: 12px; border-radius: 4px;
+  background: radial-gradient(circle, #7d8a92 1px, transparent 1.4px) center / 6px 6px;
+}
+.horizontal .grip { width: 12px; height: auto; }
