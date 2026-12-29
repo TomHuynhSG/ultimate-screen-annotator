@@ -8,9 +8,10 @@ import { penOf, selectPen } from '../shared/config.js';
 import { EMOJI, emojiIn } from '../shared/emoji.js';
 import { emojiName, searchEmoji } from '../shared/emoji-search.js';
 import { STEP_STYLES, nextStepStyle } from '../shared/steps.js';
+import { BARS } from '../shared/layout.js';
 import { comboFromEvent, comboText } from '../shared/keys.js';
 import { toPng } from '../shared/png.js';
-import { RULE, button, group, refresh, sizes, swatches, three } from '../shared/toolbox.js';
+import { RULE, refresh, sections } from '../shared/toolbox.js';
 
 const api = window.annotator;
 const { shot } = api;
@@ -265,14 +266,17 @@ $('imgur-delete').addEventListener('click', async () => {
 
 // ------------------------------------------------------- tools and shortcuts
 
-tools.innerHTML = [
-  group(...EDITOR_TOOLS.map((t) => button(t))),
-  RULE, swatches(), sizes(),
-  RULE, three(button('undo'), button('redo'), button('clear')),
-].join('');
-
 const COMMANDS = new Set(['undo', 'redo', 'clear']);
-const SELECTABLE = new Set([...tools.querySelectorAll('[data-action]')].map((el) => el.dataset.action));
+// Buttons that are hidden still have their shortcuts.
+const SELECTABLE = new Set([...BARS.editor.flatMap((s) => s.items), 'thinner', 'thicker']);
+
+/** The buttons, as arranged in Settings. */
+function buildTools() {
+  const wanted = JSON.stringify(state.settings.layout.editor);
+  if (tools.dataset.layout === wanted) return;
+  tools.dataset.layout = wanted;
+  tools.innerHTML = sections('editor', state.settings.layout.editor).replace(RULE, ''); // none at the top
+}
 
 function run(id) {
   if (!SELECTABLE.has(id)) return;
@@ -500,6 +504,7 @@ new ResizeObserver(() => layout()).observe($('stage'));
 
 api.onState((next) => {
   state = next;
+  buildTools();
   emoji ??= state.settings.screenshot.emoji;
   if (!last) {
     last = { ...state.settings.last };

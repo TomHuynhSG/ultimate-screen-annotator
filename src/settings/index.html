@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'">
 <title>Ultimate Screen Annotator settings</title>
+<link rel="stylesheet" href="../shared/toolbox.css">
 <link rel="stylesheet" href="settings.css">
 </head>
 <body>
@@ -12,6 +13,7 @@
   <button data-tab="fade">Auto-fade</button>
   <button data-tab="screenshots">Screenshots</button>
   <button data-tab="colours">Pens and colours</button>
+  <button data-tab="display">Display</button>
   <button data-tab="toolbar">Toolbar</button>
   <button data-tab="presenting">Presentation window</button>
   <button data-tab="general">General</button>
@@ -69,6 +71,26 @@
     <h2>Colours</h2>
     <p>Click a colour to change it. The highlighter remembers its own colour separately from the other tools.</p>
     <div id="palette"></div>
+  </section>
+
+  <section id="display" hidden>
+    <header><h1>Display</h1></header>
+    <p><b>Drag</b> a button to move it. <b>Click</b> it to hide it, or to bring it back. Hidden tools still work with their shortcuts.</p>
+    <div class="bar-cards">
+      <div class="bar-card" data-bar="toolbar">
+        <h2>Floating toolbar</h2>
+        <div class="toolbox"></div>
+        <div class="tray-box"><h3>Hidden</h3><p class="none-hidden">Drag buttons you do not use here.</p><div class="tray toolbox"></div></div>
+        <button class="plain reset-bar">Restore defaults</button>
+      </div>
+      <div class="bar-card" data-bar="editor">
+        <h2>Screenshot editor</h2>
+        <div class="toolbox"></div>
+        <div class="tray-box"><h3>Hidden</h3><p class="none-hidden">Drag buttons you do not use here.</p><div class="tray toolbox"></div></div>
+        <button class="plain reset-bar">Restore defaults</button>
+      </div>
+    </div>
+    <p class="hint">The last two groups of the floating toolbar stay visible when you are not drawing.</p>
   </section>
 
   <section id="toolbar" hidden>

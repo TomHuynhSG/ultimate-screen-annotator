@@ -27,7 +27,7 @@ step('starts idle, with settings open on first run', async () => {
 });
 
 step('settings: every tab renders', async () => {
-  for (const tab of ['fade', 'screenshots', 'colours', 'toolbar', 'presenting', 'general', 'about', 'shortcuts']) {
+  for (const tab of ['fade', 'screenshots', 'colours', 'display', 'toolbar', 'presenting', 'general', 'about', 'shortcuts']) {
     await js(it.settingsWindow, `document.querySelector('[data-tab=${tab}]').click()`);
     await sleep(100);
     await shot(it.settingsWindow, `settings-${tab}`);
@@ -215,6 +215,55 @@ step('numbered markers: choosing the tool again changes the style', async () => 
   it.store.update({ steps: { style: 'filled', letters: false }, last });
   it.runAction('clear');
   it.runAction('exitDraw');
+});
+
+step('Display page: buttons are moved, hidden and restored', async () => {
+  if (!it.settingsWindow) it.runAction('openSettings');
+  const w = await until(() => it.settingsWindow?.isVisible() && it.settingsWindow, 'settings');
+  await sleep(400);
+  await js(w, `document.querySelector('[data-tab=display]').click()`);
+  await sleep(150);
+  const where = (id, bar = 'toolbar') => js(w, `(() => { const r = document.querySelector('.bar-card[data-bar=${bar}] [data-id=${id}]').getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; })()`);
+  const middle = async (id, bar) => { const [x, y, a, b] = await where(id, bar); return [x + Math.round(a / 2), y + Math.round(b / 2)]; };
+  const layout = () => it.store.data.layout;
+  const buttons = () => js(it.toolbar, `[...document.querySelectorAll('#bar [data-action]')].map((b) => b.dataset.action)`);
+  it.runAction('pen');
+  await sleep(200);
+
+  // Drag the text tool in front of the pen.
+  const pen = await where('pen');
+  await drag(w, await middle('text'), [pen[0] + 60, pen[1] + 60], [pen[0] + 6, pen[1] + 15]);
+  await sleep(200);
+  assert.deepEqual(layout().toolbar.sections.tools.slice(0, 2), ['text', 'pen']);
+  assert.deepEqual((await buttons()).slice(1, 3), ['text', 'pen'], 'on the real toolbar too');
+  // A click hides; its shortcut still works.
+  const size = it.toolbar.getSize()[1];
+  for (const id of ['triangle', 'laser']) { await drag(w, await middle(id)); await sleep(150); }
+  assert.deepEqual(layout().toolbar.hidden, ['triangle', 'laser']);
+  assert.ok(!(await buttons()).includes('triangle') && it.toolbar.getSize()[1] < size, 'gone, and the toolbar is shorter');
+  await key(overlay, 'G');
+  assert.equal(it.store.data.last.tool, 'triangle');
+  // Dragged to the tray, and a colour cannot go among the tools.
+  const tray = await js(w, `(() => { const r = document.querySelector('.bar-card[data-bar=toolbar] .tray-box').getBoundingClientRect(); return [Math.round(r.x + 60), Math.round(r.y + r.height - 12)]; })()`);
+  await drag(w, await middle('color8'), [tray[0] - 20, tray[1]], tray);
+  await sleep(150);
+  assert.ok(layout().toolbar.hidden.includes('color8'));
+  await drag(w, await middle('color7'), await middle('pen'), await middle('pen'));
+  await sleep(150);
+  assert.ok(layout().toolbar.sections.colours.includes('color7'));
+  await shot(w, 'settings-display-changed');
+  // Back again by a click.
+  await drag(w, await middle('laser'));
+  await sleep(150);
+  assert.ok((await buttons()).includes('laser'));
+  assert.deepEqual(layout().editor.hidden, [], 'the editor has its own');
+  await js(w, `document.querySelector('.bar-card[data-bar=toolbar] .reset-bar').click()`);
+  await sleep(200);
+  assert.deepEqual(layout().toolbar.hidden, []);
+  assert.equal(it.toolbar.getSize()[1], size);
+  it.runAction('laser');
+  it.runAction('exitDraw');
+  w.close();
 });
 
 step('dragging the corner resizes the toolbar', async () => {

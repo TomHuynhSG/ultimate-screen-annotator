@@ -129,6 +129,14 @@ The floating toolbar has every tool, and shrinks to a few buttons when you are n
 
 ![The toolbar at small, normal and large size](docs/images/toolbar-sizes.png)
 
+**Keep only the buttons you use.** **Settings > Display** shows the floating toolbar and the toolbar of the screenshot editor as they look:
+
+- **Drag** a button to move it.
+- **Click** a button, or drag it to **Hidden**, to take it off the toolbar. Click it there to bring it back.
+- Hidden tools still work with their shortcuts. **Restore defaults** puts everything back.
+
+![Display page: both toolbars, with the laser pointer, triangle and black hidden from the floating one](docs/images/settings-display.png)
+
 It stays where you put it, at the size you chose, the next time you open the app. It can be vertical, horizontal or hidden, and is left out of screen shares by default.
 
 ## Screenshots
@@ -272,6 +280,7 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 | Auto-fade | On or off, delay, fade length, waiting until you pause, fading on boards |
 | Screenshots | Their shortcuts, automatic copying, the folder to save in, and your Imgur Client ID |
 | Pens and colours | Fitting the highlighter to text, the style of numbered markers, and the 8 colours |
+| Display | Which buttons both toolbars have, and in what order |
 | Toolbar | Show, shrink, size, layout, and hiding it from screen shares |
 | Presentation window (Windows) | Its shortcut, the outline's colour and thickness, and how smooth the picture is |
 | General | Clearing when you stop drawing, and opening when you sign in |
@@ -284,8 +293,8 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 | ![Pens and colours page: text-fitting highlighter switch, marker styles and eight colours](docs/images/settings-colours.png) | ![Toolbar page: show, shrink, size, layout and hiding it from students](docs/images/settings-toolbar.png) |
 | **Presentation window** | **General** |
 | ![Presentation window page: start button, shortcut, and an outline with preview, colour and thickness](docs/images/settings-presenting.png) | ![General page: clearing drawings, opening at sign-in, and help for Microsoft Teams](docs/images/settings-general.png) |
-| **About me** | |
-| ![About me page: a greeting from Tom Huynh with Ko-fi and GitHub buttons](docs/images/settings-about.png) | |
+| **About me** | **Display** |
+| ![About me page: a greeting from Tom Huynh with Ko-fi and GitHub buttons](docs/images/settings-about.png) | ![Display page: both toolbars, with three buttons hidden from the floating one](docs/images/settings-display.png) |
 
 ## Development
 

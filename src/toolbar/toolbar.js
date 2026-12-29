@@ -1,8 +1,8 @@
 import { ICONS } from '../shared/icons.js';
-import { TOOLS, actionLabel } from '../shared/actions.js';
+import { WINDOWS_ONLY, actionLabel } from '../shared/actions.js';
 import { LIMITS } from '../shared/config.js';
 import { comboLabels } from '../shared/keys.js';
-import { RULE, button, group, refresh, sizes, swatches, three } from '../shared/toolbox.js';
+import { button, refresh, sections } from '../shared/toolbox.js';
 
 const api = window.annotator;
 const bar = document.getElementById('bar');
@@ -11,21 +11,9 @@ const corner = document.getElementById('corner');
 let layout = null; // rebuilt only when it changes
 const tips = new Map(); // action -> { label, keys }
 
-function build(full) {
-  const parts = ['<div class="grip"></div>', button('toggleDraw', '', 'draw')];
-  if (full) {
-    parts.push(
-      RULE, group(...TOOLS.map((t) => button(t)), button('toggleFade', '', 'timer')),
-      RULE, swatches(), sizes(),
-      RULE, group(button('undo'), button('redo'), button('whiteboard'), button('blackboard')),
-    );
-  }
-  parts.push(
-    RULE, api.isMac ? three(button('shotArea'), button('shotWindow'), button('shotScreen'))
-      : group(button('shotArea'), button('shotWindow'), button('shotScreen'), button('present')),
-    RULE, group(button('clear', ICONS.clear, 'danger'), button('openSettings', ICONS.settings)),
-  );
-  bar.innerHTML = parts.join('');
+function build(full, arranged) {
+  bar.innerHTML = `<div class="grip"></div>${button('toggleDraw', '', 'draw')}${
+    sections('toolbar', arranged, { idle: !full, usable: (id) => !api.isMac || !WINDOWS_ONLY.has(id) })}`;
 }
 
 // ------------------------------------------------------------------- size
@@ -79,7 +67,8 @@ corner.addEventListener('dblclick', () => api.updateSettings({ toolbar: { scale:
 api.onState((s) => {
   const { toolbar, fade } = s.settings;
   const full = s.drawing || !toolbar.collapse;
-  if (layout !== full) { build(full); layout = full; }
+  const wanted = JSON.stringify([full, s.settings.layout.toolbar]);
+  if (layout !== wanted) { build(full, s.settings.layout.toolbar); layout = wanted; }
   bar.classList.toggle('horizontal', toolbar.orientation === 'horizontal');
   bar.classList.toggle('compact', screen.availHeight < 760); // small or strongly scaled screens
 

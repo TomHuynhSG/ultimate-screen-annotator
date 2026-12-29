@@ -1,5 +1,6 @@
 import { ACTIONS, TOOLS, EDITOR_ONLY, EDITOR_TOOLS, COLOR_COUNT } from './actions.js';
 import { DEFAULT_EMOJI, emojiIn } from './emoji.js';
+import { cleanLayout } from './layout.js';
 import { STEP_STYLES } from './steps.js';
 import { normalizeCombo, isSafeGlobal } from './keys.js';
 
@@ -32,6 +33,7 @@ export function defaultSettings(isMac) {
     },
     highlighter: { fitText: true },
     steps: { style: 'filled', letters: false },
+    layout: { toolbar: cleanLayout('toolbar', null), editor: cleanLayout('editor', null) },
     present: { outline: true, color: '#ff8a1f', thickness: 4, fps: 30 },
     screenshot: { autoCopy: true, folder: null, imgurClientId: '', emoji: DEFAULT_EMOJI },
     clearOnExit: false,
@@ -126,6 +128,7 @@ export function sanitizeSettings(raw, isMac) {
       style: STEP_STYLES.some((x) => x.id === obj(s.steps).style) ? s.steps.style : d.steps.style,
       letters: bool(obj(s.steps).letters, d.steps.letters),
     },
+    layout: { toolbar: cleanLayout('toolbar', obj(s.layout).toolbar), editor: cleanLayout('editor', obj(s.layout).editor) },
     present: {
       outline: bool(obj(s.present).outline, d.present.outline),
       color: /^#[0-9a-f]{6}$/i.test(obj(s.present).color) ? s.present.color : d.present.color,

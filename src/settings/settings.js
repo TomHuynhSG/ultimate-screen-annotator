@@ -1,6 +1,7 @@
 import { ACTIONS, EDITOR_ONLY, WINDOWS_ONLY, actionLabel } from '../shared/actions.js';
 import { stepPreview } from '../overlay/draw.js';
 import { STEP_STYLES } from '../shared/steps.js';
+import { createDisplay } from './display.js';
 import { comboFromEvent, comboLabels, comboText } from '../shared/keys.js';
 
 const api = window.annotator;
@@ -173,6 +174,8 @@ function renderScreenshots() {
   $('#folder').textContent = state.screenshotFolder;
 }
 
+const display = createDisplay({ isMac: api.isMac, update: api.updateSettings });
+
 function renderSteps() {
   const { style, letters } = state.settings.steps, color = state.settings.palette[state.settings.last.color];
   const key = JSON.stringify([style, letters, color]);
@@ -217,6 +220,7 @@ api.onState((next) => {
   renderScreenshots();
   renderPalette();
   renderSteps();
+  display.render(state);
 });
 
 openTab('shortcuts');

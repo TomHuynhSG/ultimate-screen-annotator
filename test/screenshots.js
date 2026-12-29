@@ -266,6 +266,29 @@ step('blur removes detail, black-out covers, both stay on the picture', async ()
   await closed();
 });
 
+step('the editor follows the Display page at once', async () => {
+  for (const w of it.screenshots.windows()) w.destroy();
+  it.runAction('shotScreen');
+  const win = await ready();
+  const has = () => js(win, `[...document.querySelectorAll('#tools [data-action]')].map((b) => b.dataset.action)`);
+  const before = await has();
+  const { editor } = it.store.data.layout;
+  const all = Object.values(editor.sections).flat();
+  const set = (layout) => js(it.toolbar, `annotator.updateSettings({ layout: { editor: ${JSON.stringify(layout)} } })`);
+  await set({ ...editor, hidden: ['triangle', 'color8', 'sizes'], sections: { ...editor.sections, tools: ['text', ...editor.sections.tools.filter((id) => id !== 'text')] } });
+  await until(async () => (await has())[0] === 'text', 'the new order');
+  const now = await has();
+  assert.ok(!['triangle', 'color8', 'thicker'].some((id) => now.includes(id)));
+  await key(win, 'G');
+  await until(() => it.store.data.last.tool === 'triangle', 'the shortcut of a hidden tool');
+  await set({ ...editor, hidden: all });
+  await until(async () => (await has()).length === 0, 'an empty bar');
+  await set(editor);
+  await until(async () => String(await has()) === String(before), 'the usual buttons again');
+  await key(win, 'P');
+  win.destroy();
+});
+
 step('emoji: chosen, placed, resized by dragging, undone and remembered', async () => {
   for (const w of it.screenshots.windows()) w.destroy();
   it.runAction('shotWindow');

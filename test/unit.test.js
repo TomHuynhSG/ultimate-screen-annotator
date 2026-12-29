@@ -6,6 +6,7 @@ import { EMOJI, emojiIn } from '../src/shared/emoji.js';
 import { emojiName, searchEmoji } from '../src/shared/emoji-search.js';
 import { belongs, beside, firstPlace, matched, snapped } from '../src/editor/arrange.js';
 import { STEP_STYLES, nextStepStyle, stepLabel } from '../src/shared/steps.js';
+import { BARS, cleanLayout, hide, place, shown } from '../src/shared/layout.js';
 import { findTextLine } from '../src/overlay/textline.js';
 import { comboFromEvent, comboText, isSafeGlobal, normalizeCombo } from '../src/shared/keys.js';
 import { migrate, penOf, selectPen, assignShortcut, defaultSettings, defaultShortcuts, sanitizeSettings } from '../src/shared/config.js';
@@ -361,4 +362,27 @@ test('marker styles', () => {
   assert.equal(style, 'filled', 'round again');
   assert.deepEqual(sanitizeSettings({ steps: { style: 'nope', letters: 1 } }, false).steps, { style: 'filled', letters: false });
   assert.deepEqual(sanitizeSettings({ steps: { style: 'ring', letters: true } }, false).steps, { style: 'ring', letters: true });
+});
+
+test('toolbar layouts keep every button exactly once', () => {
+  for (const bar of Object.keys(BARS)) {
+    const all = BARS[bar].flatMap((s) => s.items);
+    const defaults = cleanLayout(bar, null);
+    assert.deepEqual(defaults.sections, Object.fromEntries(BARS[bar].map((s) => [s.name, s.items])));
+    for (const junk of [7, { sections: { tools: 'x' }, hidden: {} }, { sections: { tools: ['pen', 'pen', 'color1', 'nope'], edit: ['pen'] }, hidden: ['nope', 'pen', 'pen'] }]) {
+      const l = cleanLayout(bar, junk);
+      assert.deepEqual(Object.values(l.sections).flat().sort(), [...all].sort());
+      assert.ok(l.hidden.length <= 1);
+    }
+  }
+  let l = place(cleanLayout('toolbar', null), 'pen', 'more', 'openSettings');
+  assert.deepEqual(l.sections.more, ['clear', 'pen', 'openSettings']);
+  assert.ok(!l.sections.tools.includes('pen'));
+  assert.deepEqual(cleanLayout('toolbar', l), l, 'survives saving');
+  l = hide(l, 'clear');
+  assert.deepEqual(shown(l, 'more'), ['pen', 'openSettings']);
+  assert.deepEqual(shown(hide(l, 'clear', false), 'more'), ['clear', 'pen', 'openSettings'], 'back in its place');
+  const older = structuredClone(cleanLayout('editor', null));
+  older.sections.tools = older.sections.tools.filter((id) => id !== 'emoji');
+  assert.deepEqual(cleanLayout('editor', older), cleanLayout('editor', null), 'a new tool appears in its usual place');
 });
