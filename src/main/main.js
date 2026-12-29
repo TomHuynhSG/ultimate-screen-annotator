@@ -8,6 +8,7 @@ import { PRESENTER_TITLE, createPresenter } from './presenter.js';
 import { createPets } from './pets.js';
 import { screenshotFolder } from './files.js';
 import { createScreenshots } from './screenshots.js';
+import { createStartup } from './startup.js';
 import { ACTION_IDS, EDITOR_ONLY, TOOLS, WINDOWS_ONLY } from '../shared/actions.js';
 import { assignShortcut, defaultShortcuts, penOf, selectPen } from '../shared/config.js';
 import { nextStepStyle } from '../shared/steps.js';
@@ -32,6 +33,7 @@ let settingsWindow = null;
 let screenshots = null;
 let presenter = null;           // Windows only
 let pets = null;
+let startupBlocked = false;     // macOS has not allowed opening at sign-in
 let recording = false;          // the settings page is listening for a new shortcut
 let quitting = false;
 let quitConfirmed = false;       // the user agreed to lose unsaved screenshots
@@ -41,6 +43,8 @@ const unavailable = new Set();  // actions whose global shortcut another app own
 
 // hidden: by the user    covered: while one of our screenshot windows is in front
 const session = { drawing: false, hidden: false, covered: false, board: 'none', boardDisplay: null };
+
+const startup = createStartup(app);
 
 // ------------------------------------------------------------------- state
 
@@ -56,7 +60,7 @@ function stateFor(displayId = null) {
     settings: s,
     unavailable: [...unavailable],
     screenshotFolder: screenshotFolder(s),
-    packaged: app.isPackaged,
+    startup: { available: startup.available, blocked: startupBlocked },
   };
 }
 
@@ -70,6 +74,31 @@ function broadcast() {
   send(settingsWindow, 'state', stateFor());
   for (const win of [...screenshots?.windows() ?? [], ...screenshots?.picker?.windows ?? []]) send(win, 'state', stateFor());
   pets?.refresh();
+}
+
+/** Follow what the system says about opening at sign-in. True if that is news. */
+function readStartup() {
+  if (!startup.available) return false;
+  const { on, blocked } = startup.read();
+  if (on === store.data.launchAtLogin && blocked === startupBlocked) return false;
+  startupBlocked = blocked;
+  store.update({ launchAtLogin: on });
+  return true;
+}
+
+/** The user may have changed it in the system's own settings. */
+function followStartup() {
+  if (!readStartup()) return;
+  broadcast();
+  refreshTray();
+}
+
+/** Turn opening at sign-in on or off. The system may refuse, so show what it made of it. */
+function runAtStartup(on) {
+  startup.set(on);
+  readStartup();
+  broadcast();
+  refreshTray(); // also undoes the tick that a click on the menu item sets
 }
 
 function remember(last) {
@@ -249,12 +278,15 @@ function showToolbar() {
   if (store.data.toolbar.visible) { toolbar.showInactive(); raiseToolbar(); } else toolbar.hide();
 }
 
-function openSettings() {
+/** Open Settings, on the page `tab` if given. */
+function openSettings(tab = '') {
   setDrawing(false);
+  followStartup();
   if (settingsWindow) {
     if (settingsWindow.isMinimized()) settingsWindow.restore();
     settingsWindow.show();
     settingsWindow.focus();
+    if (tab) send(settingsWindow, 'command', tab);
     return;
   }
   settingsWindow = new BrowserWindow({
@@ -268,12 +300,13 @@ function openSettings() {
     webPreferences,
   });
   lockDown(settingsWindow);
-  settingsWindow.loadFile(path.join(src, 'settings', 'index.html'));
+  settingsWindow.loadFile(path.join(src, 'settings', 'index.html'), { hash: tab });
   settingsWindow.once('ready-to-show', () => {
     settingsWindow.show();
     if (isMac) app.focus({ steal: true });
   });
   settingsWindow.on('blur', () => setRecording(false));
+  settingsWindow.on('focus', followStartup); // back from the system's own settings
   settingsWindow.on('closed', () => { settingsWindow = null; setRecording(false); });
 }
 
@@ -444,7 +477,17 @@ function refreshTray() {
     item('toggleFade', 'Auto-fade', { type: 'checkbox', checked: fade.enabled }),
     item('toggleToolbar', 'Show toolbar', { type: 'checkbox', checked: bar.visible }),
     { type: 'separator' },
-    { label: 'Settings…', click: openSettings },
+    {
+      label: 'Run at startup',
+      type: 'checkbox',
+      checked: startup.available && store.data.launchAtLogin,
+      enabled: startup.available,
+      click: ({ checked }) => {
+        runAtStartup(checked);
+        if (checked && startupBlocked) openSettings('general'); // says what to do
+      },
+    },
+    { label: 'Settings…', click: () => openSettings() },
     { label: 'Quit Ultimate Screen Annotator', click: () => app.quit() },
   ]));
 }
@@ -454,6 +497,7 @@ function createTray() {
   tray = new Tray(image);
   tray.setToolTip('Ultimate Screen Annotator');
   if (!isMac) tray.on('click', () => runAction('toggleDraw'));
+  tray.on('mouse-enter', followStartup); // about to open the menu
   refreshTray();
 }
 
@@ -513,9 +557,7 @@ function listen() {
     if (before.toolbar.orientation !== after.toolbar.orientation) {
       store.update({ toolbar: { position: null } });
     }
-    if (before.launchAtLogin !== after.launchAtLogin && app.isPackaged) {
-      app.setLoginItemSettings({ openAtLogin: after.launchAtLogin });
-    }
+    if (before.launchAtLogin !== after.launchAtLogin) runAtStartup(after.launchAtLogin);
     showToolbar();
     broadcast();
     refreshTray();
@@ -554,8 +596,8 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   if (isMac) app.setActivationPolicy('accessory'); // menu-bar app, no Dock icon
-  app.on('second-instance', openSettings);
-  app.on('activate', openSettings);
+  app.on('second-instance', () => openSettings());
+  app.on('activate', () => openSettings());
   app.on('window-all-closed', () => { /* keep running in the tray */ });
   app.on('before-quit', (e) => {
     if (screenshots?.hasUnsaved() && !quitConfirmed) {
@@ -642,6 +684,7 @@ if (!app.requestSingleInstanceLock()) {
       mirror: (message) => presenter?.pets(message),
       changed() { if (!quitting) { broadcast(); refreshTray(); } },
     });
+    readStartup();
     listen();
     registerShortcuts();
     createToolbar();

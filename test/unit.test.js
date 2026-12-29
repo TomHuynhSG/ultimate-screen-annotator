@@ -16,6 +16,7 @@ import { BARS, cleanLayout, hide, place, shown } from '../src/shared/layout.js';
 import { GifWriter } from '../src/shared/gif.js';
 import { findTextLine } from '../src/overlay/textline.js';
 import { comboFromEvent, comboText, isSafeGlobal, normalizeCombo } from '../src/shared/keys.js';
+import { createStartup } from '../src/main/startup.js';
 import { GIF_RATES, migrate, penOf, selectPen, assignShortcut, defaultSettings, defaultShortcuts, sanitizeSettings } from '../src/shared/config.js';
 
 const line = () => ({ type: 'line', a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, width: 4 });
@@ -1043,4 +1044,27 @@ test('recording settings', () => {
   assert.deepEqual(clean(undefined), { fps: 15 });
   assert.deepEqual(clean({ fps: '30' }), { fps: 30 }, 'as a menu sends it');
   assert.deepEqual(clean({ fps: 1000 }), { fps: 15 });
+});
+
+test('running at startup follows the system', () => {
+  const make = (platform, answer = {}, env = {}, isPackaged = true) => {
+    const calls = [];
+    const app = { isPackaged, getLoginItemSettings: (o) => { calls.push(['get', o]); return answer; }, setLoginItemSettings: (o) => calls.push(['set', o]) };
+    return { calls, startup: createStartup(app, { platform, env }) };
+  };
+  // Windows: also off if the user turned it off in Task Manager.
+  assert.deepEqual(make('win32', { openAtLogin: true, executableWillLaunchAtLogin: true }).startup.read(), { on: true, blocked: false });
+  assert.equal(make('win32', { openAtLogin: true, executableWillLaunchAtLogin: false }).startup.read().on, false);
+  // The portable app registers the file the user started, not its temporary copy.
+  const file = 'D:\\My tools\\Portable.exe', portable = make('win32', {}, { PORTABLE_EXECUTABLE_FILE: file });
+  portable.startup.set(true);
+  portable.startup.read();
+  assert.deepEqual(portable.calls, [['set', { openAtLogin: true, path: file }], ['get', { path: file }]]);
+  // macOS may want the user's permission first.
+  assert.deepEqual(make('darwin', { openAtLogin: true, status: 'enabled' }).startup.read(), { on: true, blocked: false });
+  assert.deepEqual(make('darwin', { openAtLogin: false, status: 'requires-approval' }).startup.read(), { on: false, blocked: true });
+  // Run from source, it would register Electron itself: leave the system alone.
+  const source = make('darwin', {}, {}, false);
+  source.startup.set(true);
+  assert.deepEqual([source.startup.available, source.startup.read().on, source.calls], [false, false, []]);
 });

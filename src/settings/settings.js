@@ -164,8 +164,11 @@ function renderFields() {
     else if (field.type !== 'text' || field !== document.activeElement) field.value = value;
     if (field.type === 'range') field.nextElementSibling.textContent = amount(field, value);
   }
-  $('#login input').disabled = !state.packaged;
-  $('#login-note').hidden = state.packaged;
+  const { available, blocked } = state.startup;
+  $('#login input').disabled = !available;
+  $('#login-note').textContent = !available ? 'Available in the installed app.'
+    : blocked ? 'macOS has not allowed this yet. Turn on Ultimate Screen Annotator in System Settings > General > Login Items.'
+      : 'Opens by itself when you sign in to this computer.';
   $('#present-help').hidden = $('[data-tab=presenting]').hidden = api.isMac;
   const { outline, color, thickness } = state.settings.present;
   $('#outline-preview i').style.outline = outline ? `${thickness}px solid ${color}` : 'none';
@@ -232,5 +235,6 @@ api.onState((next) => {
   petSettings.render(state.settings.pets);
 });
 
-openTab('shortcuts');
+openTab(location.hash.slice(1) || 'shortcuts');
+api.onCommand(openTab);
 api.ready();

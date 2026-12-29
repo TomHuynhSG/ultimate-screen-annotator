@@ -27,6 +27,7 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 - **Share a link:** upload a screenshot to Imgur with one click, and its link is copied for you.
 - **Share one window in Teams, drawings included**, without sharing your whole screen (Windows).
 - **Whiteboard and blackboard** one key away.
+- **Always ready:** it can open by itself when you sign in, and waits in the system tray or the macOS menu bar.
 - **Pixel pets** to keep everyone company in a break or before you start. They have a life of their own, for a minute or a whole hour: they start a band, build a tower and love fireworks.
 - **Private by design:** works offline, with no account and no tracking. Nothing leaves your computer unless you click **Upload to Imgur**.
 
@@ -47,6 +48,10 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 | Twelve friends, no plan | Light a firework |
 |---|---|
 | ![Five pixel pets building a tower on each other's heads; it wobbles and falls over](docs/images/pets-tower.gif) | ![A rocket goes up at night and each pet reacts in its own way](docs/images/pets-firework.gif) |
+
+**New: run at startup, on Windows and macOS.** Tick **Run at startup** in the menu of the app's icon, in the system tray or the macOS menu bar, or turn it on in **Settings > General**. The app is then ready whenever you sign in. [How it works](#run-at-startup)
+
+![General page in Settings on a Mac, with Run at startup turned on](docs/images/settings-general.png)
 
 **Share one window in Teams, with your drawings on it.** An orange outline that only you can see shows what is being shared. [How it works](#share-one-window-with-its-drawings)
 
@@ -69,6 +74,7 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 - [See it in use](#see-it-in-use)
 - [Install](#install)
 - [Quick start](#quick-start)
+  - [Run at startup](#run-at-startup)
 - [Drawing on the screen](#drawing-on-the-screen)
 - [Screenshots](#screenshots)
   - [Recording a GIF](#recording-a-gif)
@@ -88,7 +94,7 @@ Get the latest version from the [Releases page](https://github.com/TomHuynhSG/ul
 
 **Windows 10 or 11:** run `Ultimate-Screen-Annotator-Setup-<version>.exe`, or use the `Portable` version, which needs no installation. The app is not signed with a paid certificate, so Windows warns you the first time: choose **More info**, then **Run anyway**.
 
-**macOS:** open the `.dmg` and drag the app to Applications. Try to open it once, then allow it in **System Settings > Privacy & Security > Open Anyway**. Screenshots and the text-fitting highlighter need the **Screen Recording** permission, which macOS asks for at your first screenshot. Reopen the app after allowing it.
+**macOS 13 or later:** download the `arm64` `.dmg` for Apple silicon (M1 or later) or the `x64` one for Intel. Open it and drag the app to Applications. Try to open it once, then allow it in **System Settings > Privacy & Security > Open Anyway**. Screenshots and the text-fitting highlighter need the **Screen Recording** permission, which macOS asks for at your first screenshot. Reopen the app after allowing it.
 
 > [!NOTE]
 > The macOS version is built from the same code. Drawing has been tested on a Mac with Apple silicon, but screenshots and GIF recording have not yet. Reports are welcome.
@@ -106,6 +112,18 @@ To take a screenshot, press **Alt+Shift+1** and drag over an area. It is copied 
 To record a moving GIF instead, press **Alt+Shift+4**, drag over an area, and press it again when you are done.
 
 The app runs in the background. Its icon in the system tray (menu bar on macOS) has a menu with the main commands, Settings and Quit. On Windows, clicking the icon starts or stops drawing.
+
+### Run at startup
+
+To have the app open by itself whenever you sign in to your computer, do one of these:
+
+- Click its icon in the menu bar on macOS, or right-click it in the system tray on Windows, and tick **Run at startup**.
+- Turn on **Run at startup** in **Settings > General**.
+
+Both always show what your system will really do, also if you change it in Task Manager on Windows or in System Settings on macOS.
+
+- **macOS says no?** Turn on Ultimate Screen Annotator in **System Settings > General > Login Items**.
+- **Portable version on Windows:** keep the file where it is. After moving or replacing it, turn this on again.
 
 ## Drawing on the screen
 
@@ -455,7 +473,7 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 | Toolbar | Show, shrink, size, layout, and hiding it from screen shares |
 | Presentation window (Windows) | Its shortcut, the outline's colour and thickness, and how smooth the picture is |
 | Pets | Their size, names and character, what happens by itself, keeping the screen on, thoughts, the care bar, and whether your audience sees them |
-| General | Clearing when you stop drawing, and opening when you sign in |
+| General | Running at startup, and clearing when you stop drawing |
 | About me | Who makes the app, and how to support it |
 
 | Screenshots | Auto-fade |
@@ -464,7 +482,7 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 | **Pens and colours** | **Toolbar** |
 | ![Pens and colours page: text-fitting highlighter switch, marker styles and eight colours](docs/images/settings-colours.png) | ![Toolbar page: show, shrink, size, layout and hiding it from your audience](docs/images/settings-toolbar.png) |
 | **Presentation window** | **General** |
-| ![Presentation window page: start button, shortcut, and an outline with preview, colour and thickness](docs/images/settings-presenting.png) | ![General page: clearing drawings, opening at sign-in, and help for Microsoft Teams](docs/images/settings-general.png) |
+| ![Presentation window page: start button, shortcut, and an outline with preview, colour and thickness](docs/images/settings-presenting.png) | ![General page: running at startup, clearing drawings, and help for Microsoft Teams](docs/images/settings-general.png) |
 | **About me** | **Display** |
 | ![About me page: a greeting from Tom Huynh with Ko-fi and GitHub buttons](docs/images/settings-about.png) | ![Display page: both toolbars, with three buttons hidden from the floating one](docs/images/settings-display.png) |
 | **Pets** | |
