@@ -20,7 +20,7 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 ![A slide with a highlighted sentence, numbered markers, a circle and an arrow drawn over it, and the floating toolbar on the left](docs/images/drawing.png)
 
 - **Draw over any app** with a pen, highlighter, laser pointer, arrows, shapes, text, numbered markers, emoji and your own pictures, without leaving your slides or video call.
-- **More than 150 shapes** to search and drag onto the screen: hearts, stars and speech bubbles, flowcharts, software diagrams, electronics, logic gates and engineering.
+- **More than 650 shapes** to search and drag onto the screen: from hearts, speech bubbles and signs to charts, flowcharts, UML, electronics, mathematics, science and floor plans.
 - **Change anything you have drawn:** move it, drag its corners, and choose its colour, thickness, fill or font on the bar above it.
 - **Quick to reach:** every tool has a shortcut, and you can change all of them.
 - **The mouse is one key away:** click and scroll in your app, then go on drawing. Everything stays where it is.
@@ -63,21 +63,23 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 
 ## What's new
 
+**1.19.0: four times as many shapes, and Select at the top.** All of it works both while you draw on the screen and in the screenshot editor.
+
+**More than 650 shapes.** Press **J** for the library, now in 21 groups: popular shapes, callouts, signs, people, charts, flowcharts, UML, networks, app design, electronics, engineering, mathematics, science, floor plans and more. Go to a group with the small pictures at the top, or search by name, then drag a shape to where you want it. [More shapes](#more-shapes)
+
+![A whiteboard with a diagram made of shapes from the library, and the list of shapes with its search box and a row of groups next to it](docs/images/shapes.png)
+
+**Select, next to the mouse.** The button to select drawings has a new picture at the top of the toolbar. Click it or press **D**, then drag any drawing to move it, pull a corner to resize it, or use the bar above it, which offers what suits that drawing. [Changing a drawing](#changing-a-drawing)
+
+![A selected rectangle with a light fill, a handle at each corner, and a bar with colour, thickness, dashes, fill, duplicate and delete](docs/images/change.png)
+
 **1.18.1: Save as remembers your folder.** In the screenshot editor, **Save as…** opens in the folder you last chose there. To start in your usual folder instead, turn this off in **Settings > Screenshots**. [The editor](#the-editor)
 
-**1.18.0: a library of shapes, real text boxes, and drawings you can change.** All of it works both while you draw on the screen and in the screenshot editor.
-
-**More shapes.** Press **J** for a library of more than 150: popular shapes, block arrows, flowcharts, software and networks, electronics, logic gates and engineering. Search by name, then drag a shape to where you want it. [More shapes](#more-shapes)
-
-![A whiteboard with a diagram made of shapes from the library, and the list of shapes with its search box next to it](docs/images/shapes.png)
+**1.18.0: a library of shapes, real text boxes, and drawings you can change.**
 
 **Real text boxes.** Drag with the text tool to draw a box, and your text stays within its width. Double-click any text to go on typing. The bar above it has fonts, size, bold, italic, underline, strikethrough, alignment and colour. [Text](#text)
 
 ![A text box on a slide while typing, with a handle at each corner and the bar for font, size and style above it](docs/images/text-box.png)
-
-**Change what you have drawn.** Press **D** and click a drawing. Drag a corner to resize it, or use the bar above it, which offers what suits that drawing. [Changing a drawing](#changing-a-drawing)
-
-![A selected rectangle with a light fill, a handle at each corner, and a bar with colour, thickness, dashes, fill, duplicate and delete](docs/images/change.png)
 
 **See-through bars.** Choose how transparent the toolbar and the bars above your drawings are, in **Settings > Toolbar**. A bar turns solid while you point at it. [Toolbar](#toolbar)
 
@@ -163,7 +165,7 @@ Both always show what your system will really do, also if you change it in Task 
 | Laser pointer | Glowing dot with a short trail while you press; leaves nothing behind |
 | Arrow | Drag to draw. Six styles; choose the tool again for the next one |
 | Line, rectangle, ellipse, triangle | Drag to draw |
-| More shapes | A library of more than 150. Drag one out, or choose it and then click or drag |
+| More shapes | A library of more than 650. Drag one out, or choose it and then click or drag |
 | Text | Click and type, or drag to draw a text box first. **Enter** finishes, **Shift+Enter** starts a new line |
 | Numbered marker | Each click places the next number: 1, 2, 3… or A, B, C… Six styles; choose the tool again for the next one |
 | Emoji | Choose one from the list, then click to place it, or drag to make it bigger |
@@ -191,20 +193,33 @@ Press **J** while drawing, or click the shapes button on the toolbar.
 
 ![A whiteboard with a diagram made of shapes from the library, and the list of shapes with its search box next to it](docs/images/shapes.png)
 
-1. **Find a shape:** scroll through the groups, or just start typing. Other names work too: *if* finds the decision of a flowchart.
+1. **Find a shape:** click a small picture at the top to go to its group, or just start typing. Other names work too: *if* finds the decision of a flowchart.
 2. **Drag it** to where you want it. Or click it, then click on the screen for the usual size, or drag to choose the size. Hold **Shift** to keep its proportions.
 3. **Make it yours** with the bar above it: colour, thickness, dashed lines, a light or solid fill, and a quarter turn.
 
 | Group | Some of its shapes |
 |---|---|
-| Popular | Heart, star, speech bubbles, cloud, check mark, lightning, shield, map pin |
-| Basic shapes | Diamond, hexagon, parallelogram, ring, cube, cylinder, cone, pyramid |
-| Block arrows | One, two and four ways, curved, chevron |
-| Flowchart | Process, decision, document, data, database, start and end |
-| Software and networks | Server, laptop, phone, browser window, actor, class, firewall, gear |
-| Electronics | Resistor, capacitor, diode, transistor, battery, motor, lamp, ground |
-| Logic gates | AND, OR, NOT, NAND, NOR, XOR, XNOR |
-| Engineering | Spring, damper, pump, valve, tank, beam supports, dimension, axes |
+| Popular | Heart, star, speech bubbles, check mark, thumbs up, light bulb, target, trophy |
+| Basic shapes | Diamond, hexagon, ring, arch, cube, cylinder, cone, pyramid |
+| Block arrows | One, two, three and four ways, curved, fork, swap, cycle |
+| Callouts and banners | Speech bubbles with the tail on any side, labels, ribbon, price tag, ticket |
+| Brackets and lines | Brackets, braces, wavy line, connectors, hand-drawn circle and underline |
+| Symbols and signs | Information, warning, no entry, checkboxes, currencies, musical notes |
+| People and hands | People, presenter, walking person, pointing finger, faces |
+| Everyday things | Calendar, camera, book, pencil, shopping cart, coffee, puzzle piece |
+| Nature and weather | Rain, snowflake, mountains, tree, leaf, flower, paw |
+| Transport and places | Car, truck, plane, traffic light, shop, factory, bank |
+| Business and charts | Bar, line and pie charts, Venn diagram, table, timeline, organisation chart, mind map |
+| Flowchart | Process, decision, document, data, database, start and end, gateways |
+| UML and data models | Class, actor, use case, lifeline, inheritance, entity, crow's foot |
+| Software and networks | Server, laptop, browser window, container, API, neural network, topologies |
+| App and web design | Text field, button, toggle, dialog, tabs, play and pause, Wi-Fi |
+| Electronics | Resistor, capacitor, diode, transistor, relay, motor, lamp, ground |
+| Logic gates | AND, OR, NOT, NAND, NOR, XOR, XNOR, multiplexer |
+| Engineering | Spring, pump, valve, beam supports, loads, truss, bolt, bearing, gears |
+| Mathematics | Sum, integral, square root, pi, coordinate axes, curves, protractor |
+| Science | Atom, flask, molecule, DNA, cell, magnet, lenses, pulley |
+| Floor plans | Door, window, stairs, bed, sofa, table, bath, stove |
 
 Like the list of emoji, the library is never in screen shares, screenshots or recordings.
 
@@ -223,7 +238,7 @@ The bar above the text is there while you type and when you select it. It has ni
 
 ### Changing a drawing
 
-Press **D**, or click the four arrows on the toolbar, and click a drawing. Take hold of an empty shape by its outline; once it is selected, anywhere inside will do.
+Press **D**, or click the select button at the top of the toolbar, and click a drawing. Take hold of an empty shape by its outline; once it is selected, anywhere inside will do.
 
 ![A selected rectangle with a light fill, a handle at each corner, and a bar with colour, thickness, dashes, fill, duplicate and delete](docs/images/change.png)
 
@@ -348,7 +363,7 @@ Each screenshot opens in its own window, with the same tools and keys as the scr
 
 #### Moving and copying drawings
 
-Press **D**, or click the four arrows on the toolbar. [Changing a drawing](#changing-a-drawing) tells how to resize it and change its look. Also:
+Press **D**, or click the select button at the top of the toolbar. [Changing a drawing](#changing-a-drawing) tells how to resize it and change its look. Also:
 
 - **Drag** any drawing to move it: a line, shape, text, marker, emoji, highlight, blur or black-out.
 - **Ctrl+C** copies the selected drawing and **Ctrl+V** pastes it, as often as you like, also in the editor of another screenshot.
@@ -763,7 +778,7 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 | **Pets** | |
 | ![Pets page: shortcuts, a preview, size, names and character](docs/images/settings-pets.png) | ![Pets page, further down: things happen by themselves, keep the screen on, the care bar, thoughts and who sees them](docs/images/settings-pets-alone.png) |
 | **Changelog** | |
-| ![Changelog page: what is new and better in version 1.18.1, with older versions below](docs/images/settings-changelog.png) | |
+| ![Changelog page: what is new and better in version 1.19.0, with older versions below](docs/images/settings-changelog.png) | |
 
 ## Light on your computer
 

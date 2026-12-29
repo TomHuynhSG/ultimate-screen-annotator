@@ -8,7 +8,7 @@ const COLOUR_PARTS = [{ name: 'colours', kind: 'colour', items: COLORS }, { name
 /** Buttons can move between sections of the same kind. `always`: also there while not drawing. */
 export const BARS = {
   toolbar: [
-    { name: 'tools', kind: 'button', items: ['mouse', ...TOOLS.flatMap((id) => (id === 'emoji' ? [id, 'image', 'move'] : [id])), 'toggleFade', 'clear'] },
+    { name: 'tools', kind: 'button', items: ['mouse', 'move', ...TOOLS.flatMap((id) => (id === 'emoji' ? [id, 'image'] : [id])), 'toggleFade', 'clear'] },
     ...COLOUR_PARTS,
     { name: 'edit', kind: 'button', items: ['undo', 'redo', 'whiteboard', 'blackboard'] },
     { name: 'shots', kind: 'button', items: ['shotArea', 'shotWindow', 'shotScreen', 'gifArea', 'videoArea', 'present'], always: true },

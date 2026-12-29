@@ -240,12 +240,45 @@ step('live: any drawing is selected, moved, resized, and gets another thickness,
   it.runAction('clear'); await sleep(150);
 });
 
+step('live: the select button of the toolbar, next to the mouse, takes hold of a drawing', async () => {
+  await fresh('rectangle');
+  await drag(overlay, [900, 420], [1000, 480], [1100, 560]);
+  const ids = await js(it.toolbar, `[...document.querySelectorAll('#bar [data-action]')].map((b) => b.dataset.action).filter((id) => ['mouse', 'move', 'pen'].includes(id))`);
+  assert.deepEqual(ids, ['mouse', 'move', 'pen']);
+  await drag(it.toolbar, middle(await rect(it.toolbar, '#bar [data-action="move"]')));
+  assert.equal(it.session.placing, 'move');
+  await shot(it.toolbar, 'toolbar-select');
+  it.toolbar.webContents.sendInputEvent({ type: 'mouseLeave', x: -5, y: -5 }); // it would stay solid under the mouse
+  assert.equal(await box(overlay), null);
+  await drag(overlay, [900, 480]);
+  const was = await box(overlay);
+  assert.ok(was && await bar(overlay), 'handles and a bar');
+  await drag(overlay, [1000, 480], [1040, 500], [1080, 520]);
+  near(await box(overlay), [was[0] + 80, was[1] + 40, was[2], was[3]], 'dragged by its middle');
+  await drag(overlay, ...by(await grip(overlay, 'se'), 60, 30));
+  near(await box(overlay), [was[0] + 80, was[1] + 40, was[2] + 60, was[3] + 30], 'resized');
+  await key(overlay, 'Escape');
+  await drag(overlay, [400, 200]);
+  assert.equal(await box(overlay), null);
+});
+
 step('live shapes: searched, dropped on the screen, resized, turned, filled, drawn', async () => {
   await fresh('pen');
   it.runAction('color1');
   await key(overlay, 'J');
   const list = await until(() => it.shapeList.isOpen && it.shapeList.window.isVisible() && it.shapeList.window, 'the list');
-  await until(() => js(list, `document.querySelectorAll('[data-shape]').length > 150`), 'the shapes');
+  await until(() => js(list, `document.querySelectorAll('[data-shape]').length > 650`), 'the shapes');
+  // The row of groups: one button for each, which goes there.
+  const tabs = () => js(list, `(() => { const box = document.querySelector('#shape-list'), top = box.getBoundingClientRect().top, on = [...document.querySelectorAll('nav .on')];
+    return { count: document.querySelectorAll('nav button').length, on: on.map((b) => b.title).join(), first: [...box.querySelectorAll('h2')].find((h) => h.getBoundingClientRect().bottom > top)?.textContent }; })()`);
+  assert.deepEqual(await tabs(), { count: 21, on: 'Popular', first: 'Popular' });
+  for (const name of ['Business and charts', 'Floor plans', 'Popular']) {
+    const [tx, ty] = middle(await rect(list, `nav [title="${name}"]`));
+    await drag(list, [tx, ty]); await sleep(100);
+    assert.equal((await tabs()).on, name);
+    if (name !== 'Floor plans') assert.equal((await tabs()).first, name);
+    await shot(list, `shapes-${name.toLowerCase().replaceAll(' ', '-')}`);
+  }
   assert.ok(list.isContentProtected(), 'left out of screen shares');
   await sleep(200);
   await shot(list, 'shapes-list');

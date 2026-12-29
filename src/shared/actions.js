@@ -33,6 +33,7 @@ export const ACTIONS = [
   A('pets', 'Open / close the pet box', 'Pets', 'Alt+Shift+K', null),
   A('clearPets', 'Clear all pets', 'Pets', null, null),
 
+  A('move', 'Select, move and change', 'Tools', null, 'D'),
   A('pen', 'Pen', 'Tools', 'Control+Alt+P', 'P'),
   A('highlighter', 'Highlighter', 'Tools', 'Control+Alt+H', 'H'),
   A('laser', 'Laser pointer', 'Tools', 'Control+Alt+Q', 'Q'),
@@ -46,7 +47,6 @@ export const ACTIONS = [
   A('step', 'Numbered marker', 'Tools', null, 'N'),
   A('emoji', 'Emoji', 'Tools', null, 'M'),
   A('image', 'Add or move a picture', 'Tools', null, 'I'),
-  A('move', 'Select, move and change', 'Tools', null, 'D'),
   A('eraser', 'Eraser', 'Tools', null, 'X'),
 
   A('blur', 'Blur an area', 'Screenshot editor only', null, 'U'),

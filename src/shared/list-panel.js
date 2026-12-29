@@ -6,6 +6,7 @@
  * columns:      choices in a row
  * placeholder:  in the empty search box
  * load():       gets { groups: [{ name, list }], find(query), label(item), id(item), face(item) }, once it is first needed
+ *               and perhaps tab(group), a small picture for a row of buttons that jump to each group
  * nothing:      what to say when nothing is found
  * pasted(text): the id of what was pasted in the search box, or null
  * current():    the id in use
@@ -22,6 +23,9 @@ export function createListPanel({ name, columns, placeholder, load, nothing, pas
   panel.style.setProperty('--columns', columns);
   let choices = []; // the buttons on show
   let data = null;
+  const tabs = document.createElement('nav');
+  tabs.hidden = true;
+  search.after(tabs);
 
   const escaped = (text) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
   const grid = (list) => `<div class="grid">${list.map((item) => {
@@ -31,13 +35,37 @@ export function createListPanel({ name, columns, placeholder, load, nothing, pas
 
   /** The usual ones, or whatever matches the search. */
   async function list() {
-    data ??= await load();
+    if (!data) {
+      data = await load();
+      tabs.hidden = !data.tab;
+      if (data.tab) tabs.innerHTML = data.groups.map((group, i) => `<button tabindex="-1" data-group="${i}" title="${group.name}" aria-label="${group.name}">${data.tab(group)}</button>`).join('');
+    }
     const query = search.value.trim(), found = query && data.find(query);
     box.innerHTML = !query ? data.groups.map((group) => `<h2>${group.name}</h2>${grid(group.list)}`).join('')
       : found.length ? `<h2>Enter picks the first one</h2>${grid(found)}` : `<h2>${nothing}</h2>`;
     box.scrollTop = 0;
     choices = [...panel.querySelectorAll(`[data-${name}]`)];
+    markTab();
   }
+
+  /** Show which group is at the top of the list. */
+  function markTab() {
+    if (tabs.hidden) return;
+    const top = box.getBoundingClientRect().top + 40, heads = search.value.trim() ? [] : [...box.querySelectorAll('h2')];
+    const end = box.scrollTop > 0 && box.scrollTop + box.clientHeight >= box.scrollHeight - 2;
+    const now = end ? heads.length - 1 : heads.findLastIndex((h) => h.getBoundingClientRect().top <= top);
+    [...tabs.children].forEach((el, i) => el.classList.toggle('on', i === now));
+  }
+  box.addEventListener('scroll', markTab);
+  tabs.addEventListener('mousedown', (e) => e.preventDefault()); // typing goes on in the search box
+  tabs.addEventListener('click', async (e) => {
+    const { group } = e.target.closest('button')?.dataset ?? {};
+    if (!group) return;
+    if (search.value) { search.value = ''; await list(); }
+    const head = box.querySelectorAll('h2')[group];
+    box.scrollTop += head.getBoundingClientRect().top - box.getBoundingClientRect().top - (Number(group) ? 0 : 20);
+    markTab();
+  });
 
   function open() {
     search.value = '';

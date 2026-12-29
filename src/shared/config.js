@@ -37,7 +37,7 @@ export function defaultShortcuts(isMac) {
 }
 
 /** Raised when saved settings need adjusting; see migrate(). */
-const VERSION = 3;
+const VERSION = 4;
 
 /** How lively pets are. */
 export const PET_MOODS = ['calm', 'normal', 'lively'];
@@ -108,6 +108,9 @@ export function migrate(raw, isMac) {
   // except where the user arranged those buttons: a button that is missing goes to its usual place.
   const layout = structuredClone(raw.layout);
   if (String(layout?.toolbar?.sections?.more) === 'clear,pets,openSettings') layout.toolbar.sections.more.shift();
+  // Version 4 moved the button to select from between two others to the top, next to the mouse.
+  const tools = layout?.toolbar?.sections?.tools, at = Array.isArray(tools) ? tools.indexOf('move') : -1;
+  if (at > 0 && tools[at - 1] === 'image' && tools[at + 1] === 'eraser') tools.splice(at, 1);
   if (raw.version >= 2) return { ...raw, version: VERSION, layout };
   // Version 2 moved the screenshot shortcuts from Ctrl+Alt to Alt+Shift. Follow along,
   // except where the user chose other keys or already uses the new ones.

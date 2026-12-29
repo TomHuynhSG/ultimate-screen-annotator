@@ -262,7 +262,7 @@ test('old screenshot shortcuts move to Alt+Shift, chosen ones stay', () => {
   assert.equal(now.shortcuts.shotArea.global, 'Alt+Shift+1');
   assert.equal(now.shortcuts.shotWindow.global, 'F8');
   assert.equal(now.shortcuts.shotScreen.global, 'Control+Alt+3', 'the new keys were taken');
-  assert.equal(now.version, 3);
+  assert.equal(now.version, 4);
   now.shortcuts.shotArea.global = 'Control+Alt+1';
   assert.equal(migrate(now, false).shortcuts.shotArea.global, 'Control+Alt+1', 'only once');
   assert.deepEqual(migrate({}, false), {});
@@ -1413,7 +1413,9 @@ test('the changelog covers this version, newest first, and says something about 
 test('the library of shapes: complete, searchable, and placed exactly where it is asked', () => {
   const all = SHAPES.flatMap((g) => g.list);
   assert.equal(new Set(all.map((s) => s.id)).size, all.length, 'every id is used once');
-  assert.ok(all.length > 150);
+  assert.equal(new Set(all.map((s) => s.name)).size, all.length, 'and every name');
+  assert.ok(all.length > 650);
+  for (const g of SHAPES) assert.ok(g.list.some((s) => s.id === g.face), `${g.name} has a picture of its own`);
   for (const s of all) {
     assert.ok(/^[MLHVCQZ\d\s.-]*$/.test(s.body + s.lines), `${s.id}: only known commands`);
     assert.ok(s.w > 0 && s.h > 0, s.id);
@@ -1426,7 +1428,9 @@ test('the library of shapes: complete, searchable, and placed exactly where it i
   }
   const first = (query) => searchShapes(query)[0]?.id;
   assert.deepEqual(['heart', 'Database', 'resis', 'and gate', 'stick figure', 'if', 'nonsense'].map(first), ['heart', 'database', 'resistor', 'andGate', 'actor', 'decision', undefined]);
-  assert.equal(searchShapes('flowchart').length, 22);
+  assert.ok(searchShapes('flowchart').length > 30);
+  assert.deepEqual(['thumbs up', 'pie chart', 'warning', 'foreign key', 'crow', 'flask', 'sofa', 'wifi', 'dollar', 'venn'].map(first),
+    ['thumbsUp', 'pieChart', 'warning', undefined, 'crowOne', 'flask', 'planSofa', 'wifiRouter', 'dollar', 'venn2']);
 });
 
 test('a shape is hit on its lines, and anywhere when it is filled', () => {
@@ -1494,6 +1498,19 @@ test('undo covers the look of a drawing, and text without a box stays without on
   s.undo(0);
   reshape(o, snapshot(o), 2, 0, 0);
   assert.equal(o.wrap, 0);
+});
+
+test('the button to select moves to the top of a saved toolbar, unless the user has put it elsewhere', () => {
+  const usual = defaultSettings(false).layout.toolbar.sections.tools;
+  assert.deepEqual(usual.slice(0, 3), ['mouse', 'move', 'pen']);
+  const old = usual.filter((id) => id !== 'move');
+  old.splice(old.indexOf('image') + 1, 0, 'move');
+  const after = (tools, version = 3) => sanitizeSettings(migrate({ ...defaultSettings(false), version, layout: { toolbar: { sections: { tools }, hidden: ['laser'] } } }, false), false).layout.toolbar;
+  assert.deepEqual(after(old).sections.tools, usual);
+  assert.deepEqual(after(old).hidden, ['laser']);
+  assert.deepEqual(after(old, 4).sections.tools, old, 'only once');
+  const own = [...old.filter((id) => id !== 'move'), 'move'];
+  assert.deepEqual(after(own).sections.tools, own);
 });
 
 test('settings of Save as', () => {

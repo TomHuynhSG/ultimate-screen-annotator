@@ -8,8 +8,13 @@
 .list-panel button:hover { background: #343d43; }
 .list-panel button.on { background: #41515a; }
 .list-panel button:focus-visible, .list-panel input:focus-visible { outline: 2px solid #6cc79f; outline-offset: -1px; }
+.list-panel nav { flex: none; display: grid; grid-template-columns: repeat(11, 1fr); gap: 2px; margin: 8px -4px 2px; }
+.list-panel nav[hidden] { display: none; }
+.list-panel nav button { height: 28px; color: #a9b6b0; }
+.list-panel nav button.on { color: #6cc79f; }
+.list-panel nav svg { width: 20px; height: 20px; pointer-events: none; }
 .list-panel input { flex: none; width: 100%; font: inherit; color: inherit; background: #161a1d; border: 1px solid #56626b; border-radius: 6px; padding: 6px 10px; }
 .list-panel p { margin: 10px 0 0; color: #a9b6b0; font-size: 13px; }
-#shape button { height: 48px; touch-action: none; }
-#shape button svg { width: 32px; height: 32px; pointer-events: none; }
+#shape-list button { height: 48px; touch-action: none; }
+#shape-list button svg { width: 32px; height: 32px; pointer-events: none; }
 .list-panel.dragging, .list-panel.dragging button { cursor: grabbing; }

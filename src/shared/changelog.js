@@ -4,6 +4,16 @@
 
 export const CHANGELOG = [
   {
+    version: '1.19.0', date: '2026-12-29', title: 'Four times as many shapes, and Select at the top',
+    added: [
+      'More shapes: the library grew from 156 to more than 650, on the screen and in the screenshot editor. New are callouts and banners, brackets and lines, signs, people, everyday things, nature, transport, charts, UML and data models, app design, mathematics, science and floor plans.',
+      'Small pictures above the shapes take you straight to a group.',
+    ],
+    better: [
+      'The button to select, move and change drawings has a new picture and is now at the top of the toolbar, next to the mouse. Click it, then drag any drawing, resize it by its corners, or change it with the bar above it. If you had moved the button yourself, it stays where you put it.',
+    ],
+  },
+  {
     version: '1.18.1', date: '2026-12-29', title: 'Save as remembers your folder',
     better: [
       'Screenshot editor: Save as opens in the folder you last chose there, also after a restart. To start in your usual folder instead, turn this off in Settings > Screenshots.',

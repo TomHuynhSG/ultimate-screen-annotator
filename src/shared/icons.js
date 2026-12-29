@@ -26,7 +26,7 @@ export const ARROW_ICONS = {
 export const ICONS = {
   stop: svg('<path d="M5.500 5.500l9 9M14.500 5.500l-9 9"/>'),
   mouse: svg('<path d="M5 3l10.500 6.200-4.700 1.300-2.300 4.500z"/>'),
-  move: svg('<path d="M10 3v14M3 10h14M8 5l2-2 2 2M8 15l2 2 2-2M5 8l-2 2 2 2M15 8l2 2-2 2"/>'),
+  move: svg('<path d="M3 6V4a1 1 0 011-1h2M9 3h2.500M14.500 3H16a1 1 0 011 1v2M3 9v2.500M3 14.500V16a1 1 0 001 1h2"/><path d="M8.500 8.500l9 3.300-3.900 1.800-1.800 3.900z"/>'), // select
   pen: svg('<path d="M4 16l.8-3.500L13.500 3.800l2.700 2.700-8.700 8.700z"/><path d="M11.700 5.600l2.700 2.700"/>'),
   highlighter: svg('<path d="M7 11.500l6.500-7.500 3 2.600-6.600 7.400z"/><path d="M7 11.500l-1.500 3 1.200 1 3.200-1.500"/><path d="M3 17.500h14" stroke-width="2.200" opacity=".55"/>'),
   laser: svg('<circle cx="10" cy="10" r="2.400" fill="currentColor"/><path d="M10 3v2M10 15v2M3 10h2M15 10h2M5 5l1.400 1.400M13.600 13.600L15 15M15 5l-1.400 1.400M6.400 13.600L5 15"/>'),

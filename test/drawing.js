@@ -586,8 +586,8 @@ step('Display page: buttons are moved, hidden and restored', async () => {
   const pen = await where('pen');
   await drag(w, await middle('text'), [pen[0] + 60, pen[1] + 60], [pen[0] + 6, pen[1] + 15]);
   await sleep(200);
-  assert.deepEqual(layout().toolbar.sections.tools.slice(1, 3), ['text', 'pen']);
-  assert.deepEqual((await buttons()).slice(2, 4), ['text', 'pen'], 'on the real toolbar too');
+  assert.deepEqual(layout().toolbar.sections.tools.slice(1, 4), ['move', 'text', 'pen']);
+  assert.deepEqual((await buttons()).slice(2, 5), ['move', 'text', 'pen'], 'on the real toolbar too');
   // A click hides; its shortcut still works.
   const size = it.toolbar.getSize()[1];
   for (const id of ['triangle', 'laser']) { await drag(w, await middle(id)); await sleep(150); }
