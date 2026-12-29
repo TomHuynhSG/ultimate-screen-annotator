@@ -699,7 +699,8 @@ step('presenting: a window is shown with drawings, and followed', { skip: proces
   await change({ color: '#00c040', thickness: 10 });
   await until(() => win32.bounds(ring).width === win32.bounds(target).width + 2 * Math.round(10 * s), 'a thicker outline');
   await until(async () => near(await edge(), [0, 192, 64], 12), 'the new colour');
-  const rate = () => js(win, `document.querySelector('video').srcObject.getVideoTracks()[0].getSettings().frameRate`);
+  // On an HDR monitor there is no video, but a picture at a time.
+  const rate = () => js(win, `document.querySelector('video').srcObject?.getVideoTracks()[0].getSettings().frameRate ?? Number(document.body.dataset.fps)`);
   assert.equal(await rate(), 30);
   await change({ fps: 10 });
   await until(async () => await rate() === 10, 'the lower frame rate');

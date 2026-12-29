@@ -57,7 +57,9 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 
 ## What's new
 
-**1.15: five more big projects.** The pets can now build a mansion with twelve rooms, travel in a time machine, play light side against dark side with light sabers and a great walker, go on a quest to a dragon, and lay a roller coaster rail by rail and ride it. That makes twelve. [All the projects](#big-projects)
+**1.15.2: right colours on HDR monitors (Windows).** With HDR turned on, a browser showing anything HDR, such as some YouTube videos, came out much too bright, with light parts turned white. Screenshots, GIFs and the presentation window now have the right colours. [More about HDR](#hdr-monitors)
+
+**1.15.0: five more big projects.** The pets can now build a mansion with twelve rooms, travel in a time machine, play light side against dark side with light sabers and a great walker, go on a quest to a dragon, and lay a roller coaster rail by rail and ride it. That makes twelve. [All the projects](#big-projects)
 
 | Light vs dark | A hero quest |
 |---|---|
@@ -207,6 +209,13 @@ It stays where you put it, at the size you chose, the next time you open the app
 
 Area and whole-screen captures include your drawings. Window captures do not, and minimised windows are not listed. The toolbar is never in the picture.
 
+### HDR monitors
+
+On Windows, screenshots, GIFs and the [presentation window](#share-one-window-with-its-drawings) have the same colours as an ordinary monitor would show, also of a browser with HDR pictures or videos on the page. There is nothing to set up: the app checks each monitor by itself, and notices when you turn HDR on or off.
+
+- Parts of an HDR picture or video that are brighter than ordinary white become white, because PNG and GIF files made here are not HDR.
+- The small previews in the list of windows may still look too bright. The screenshot itself does not.
+
 ### The editor
 
 Each screenshot opens in its own window, with the same tools and keys as the screen (except the laser pointer), plus:
@@ -306,7 +315,7 @@ The copy hides right behind the real window and follows it when you move, resize
 
 - **An orange outline shows you what is being shared.** Only you can see it. It moves with the window, so you can put the window wherever you like. Drawings outside the outline are not shared, also on the whiteboard. Change its colour and thickness, or turn it off, in **Settings > Presentation window**.
 - **Keep at least part of the real window in view.** Browsers stop updating a page when another window covers it completely, so your audience would see it freeze until you uncover it.
-- **Slow computer?** Choose **Light** under Performance on the same page. Choose **Smooth** for videos and animations.
+- **Slow computer?** Choose **Light** under Performance on the same page. Choose **Smooth** for videos and animations. On an HDR monitor, very large windows full of movement get fewer pictures per second.
 - If you minimise the real window, your audience keeps seeing its last picture until you open it again.
 - Menus and pop-ups that open as separate windows may not show, just as when you share a window directly. Your mouse pointer may not show while you draw; the laser pointer does.
 - A PowerPoint slide show is a window of its own. Start it first, then choose it.
@@ -579,17 +588,19 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 
 ## Development
 
-Built with [Electron](https://www.electronjs.org), plus [Koffi](https://koffi.dev) to follow other windows on Windows. Emoji names come from [emojilib](https://github.com/muan/emojilib) and [unicode-emoji-json](https://github.com/muan/unicode-emoji-json). Needs [Node.js](https://nodejs.org) 22.12 or later.
+Built with [Electron](https://www.electronjs.org), plus [Koffi](https://koffi.dev) to follow other windows and capture HDR monitors on Windows. Emoji names come from [emojilib](https://github.com/muan/emojilib) and [unicode-emoji-json](https://github.com/muan/unicode-emoji-json). Needs [Node.js](https://nodejs.org) 22.12 or later.
 
 ```sh
 npm install
 npm start                  # run it
 npm test                   # logic tests
-npm run test:app           # drive the real app, a few minutes (or test:drawing / test:screenshots / test:recording / test:pets)
+npm run test:app           # drive the real app, a few minutes (or test:drawing / test:screenshots / test:recording / test:hdr / test:pets)
 npm run icons              # redraw the icons
 npm run dist:win           # Windows installer and portable app, in dist/
 npm run dist:mac           # macOS .dmg, in dist/ (must be run on a Mac)
 ```
+
+`test:hdr` needs a monitor with HDR turned on. There, set `NO_HDR=1` to run the other app tests the way they work without HDR.
 
 The app tests open windows on your screen but ignore your mouse, and use throwaway settings and a stand-in clipboard.
 
@@ -597,7 +608,7 @@ No Mac to build on? Run the **Build** workflow from the [Actions tab](https://gi
 
 | Folder | Contents |
 |---|---|
-| `src/main` | Windows, system-wide shortcuts, tray, saved settings, screen capture |
+| `src/main` | Windows, system-wide shortcuts, tray, saved settings, screen capture (`hdr.js` and `hdr-worker.js` for HDR monitors) |
 | `src/overlay` | The drawing engine, also used by the editor: `surface.js` (input and rendering), `scene.js` (history, fading, geometry), `draw.js` (shapes, blur), `textline.js` (finding lines of text) |
 | `src/editor` | The screenshot editor |
 | `src/gif` | Recording a GIF: the recording bar, the worker that takes the pictures, and the result. `src/shared/gif.js` writes the file |
@@ -608,7 +619,7 @@ No Mac to build on? Run the **Build** workflow from the [Actions tab](https://gi
 
 ## Contributing
 
-Bug reports and ideas are welcome in [Issues](https://github.com/TomHuynhSG/ultimate-screen-annotator/issues). For a bug, please include your operating system, the number of monitors and their scaling, and what you did.
+Bug reports and ideas are welcome in [Issues](https://github.com/TomHuynhSG/ultimate-screen-annotator/issues). For a bug, please include your operating system, the number of monitors, their scaling and whether HDR is on, and what you did.
 
 For a pull request, run `npm test` and `npm run test:app` first. To add a command, start in `src/shared/actions.js`: shortcuts and the settings page pick it up from there.
 

@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { copyPng, copyText } from './copy.js';
 import { newFile } from './files.js';
+import { captureHdrDisplay, captureHdrWindow } from './hdr.js';
 import { REGISTER_URL, deleteFromImgur, uploadToImgur } from './imgur.js';
 import { createRecorder } from './recorder.js';
 
@@ -54,6 +55,7 @@ export function createScreenshots(host) {
     if (mustHide) host.toolbar().hide();
     if (host.hidePets(true) || mustHide) await sleep(150);
     try {
+      const hdr = new Map(await Promise.all(displays.map(async (d) => [d, await captureHdrDisplay(d)])));
       const shots = [];
       const bySize = Map.groupBy(displays, (d) => {
         const px = (n) => Math.round(n * d.scaleFactor);
@@ -65,7 +67,8 @@ export function createScreenshots(host) {
         for (const display of group) {
           const source = sources.find((s) => s.display_id === String(display.id))
             ?? (sources.length === 1 ? sources[0] : null);
-          if (source && !source.thumbnail.isEmpty()) shots.push({ display, image: source.thumbnail, source: source.id });
+          const image = hdr.get(display) ?? source?.thumbnail;
+          if (source && !image.isEmpty()) shots.push({ display, image, source: source.id });
         }
       }
       if (!shots.length) throw new Error('The system did not return a picture of the screen.');
@@ -356,6 +359,15 @@ export function createScreenshots(host) {
     if (!pickerWindow(e) || picker.purpose !== 'shot') return;
     const image = nativeImage.createFromBuffer(Buffer.from(png));
     picker.finish(image.isEmpty() ? null : { image, display: picker.here });
+  });
+  /** On an HDR monitor the picture is taken here; false means that the page has to do it. */
+  ipcMain.handle('picker:hdr-window', async (e, id) => {
+    const hwnd = /^window:(\d+):\d+$/.exec(id)?.[1];
+    if (!hwnd || !pickerWindow(e) || picker.purpose !== 'shot') return false;
+    const image = await captureHdrWindow(Number(hwnd));
+    if (!image) return false;
+    if (pickerWindow(e)) picker.finish({ image, display: picker.here }); // unless cancelled meanwhile
+    return true;
   });
   ipcMain.on('picker:present', (e, id) => {
     if (pickerWindow(e) && picker.purpose === 'present' && /^window:\d+:\d+$/.test(id)) picker.finish({ id });

@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- Six ordinary greys, and something truly HDR in the corner: that makes Chromium draw the whole window in HDR. -->
+<title>HDR</title>
+<body style="margin:0;background:rgb(15,15,15);overflow:hidden">
+<div id="greys" style="position:absolute;left:40px;top:100px;display:flex"></div>
+<canvas width="24" height="24" style="position:absolute;right:4px;bottom:4px"></canvas>
+<script type="module">
+  for (const v of [15, 64, 128, 170, 200, 255]) {
+    const box = document.createElement('div');
+    box.style = `width:80px;height:80px;background:rgb(${v},${v},${v})`;
+    document.querySelector('#greys').append(box);
+  }
+  const device = await (await navigator.gpu.requestAdapter()).requestDevice();
+  const context = document.querySelector('canvas').getContext('webgpu');
+  context.configure({ device, format: 'rgba16float', toneMapping: { mode: 'extended' } });
+  (function draw() {
+    const encoder = device.createCommandEncoder();
+    encoder.beginRenderPass({ colorAttachments: [{
+      view: context.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store', clearValue: [2.5, 2.5, 2.5, 1],
+    }] }).end();
+    device.queue.submit([encoder.finish()]);
+    requestAnimationFrame(draw);
+  })();
+</script>

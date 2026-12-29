@@ -42,6 +42,9 @@ const { fileClipboard } = await import('../src/main/copy.js');
 fileClipboard.write = async (file) => { copiedFiles.push(file); };
 shell.trashItem = async (file) => { fs.rmSync(file); };
 
+/** NO_HDR=1 tests the ordinary way of capturing on an HDR monitor too. */
+if (process.env.NO_HDR) (await import('../src/main/hdr.js')).hdrCapture.on = false;
+
 const main = await import('../src/main/main.js');
 export const it = main.internals;
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { copyFile } from './copy.js';
 import { newFile } from './files.js';
+import { recordHdr } from './hdr.js';
 
 const LIMIT = 120_000;  // GIFs get very large, so do not let a forgotten one run on
 const EDGE = 3;         // thickness of the outline
@@ -26,7 +27,7 @@ function barPlace(region, area) {
 }
 
 export function createRecorder(host) {
-  let now = null;             // { job, display, bar, outline } while recording
+  let now = null;             // { job, display, bar, outline, hdr } while recording
   const viewers = new Map();  // webContents id -> { win, file, copied, info, focused, asking }
 
   // ------------------------------------------------------------- recording
@@ -81,6 +82,7 @@ export function createRecorder(host) {
     const was = now;
     now = null;
     if (!was) return;
+    was.hdr?.close();
     for (const win of [was.bar, was.outline]) if (!win.isDestroyed()) win.destroy();
     host.changed();
   }
@@ -173,7 +175,14 @@ export function createRecorder(host) {
   const isBar = (e) => now && !now.bar.isDestroyed() && e.sender === now.bar.webContents;
   const viewerOf = (e) => viewers.get(e.sender.id);
 
-  ipcMain.handle('gif:job', (e) => (isBar(e) ? now.job : null));
+  ipcMain.handle('gif:job', async (e) => {
+    if (!isBar(e)) return null;
+    const mine = now, hdr = await recordHdr(mine.display, mine.job.box);
+    if (now !== mine) hdr?.close(); // discarded meanwhile
+    else mine.hdr = hdr;
+    return { ...mine.job, hdr: Boolean(hdr) };
+  });
+  ipcMain.handle('gif:picture', (e) => (isBar(e) ? now.hdr?.next() : null));
   ipcMain.on('gif:stop', (e) => { if (isBar(e)) stop(); });
   ipcMain.on('gif:discard', (e) => { if (isBar(e)) end(); });
   ipcMain.on('gif:done', (e, gif) => { if (isBar(e)) finished(gif); });

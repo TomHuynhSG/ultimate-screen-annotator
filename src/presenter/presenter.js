@@ -74,8 +74,14 @@ present.onInk(({ display, ...ink }) => {
   redraw(Boolean(ink.objects) || ink.board !== before?.board || String(ink.opacities) !== String(before?.opacities));
 });
 
-try {
-  const { id, fps } = await present.source();
+// ------------------------------------------------------ the window itself
+
+const video = $('video'), picture = $('picture');
+let showing = null; // { setFps(max), stop() }
+let starting = Promise.resolve();
+
+/** The ordinary way: a live video of the window. */
+async function showVideo(id, fps) {
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: false,
     video: {
@@ -86,11 +92,65 @@ try {
   });
   const setFps = (max) => stream.getVideoTracks()[0].applyConstraints({ frameRate: { max } }).catch((err) => console.error(err));
   await setFps(fps);
-  present.onFps(setFps);
-  const picture = $('picture');
-  picture.srcObject = stream;
-  await picture.play();
-  present.playing();
-} catch (err) {
-  present.failed(err.message);
+  video.srcObject = stream;
+  await video.play();
+  return {
+    setFps,
+    stop() {
+      for (const track of stream.getTracks()) track.stop();
+      video.srcObject = null;
+    },
+  };
 }
+
+/** On an HDR monitor: pictures with the right colours, from src/main/hdr.js. */
+async function showPictures(fps) {
+  const ctx = picture.getContext('2d', { alpha: false });
+  let stopped = false;
+  const next = async () => {
+    const latest = await present.picture();
+    if (!latest || stopped) return; // nothing has changed
+    const { data, width, height } = latest;
+    if (picture.width !== width || picture.height !== height) Object.assign(picture, { width, height });
+    ctx.putImageData(new ImageData(new Uint8ClampedArray(data.buffer, data.byteOffset, data.byteLength), width, height), 0, 0);
+  };
+  await next();
+  (async () => {
+    let due = performance.now();
+    while (!stopped) {
+      due = Math.max(due + 1000 / fps, performance.now()); // when it cannot keep up, do not try to catch up
+      await new Promise((resolve) => setTimeout(resolve, due - performance.now()));
+      if (!stopped) await next();
+    }
+  })().catch((err) => {
+    console.warn(err);
+    if (!stopped) restart(); // which says so if it fails again
+  });
+  return { setFps(max) { fps = max; }, stop() { stopped = true; } };
+}
+
+/** Start, or start again in the way that is now right for the monitor that the window is on. */
+async function start() {
+  const before = showing;
+  showing = null;
+  if (!picture.hidden) before?.stop(); // or it would take the first of the new pictures; the last one stays
+  const { id, fps, hdr } = await present.source() ?? {};
+  if (!id) return; // presenting has ended
+  before?.stop();
+  showing = hdr ? await showPictures(fps) : await showVideo(id, fps);
+  picture.hidden = !hdr;
+  video.hidden = hdr;
+  document.body.dataset.source = hdr ? 'pictures' : 'video';
+  document.body.dataset.fps = fps;
+  present.playing();
+}
+const restart = () => {
+  starting = starting.then(start).catch((err) => present.failed(err.message));
+};
+
+present.onFps((fps) => {
+  document.body.dataset.fps = fps;
+  showing?.setFps(fps);
+});
+present.onRestart(restart);
+restart();

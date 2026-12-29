@@ -29,6 +29,7 @@ contextBridge.exposeInMainWorld('annotator', {
     area: (box) => ipcRenderer.send('picker:area', box),
     windows: () => ipcRenderer.invoke('picker:windows'),
     window: (png) => ipcRenderer.send('picker:window', png),
+    hdrWindow: (id) => ipcRenderer.invoke('picker:hdr-window', id),
     present: (id) => ipcRenderer.send('picker:present', id),
     cancel: () => ipcRenderer.send('picker:cancel'),
   },
@@ -47,6 +48,7 @@ contextBridge.exposeInMainWorld('annotator', {
   gif: {
     // the bar shown while recording
     job: () => ipcRenderer.invoke('gif:job'),
+    picture: () => ipcRenderer.invoke('gif:picture'),
     stop: () => ipcRenderer.send('gif:stop'),
     discard: () => ipcRenderer.send('gif:discard'),
     onStop: on('gif:stop'),
@@ -64,6 +66,8 @@ contextBridge.exposeInMainWorld('annotator', {
 
   present: {
     source: () => ipcRenderer.invoke('present:source'),
+    picture: () => ipcRenderer.invoke('present:picture'),
+    onRestart: on('present:restart'),
     playing: () => ipcRenderer.send('present:playing'),
     failed: (message) => ipcRenderer.send('present:failed', message),
     ink: (message) => ipcRenderer.send('present:ink', message),

@@ -589,6 +589,7 @@ function listen() {
 
 // On HDR monitors Chromium's DirectX grabber returns washed-out screenshots, with light
 // greys turned white. Without it Windows converts the colours itself; it is faster too.
+// That is not enough for windows that are in HDR themselves: see hdr.js.
 // The other one stops Chromium from pausing windows that are covered, as the presentation window is.
 if (!isMac) app.commandLine.appendSwitch('disable-features', 'DirectXCapturer,CalculateNativeWinOcclusion');
 

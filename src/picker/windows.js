@@ -59,7 +59,7 @@ function card({ id, name, picture, icon }) {
     const buttons = list.querySelectorAll('button');
     for (const b of buttons) b.disabled = true;
     try {
-      picker.window(await capture(id));
+      if (!await picker.hdrWindow(id)) picker.window(await capture(id));
     } catch (err) {
       console.error(err);
       note.textContent = `"${name}" could not be captured. It may have been closed. Choose another window.`;

@@ -14,7 +14,16 @@ gif.onStop(() => {
 });
 
 worker.onerror = (e) => gif.failed(e.message || 'The GIF could not be made.');
-worker.onmessage = ({ data: { progress, done, error } }) => {
+worker.onmessage = async ({ data: { progress, done, error, next } }) => {
+  if (next) {
+    try {
+      const picture = await gif.picture();
+      worker.postMessage({ picture }, picture ? [picture.data.buffer] : []);
+    } catch (err) {
+      gif.failed(err.message);
+    }
+    return;
+  }
   if (progress) {
     const seconds = Math.floor(progress.time / 1000);
     $('time').textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -26,22 +35,25 @@ worker.onmessage = ({ data: { progress, done, error } }) => {
 };
 
 try {
-  const { source, box, fps, limit } = await gif.job();
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: false,
-    video: {
-      mandatory: {
-        chromeMediaSource: 'desktop',
-        chromeMediaSourceId: source,
-        maxWidth: 16384,
-        maxHeight: 16384,
-        maxFrameRate: Math.min(60, fps * 2), // so that there is a fresh picture each time one is needed
+  const { source, box, fps, limit, hdr } = await gif.job();
+  if (hdr) worker.postMessage({ box, fps, limit }); // it asks for each picture instead
+  else {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        mandatory: {
+          chromeMediaSource: 'desktop',
+          chromeMediaSourceId: source,
+          maxWidth: 16384,
+          maxHeight: 16384,
+          maxFrameRate: Math.min(60, fps * 2), // so that there is a fresh picture each time one is needed
+        },
       },
-    },
-  });
-  [track] = stream.getVideoTracks();
-  const { readable } = new MediaStreamTrackProcessor({ track });
-  worker.postMessage({ readable, box, fps, limit }, [readable]);
+    });
+    [track] = stream.getVideoTracks();
+    const { readable } = new MediaStreamTrackProcessor({ track });
+    worker.postMessage({ readable, box, fps, limit }, [readable]);
+  }
   $('stop').disabled = false;
 } catch (err) {
   gif.failed(err.message);

@@ -4,17 +4,19 @@
 // window shows the user what is shared.
 import { BrowserWindow, dialog, ipcMain, screen } from 'electron';
 import path from 'node:path';
+import { followHdrWindow, hdrStateOf } from './hdr.js';
 import { loadWin32 } from './win32.js';
 import { outlineBox } from '../shared/outline.js';
 
 export const PRESENTER_TITLE = 'Presentation window';
 const FOLLOW_MS = 50;
+const CHECK_HDR = 20; // every so many times that we follow: once a second
 
 const handleOf = (win) => Number(win.getNativeWindowHandle().readBigInt64LE());
 
 export function createPresenter(host) {
   let win32 = null;
-  let now = null; // { win, own, outline, target, id, timer, frame, atBottom } while presenting
+  let now = null; // { win, own, outline, target, id, timer, frame, atBottom, hdr, hdrState, turn } while presenting
 
   async function toggle() {
     if (now) { stop(); return; }
@@ -50,6 +52,7 @@ export function createPresenter(host) {
     host.prepare(win);
     const current = {
       win, id, own: handleOf(win), outline: createOutline(), target: Number(id.split(':')[1]), frame: '', timer: 0, atBottom: false,
+      hdr: null, hdrState: '', turn: 0,
     };
     now = current;
     win.on('page-title-updated', (e) => e.preventDefault());
@@ -122,6 +125,7 @@ export function createPresenter(host) {
     const at = win32.bounds(target);
     if (!at || at.width < 1 || at.height < 1) return;
     now.at = at;
+    if (now.timer && ++now.turn % CHECK_HDR === 0 && hdrStateOf(target) !== now.hdrState) win.webContents.send('present:restart');
     // Where each display's drawings go, in pixels of this window.
     const displays = screen.getAllDisplays().map(({ id, bounds, scaleFactor }) => {
       const corner = screen.dipToScreenPoint({ x: bounds.x, y: bounds.y });
@@ -141,12 +145,25 @@ export function createPresenter(host) {
     now = null;
     if (!was) return;
     clearInterval(was.timer);
+    was.hdr?.close();
     for (const win of [was.win, was.outline.win]) if (!win.isDestroyed()) win.destroy();
     host.changed();
   }
 
   const isOurs = (e) => now && e.sender === now.win.webContents;
-  ipcMain.handle('present:source', (e) => (isOurs(e) ? { id: now.id, fps: now.fps = host.settings().fps } : null));
+  /** What the page has to show. On HDR monitors it asks us for each picture. */
+  ipcMain.handle('present:source', async (e) => {
+    if (!isOurs(e)) return null;
+    const mine = now;
+    mine.hdr?.close();
+    mine.hdr = null;
+    mine.hdrState = hdrStateOf(mine.target);
+    const hdr = await followHdrWindow(mine.target);
+    if (now !== mine) { hdr?.close(); return null; } // stopped meanwhile
+    mine.hdr = hdr;
+    return { id: mine.id, hdr: Boolean(hdr), fps: mine.fps = host.settings().fps };
+  });
+  ipcMain.handle('present:picture', (e) => (isOurs(e) ? now.hdr?.next() : null));
   // The picture is running: show the window and start sending it drawings.
   ipcMain.on('present:playing', (e) => {
     if (!isOurs(e) || now.timer) return;
@@ -171,6 +188,7 @@ export function createPresenter(host) {
     toggle,
     stop,
     get window() { return now?.win ?? null; },
+    get targetHandle() { return now?.target ?? null; },
     get outline() { return now?.outline.win ?? null; },
     get active() { return Boolean(now?.timer); },
     /** Where the real window is on the screen. */

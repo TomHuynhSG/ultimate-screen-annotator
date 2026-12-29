@@ -14,6 +14,7 @@ import { PARTIES } from '../src/pets/parties.js';
 import { isThing, petSprite } from '../src/pets/sprite.js';
 import { BARS, cleanLayout, hide, place, shown } from '../src/shared/layout.js';
 import { GifWriter } from '../src/shared/gif.js';
+import { fromHalf, toOrdinary, toneTable } from '../src/shared/hdr.js';
 import { findTextLine } from '../src/overlay/textline.js';
 import { comboFromEvent, comboText, isSafeGlobal, normalizeCombo } from '../src/shared/keys.js';
 import { createStartup } from '../src/main/startup.js';
@@ -1129,4 +1130,24 @@ test('running at startup follows the system', () => {
   const source = make('darwin', {}, {}, false);
   source.startup.set(true);
   assert.deepEqual([source.startup.available, source.startup.read().on, source.calls], [false, false, []]);
+});
+
+test('pictures of an HDR monitor get their ordinary colours back', () => {
+  assert.deepEqual([0x3c00, 0xc000, 0x3555, 0x0001].map(fromHalf), [1, -2, 0.333251953125, 2 ** -24]);
+  const toHalf = (v) => { // nearest one, by trying them all
+    let best = 0;
+    for (let bits = 1; bits < 0x7c00; bits++) if (Math.abs(fromHalf(bits) - v) < Math.abs(fromHalf(best) - v)) best = bits;
+    return best;
+  };
+  const linear = (n) => (n / 255 <= 0.04045 ? n / 255 / 12.92 : ((n / 255 + 0.055) / 1.055) ** 2.4);
+  for (const white of [1, 3, 6]) { // 80, 240 and 480 nits
+    const table = toneTable(white);
+    for (let n = 0; n < 256; n += 15) assert.equal(table[toHalf(linear(n) * white)], n, `${n} at ${white}`);
+    assert.equal(table[toHalf(white * 4)], 255, 'brighter than white');
+    assert.deepEqual([table[0xbc00], table[0x7c00], table[0x7e00]], [0, 255, 0], 'negative, infinite, not a number');
+  }
+  // Rows can be longer than the picture, and the order of the colours differs.
+  const one = 0x3c00, pixels = new Uint16Array([one, 0, 0, one, 9, 9, 9, 9, 0, 0, one, 0]);
+  assert.deepEqual([...toOrdinary(pixels, 8, 1, 2, toneTable(1))], [255, 0, 0, 255, 0, 0, 255, 255]);
+  assert.deepEqual([...toOrdinary(pixels, 8, 1, 2, toneTable(1), true)], [0, 0, 255, 255, 255, 0, 0, 255]);
 });
