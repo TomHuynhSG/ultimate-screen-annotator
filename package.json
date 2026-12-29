@@ -10,7 +10,7 @@
   "main": "src/main/main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/unit.test.js",
+    "test": "node --test test/unit.test.js test/projects.test.js",
     "test:app": "npm run test:drawing && npm run test:screenshots && npm run test:recording && npm run test:pets",
     "test:drawing": "electron test/drawing.js",
     "test:screenshots": "electron test/screenshots.js",

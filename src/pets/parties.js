@@ -4,6 +4,8 @@
 import { PARTY_LIST } from '../shared/pets.js';
 import { answer, firework } from './friends.js';
 import { MORE_GAMES } from './games.js';
+import { PROJECTS } from './projects/index.js';
+import { work } from './projects/site.js';
 import { cheer, confetti, enjoyed, gather, together } from './group.js';
 import { alive, clamp, down, during, ease, face, goTo, hearts, leap, prop, rest, sleep, stretch, wave } from './moves.js';
 
@@ -588,7 +590,8 @@ function setBit(w, name, x, y, life, wait) {
   w.scenery.push(s);
 }
 
-export const PARTIES = Object.fromEntries(PARTY_LIST.map(({ id, min }) => {
+export const PARTIES = Object.fromEntries(PARTY_LIST.map(({ id, min, long }) => {
+  if (long) return [id, { doing: PROJECTS[id].doing, min, long, * run(p, w, g) { yield* work(p, w, g); enjoyed(p, w, g); } }];
   const { doing, run } = GAMES[id];
   return [id, { doing, min, * run(p, w, g) { yield* run(p, w, g); enjoyed(p, w, g); } }];
 }));

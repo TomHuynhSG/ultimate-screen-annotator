@@ -3,6 +3,7 @@
 // the mouse. Every script is a generator that gets the seconds since the last picture, as in mind.js.
 import { PARTY_LIST } from '../shared/pets.js';
 import { during } from './moves.js';
+import { BETWEEN } from './projects/site.js';
 
 const QUIET_GAMES = new Set(['campfire', 'school', 'sleepover', 'hide', 'statues', 'ola', 'train', 'talent', 'domino', 'chairs']);
 const SWEETS = ['gum', 'icecream', 'candy', 'chili', 'popcorn', 'lemon', 'fizz', 'bigcake', 'tinytea', 'jelly'];
@@ -88,6 +89,7 @@ export const HAPPENINGS = {
   magic: { * run(w) { const it = w.bring('magichat'); yield* wait(w.between(26, 34)); yield* leave(w, it); } },
   duck: { calm: true, * run(w) { const it = w.bring('duck'); for (let i = 0; i < 4; i++) { yield* wait(8); if (w.items.includes(it)) w.use(it); } yield* wait(8); yield* leave(w, it); } },
   bigball: { * run(w) { const it = w.bring('bigball'); yield* wait(w.between(26, 34)); yield* leave(w, it); } },
+  project: { calm: true, more: 3, min: 3, able: (w) => w.time - w.lastProject > BETWEEN, * run(w, agenda) { yield* together(w, agenda.project()); } },
   together: { calm: true, more: 7, min: 3, * run(w, agenda) { yield* together(w, agenda.game()); } },
 };
 
@@ -103,21 +105,27 @@ function* together(w, id) {
   w.asked = { id, since: w.time, until: w.time + 40, patience: 15 };
   yield* whilst(() => w.asked?.id === id, 40);
   yield* whilst(() => w.pets.some((p) => p.task === id), 75);
+  yield* whilst(() => w.project, 300);
 }
 
 export function createAgenda(w) {
-  let script = null, next = null, bag = [], games = [], last = '';
+  let script = null, next = null, bag = [], games = [], projects = [], last = '';
   const shuffled = (list) => list.map((x) => [w.random(), x]).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
   const agenda = {
     /** For the tests: what there has been. */
     past: [],
     /** All games come round before one is played again. */
     game() {
-      const can = PARTY_LIST.filter((g) => g.min <= w.pets.length && (w.mood !== 'calm' || QUIET_GAMES.has(g.id))).map((g) => g.id);
-      if (!games.some((id) => can.includes(id))) games = shuffled(PARTY_LIST.map((g) => g.id));
+      const can = PARTY_LIST.filter((g) => !g.long && g.min <= w.pets.length && (w.mood !== 'calm' || QUIET_GAMES.has(g.id))).map((g) => g.id);
+      if (!games.some((id) => can.includes(id))) games = shuffled(PARTY_LIST.filter((g) => !g.long).map((g) => g.id));
       const id = games.find((g) => can.includes(g));
       games = games.filter((g) => g !== id);
       return id;
+    },
+    /** The same for the big ones. */
+    project() {
+      if (!projects.length) projects = shuffled(PARTY_LIST.filter((g) => g.long).map((g) => g.id));
+      return projects.pop();
     },
     stop() { script?.return(); script = null; },
     step(dt) {
@@ -127,11 +135,11 @@ export function createAgenda(w) {
         return;
       }
       // Not while the user plays with them, or is drawing.
-      if (w.passive || w.laser || w.carry || w.care || w.asked || w.time - w.touched < HANDS_OFF || w.items.length || !w.pets.some((p) => p.met)) return;
+      if (w.passive || w.laser || w.carry || w.care || w.asked || w.project || w.time - w.touched < HANDS_OFF || w.items.length || !w.pets.some((p) => p.met)) return;
       next ??= w.between(12, 25);
       next -= dt;
       if (next > 0) return;
-      const can = (id) => (HAPPENINGS[id].min ?? 1) <= w.pets.length && (w.mood !== 'calm' || HAPPENINGS[id].calm) && id !== last;
+      const can = (id) => (HAPPENINGS[id].min ?? 1) <= w.pets.length && (w.mood !== 'calm' || HAPPENINGS[id].calm) && (HAPPENINGS[id].able?.(w) ?? true) && id !== last;
       if (!bag.some(can)) bag = shuffled(Object.entries(HAPPENINGS).flatMap(([id, h]) => Array(h.more ?? 1).fill(id)));
       last = bag.find(can);
       if (!last) return;

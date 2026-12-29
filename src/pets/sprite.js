@@ -6,6 +6,7 @@ import { kangaroo, koala } from './australians.js';
 import { gentleman } from './gentleman.js';
 import { redback } from './redback.js';
 import { PROPS, propSprite } from './props.js';
+import { artSprite, isArt } from './projects/gallery.js';
 
 export const GRID = 48;            // sprites are square
 export const FOOT = { x: 24, y: 42 }; // the point of a sprite that stands on the ground
@@ -687,6 +688,9 @@ const ART = {
 };
 
 export const THINGS = [...Object.keys(ART), ...PROPS, 'orb', 'rainbow2', 'aura1', 'aura2'];
+const known = new Set(THINGS);
+/** Is there a picture with this name? */
+export const isThing = (name) => known.has(name) || isArt(name);
 
 /** A bubble big enough for a pet. */
 function orb() {
@@ -722,6 +726,7 @@ const aura = (turn) => dots(48, 50, (x, y) => {
 
 /** A treat, a toy, a heart… drawn around its middle. */
 export function thingSprite(name) {
+  if (isArt(name)) return artSprite(name);
   if (name === 'orb') return orb();
   if (name === 'rainbow2') return bow();
   if (name === 'aura1' || name === 'aura2') return aura(name === 'aura1' ? 0 : 1);

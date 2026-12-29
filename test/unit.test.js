@@ -11,7 +11,7 @@ import { World } from '../src/pets/world.js';
 import { ALL_ACTS as ACTS, GAMES, PASTIMES, begin, party } from '../src/pets/mind.js';
 import { playing } from '../src/pets/toys.js';
 import { PARTIES } from '../src/pets/parties.js';
-import { THINGS, petSprite } from '../src/pets/sprite.js';
+import { isThing, petSprite } from '../src/pets/sprite.js';
 import { BARS, cleanLayout, hide, place, shown } from '../src/shared/layout.js';
 import { GifWriter } from '../src/shared/gif.js';
 import { findTextLine } from '../src/overlay/textline.js';
@@ -422,7 +422,7 @@ test('left alone, pets do many different things, and never get stuck or leave', 
         done.add(p.task);
       }
       if (i % 20 === 0) for (const p of w.pets) assert.ok(petSprite(p.id, p.pose).data.some(Boolean));
-      if (i % 20 === 0) for (const t of [...w.picture().things, ...w.picture().front]) assert.ok(THINGS.includes(t.name), t.name);
+      if (i % 20 === 0) for (const t of [...w.picture().things, ...w.picture().front]) assert.ok(isThing(t.name), t.name);
     });
   }
   const missing = [...Object.keys(PASTIMES), ...Object.keys(GAMES)].filter((id) => id !== 'pen' && !done.has(id)); // nobody draws here
@@ -460,7 +460,7 @@ function settled(w, ids) {
 const sound = (w, what) => {
   for (const p of w.pets) assert.ok([p.x, p.y, p.lift, p.angle, p.shown.stretch, p.shown.lean].every(Number.isFinite) && p.x >= w.left && p.x <= w.right && p.y - p.lift > w.area.y - 40, `${what}: ${p.id} ${p.task} at ${p.x}, ${p.y - p.lift}`);
   const { things, front, pets } = w.picture();
-  for (const t of [...things, ...front, ...pets.flatMap((p) => p.extras)]) assert.ok(THINGS.includes(t.name), `${what}: ${t.name}`);
+  for (const t of [...things, ...front, ...pets.flatMap((p) => p.extras)]) assert.ok(isThing(t.name), `${what}: ${t.name}`);
 };
 
 test('every two pets have something of their own to do together, and it ends', () => {
@@ -487,7 +487,7 @@ test('every two pets have something of their own to do together, and it ends', (
 });
 
 test('parties: three, five, eight and all pets play them to the end, also when someone leaves', () => {
-  for (const [id, { min }] of Object.entries(PARTIES)) {
+  for (const [id, { min }] of Object.entries(PARTIES).filter(([, what]) => !what.long)) { // those are in projects.test.js
     for (const n of [min, 5, 8, PETS.length]) {
       const w = petWorld(n), pets = settled(w, PETS.slice(0, n).map((p) => p.id));
       assert.equal(party(w, id), true);
@@ -921,7 +921,7 @@ test('all of them at once, with someone who never leaves them alone', () => {
         () => { for (const { id } of PETS) if (!w.pet(id)) w.send(`pet:${id}`); },
       ][Math.floor(random() * 9)]();
       if (w.carry) { w.setCursor({ x: random() * width, y: random() * height }); if (i % 90 === 80) w.released(); }
-      if (i % 10 === 0) for (const t of [...w.picture().things, ...w.picture().front]) assert.ok(THINGS.includes(t.name), t.name);
+      if (i % 10 === 0) for (const t of [...w.picture().things, ...w.picture().front]) assert.ok(isThing(t.name), t.name);
       for (const q of w.pets) assert.ok([q.x, q.y, q.lift, q.angle].every(Number.isFinite) && q.x >= w.left - 1 && q.x <= w.right + 1, `${q.id} ${q.task} at ${q.x}, ${q.y}`);
     });
     assert.ok(w.pets.length > 5);

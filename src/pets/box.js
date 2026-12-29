@@ -45,6 +45,9 @@ function things(list, best) {
     button(`take${id === best ? ' best' : ''}`, `${label}${id === best ? ', the favourite' : ''}: click to give, or drag${hint ? ` (${hint})` : ''}`, { take: id }, small(art)));
 }
 
+/** Buttons for things to play together. */
+const games = (list) => list.map(({ id, label, icon: name, min }) => { const el = button('', `${label} (${min} pets or more)`, { order: 'play', what: id }, small(name), label); el.dataset.min = min; return el; });
+
 function build() {
   bar.className = look.mode;
   if (look.mode === 'box') {
@@ -56,7 +59,9 @@ function build() {
       make('div', 'things toys', ...things(TOY_LIST)),
       make('div', 'together',
         make('div', 'label', 'Play together'),
-        make('div', 'games', ...PARTY_LIST.map(({ id, label, icon: name, min }) => { const el = button('', `${label} (${min} pets or more)`, { order: 'play', what: id }, small(name), label); el.dataset.min = min; return el; }))),
+        make('div', 'games', ...games(PARTY_LIST.filter((g) => !g.long))),
+        make('div', 'label', 'Big projects, 3 to 4 minutes each'),
+        make('div', 'games', ...games(PARTY_LIST.filter((g) => g.long)))),
       button('clear', 'Clear all pets', { order: 'clear' }, 'Clear all pets'),
     );
     return;
@@ -97,6 +102,8 @@ pets.onBar((next) => {
 });
 
 function report() {
+  frame.style.zoom = 1;
+  frame.style.zoom = Math.min(1, screen.availHeight / frame.getBoundingClientRect().height); // on a low screen all of it is smaller
   const { width, height } = frame.getBoundingClientRect();
   pets.barSize(width, height);
 }

@@ -154,6 +154,14 @@ export const PARTY_LIST = [
   { id: 'pillow', label: 'Pillow fight', icon: 'pillow', min: 2 },
   { id: 'space', label: 'Space trip', icon: 'rocket', min: 2 },
   { id: 'domino', label: 'Dominoes', icon: 'tile', min: 3 },
+  // Big ones, built or done part by part. They take about three and a half minutes.
+  { id: 'starship', label: 'Spaceship', icon: 'starship', min: 3, long: true },
+  { id: 'pyramid', label: 'Pyramid', icon: 'pyramid', min: 3, long: true },
+  { id: 'seasons', label: 'Four seasons', icon: 'seasons', min: 3, long: true },
+  { id: 'voyage', label: 'Sea voyage', icon: 'galleon', min: 3, long: true },
+  { id: 'portrait', label: 'Portrait', icon: 'easel', min: 3, long: true },
+  { id: 'machine', label: 'Machine', icon: 'gadget', min: 3, long: true },
+  { id: 'mecha', label: 'Giant robot', icon: 'mecha', min: 3, long: true },
 ];
 
 export const petById = (id) => PETS.find((p) => p.id === id);

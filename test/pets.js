@@ -3,6 +3,7 @@ import { BrowserWindow, app, screen } from 'electron';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
+import { PETS } from '../src/shared/pets.js';
 import { it, js, profile, run, shot, sleep, step, until } from './harness.js';
 
 let mouse = { x: 0, y: 0 };
@@ -191,6 +192,16 @@ step('five of them: toys, and playing together', async () => {
   await until(async () => { const all = await look(); return all.length === 5 && all.every((p) => p.mode === 'ground' && p.task && p.task !== 'landed'); }, 'five pets', 15000);
   await sleep(200);
   await shot(bar, 'pets-box');
+  // On a low screen all of it still fits.
+  const draw = async (high) => { await js(bar, `Object.defineProperty(screen, 'availHeight', { value: ${high}, configurable: true })`); bar.webContents.send('pets:bar', { mode: 'box', names: Object.fromEntries(PETS.map((p) => [p.id, p.name])), out: wanted }); };
+  const { height } = bar.getBounds();
+  await draw(600);
+  await until(() => bar.getBounds().height <= 601, 'a smaller box');
+  const [, low] = await middleOf(bar, '.clear');
+  assert.ok(low < 600, `the last button is at ${low}`);
+  await shot(bar, 'pets-box-low');
+  await draw(2000);
+  await until(() => bar.getBounds().height === height, 'the box as it was');
   // A rocket, dragged onto the screen and clicked.
   await dragOut('[data-take=firework]', bounds().x + 900, bounds().y + bounds().height - 60);
   await until(async () => (await look()).every((p) => p.task === 'toy-firework'), 'everyone to watch', 6000);

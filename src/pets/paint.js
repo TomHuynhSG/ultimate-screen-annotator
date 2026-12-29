@@ -16,8 +16,8 @@ function image(key, make) {
 export const petImage = (kind, pose = {}) => image(poseKey(kind, pose), () => petSprite(kind, pose));
 export const thingImage = (name) => image(name, () => thingSprite(name));
 
-function paintThing(ctx, { name, x, y, angle = 0, alpha = 1, foot = false, flip = false }, u) {
-  const picture = thingImage(name), width = picture.width * u, height = picture.height * u;
+function paintThing(ctx, { name, x, y, angle = 0, alpha = 1, foot = false, flip = false, size = 1 }, u) {
+  const picture = thingImage(name), width = picture.width * u * size, height = picture.height * u * size;
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.translate(x, foot ? y - height / 2 : y);

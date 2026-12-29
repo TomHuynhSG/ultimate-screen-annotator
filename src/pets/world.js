@@ -48,6 +48,7 @@ export class Pet {
       size: 1,       // for as long as a script says so
       spell: null,   // { as, size, until }: the same, but it stays while it does other things
       clones: null,  // [{ x, lift, dir }] beside it, from its own place
+      gear: null,    // [{ name, x, y }] tools and loads, in art pixels from its feet
       turning: 0,
       needs: { food: some(), energy: some(), fun: some(), company: some() },
       script: null, task: '', doing: '', firm: false, pastime: false, duo: null,
@@ -75,7 +76,7 @@ export class Pet {
     if (this.script && this.script !== this.running) this.script.return(); // lets it tidy up
     if (this.lift > 12 * this.world.scale && this.mode === 'ground') Object.assign(this, { y: this.y - this.lift, mode: 'air', vx: 0, vy: 0, hardest: 0 }); // was flying
     Object.assign(this, {
-      script: null, task: '', doing: '', firm: false, pastime: false, duo: null, asleep: false, holds: null, lift: 0, angle: 0, stretchTo: 0, leaping: false, fade: 1, guise: '', size: 1, front: false, clones: null, front: false,
+      script: null, task: '', doing: '', firm: false, pastime: false, duo: null, asleep: false, holds: null, lift: 0, angle: 0, stretchTo: 0, leaping: false, fade: 1, guise: '', size: 1, front: false, clones: null, gear: null, busy: false,
     });
   }
 
@@ -114,6 +115,9 @@ export class World {
     this.names = {};
     this.bonds = new Map(); // how close two pets are, from 0 to 1
     this.lastParty = 0;
+    this.project = null; // something big that everyone works on, see projects/site.js
+    this.site = null;    // where that is; also for a while after it is finished
+    this.lastProject = 0;
     this.asked = null; // { id, since, until, patience }: a party for everyone
     this.surprises = false; // things happen by themselves, see agenda.js
     this.touched = -Infinity; // when the user last did something with them
@@ -151,7 +155,9 @@ export class World {
   setArea(next, { ride = false } = {}) {
     const dx = ride ? next.x - this.area.x : 0;
     const dy = ride ? next.y + next.height - this.floor : 0;
+    const before = this.area;
     this.area = { ...next };
+    if (this.site) { this.site.x += dx; if ((before.width !== next.width || before.height !== next.height || !ride) && !this.site.settle()) this.site.clear(); }
     for (const p of this.pets) {
       if (p.mode === 'held') continue;
       p.x = clamp(p.x + dx, this.left, this.right);
@@ -173,6 +179,7 @@ export class World {
 
   /** On another screen: whoever is not in the user's hand comes falling after it. */
   arrive(area) {
+    this.site?.clear();
     this.area = { ...area };
     this.items = this.items.filter((i) => i === this.carry?.item);
     this.scenery = []; this.bits = [];
@@ -336,6 +343,7 @@ export class World {
   /** The user wants them to play something together, now: whatever they are doing ends here. */
   play(id) {
     this.touched = this.time;
+    this.site?.clear();
     this.asked = { id, since: this.time, until: this.time + 8 };
     for (const p of this.pets) {
       if (!p.met || p.mode === 'held' || (p.mode === 'air' && !p.leaping) || ['goodbye', 'eat'].includes(p.task)) continue;
@@ -386,6 +394,7 @@ export class World {
 
   clear() {
     this.agenda.stop();
+    this.site?.clear();
     this.asked = null;
     for (const p of [...this.pets]) this.remove(p);
     this.items = []; this.scenery = [];
@@ -441,6 +450,7 @@ export class World {
     this.follow(dt);
     this.attention(dt);
     this.agenda.step(dt);
+    this.site?.step(dt);
     if (this.asked && (party(this, this.asked.id, this.time - this.asked.since > (this.asked.patience ?? 4)) || this.asked.until < this.time)) this.asked = null;
     for (const p of [...this.pets]) {
       this.stepPet(p, dt);
@@ -607,6 +617,7 @@ export class World {
     if (p.wears) list.push(p.wears.name === 'shades' ? { name: 'shades', x: x + (straight ? 0.5 : 1.5), y: y + (kind === 'book' ? -10.5 : straight ? 0 : 0.5) } : { name: p.wears.name, x: x + 0.5, y: y - hatOf(pose.as || p.id) });
     if (typeof p.holds === 'string') list.push(pose.paw === 'up' ? { name: p.holds, x, y: y - (TALL.has(p.id) ? 24 : 16) } : { name: p.holds, x: x + 10, y: y + 9 });
     else if (p.holds) list.push(p.holds); // knows its own place
+    if (p.gear) list.push(...p.gear);
     return list;
   }
 
@@ -616,7 +627,7 @@ export class World {
     const half = (v) => Math.round(v * 2) / 2; // fine enough to move smoothly
     const put = (list, name, x, y, extra = {}) => list.push({ name, x: half(x), y: half(y), ...extra });
     for (const s of this.scenery) {
-      if (s.dots) for (const d of s.dots()) put(s.back ? things : front, d.name ?? s.name, d.x, d.y);
+      if (s.dots) for (const { name = s.name, x, y, ...more } of s.dots()) put(s.back ? things : front, name, x, y, more);
       else put(s.front ? front : things, s.name, s.x, s.y, { foot: Boolean(s.rooted), angle: Math.round((s.angle ?? 0) * 20) / 20, flip: Boolean(s.flip) });
     }
     for (const i of this.items) if (!i.hidden) put(BEHIND.has(i.type) ? things : front, i.look ?? i.type, i.x, i.y, { angle: Math.round(i.angle * 8) / 8, flip: Boolean(i.flip) });

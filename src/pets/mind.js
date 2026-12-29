@@ -7,6 +7,8 @@ import { TREATS, isTreat } from '../shared/pets.js';
 import { alive, clamp, dancing, during, face, goTo, hearts, kick, leap, meet, rest, sleep, stretch, wave } from './moves.js';
 import { ACTS, greeting, kindness } from './friends.js';
 import { PARTIES, createParty } from './parties.js';
+import { PROJECTS } from './projects/index.js';
+import { BETWEEN, createProject } from './projects/site.js';
 import { SPECIALS, SPECIAL_ACTS, pokes } from './specials.js';
 import { LOCALS, LOCAL_ACTS, localPokes } from './locals.js';
 import { effects, playing } from './toys.js';
@@ -830,6 +832,7 @@ const partyMood = (w) => Math.min(6, (w.time - w.lastParty) / 11);
 /** Pick what to do next by chance: the more it needs and likes something, the more likely, unless it just did that. */
 export function choose(p, w) {
   if (w.asked && p.met) { p.start('ready', rest(p, w, 1, { body: 'sit', eyes: 'happy', headY: -1 }, { watch: false, tail: 5 }), { doing: 'ready to play' }); return; } // any moment now
+  if (w.project && p.met) { enlist(p, w); return; } // back to work, or a new pair of hands
   if (p.met && p.needs.food < HUNGRY) { begin(p, w, 'lunch', PASTIMES.lunch); return; } // nothing is fun on an empty stomach
   const options = [];
   const [wild, quiet] = MOODS[w.mood];
@@ -850,7 +853,7 @@ export function choose(p, w) {
     for (const [id, g] of Object.entries(ALL_ACTS)) if (g.by === p.id && (!g.with || g.with === friend.id)) consider(id, g.want(p, w, friend) * fond * 1.7, { game: g, friend });
   }
   if (friends.length) {
-    const mood = p.met ? partyMood(w) : 0, possible = Object.entries(PARTIES).filter(([, g]) => friends.length + 1 >= Math.max(3, g.min));
+    const mood = p.met ? partyMood(w) : 0, possible = Object.entries(PARTIES).filter(([, g]) => friends.length + 1 >= Math.max(3, g.min) && (!g.long || w.time - w.lastProject > BETWEEN));
     for (const [id, g] of possible) consider(id, mood / possible.length, { group: g });
   }
   let luck = w.random() * options.reduce((sum, o) => sum + o.score, 0);
@@ -860,7 +863,9 @@ export function choose(p, w) {
 
 /** Everybody together. */
 function gather(lead, w, id, pets) {
-  const what = PARTIES[id], game = createParty(w, pets, lead, what.min);
+  const what = PARTIES[id];
+  w.site?.clear();
+  const game = what.long ? w.project = w.site = createProject(w, PROJECTS[id], pets, lead) : createParty(w, pets, lead, what.min);
   w.lastParty = w.time;
   lead.think('friend', 1.4);
   for (const p of pets) {
@@ -869,6 +874,13 @@ function gather(lead, w, id, pets) {
     // One after the other they notice.
     p.start(id, (function* () { yield* rest(p, w, p === lead ? 0.9 : 0.3 + w.random() * 0.5, { body: 'sit', eyes: 'happy', headY: -1 }, { watch: false, tail: 5 }); yield* what.run(p, w, game); }()), { doing: what.doing, duo: game });
   }
+}
+
+/** Join in with the big project that is going on. */
+function enlist(p, w) {
+  const g = w.project, id = Object.keys(PROJECTS).find((k) => PROJECTS[k] === g.what);
+  g.join(p);
+  p.start(id, PARTIES[id].run(p, w, g), { doing: g.what.doing, duo: g });
 }
 
 /** A party because the user wants one: whatever they were doing can wait. False if it cannot start yet: it

@@ -28,71 +28,64 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 - **Share one window in Teams, drawings included**, without sharing your whole screen (Windows).
 - **Whiteboard and blackboard** one key away.
 - **Always ready:** it can open by itself when you sign in, and waits in the system tray or the macOS menu bar.
-- **Pixel pets** to keep everyone company in a break or before you start. They have a life of their own, for a minute or a whole hour: they start a band, build a tower and love fireworks.
+- **Pixel pets** to keep everyone company in a break or before you start. They have a life of their own, for a minute or a whole hour: they start a band, love fireworks, and build a giant robot together, part by part.
 - **Private by design:** works offline, with no account and no tracking. Nothing leaves your computer unless you click **Upload to Imgur**.
+
+## Contents
+
+- [What's new](#whats-new)
+- [See it in use](#see-it-in-use)
+- **Getting started**
+  - [Install](#install)
+  - [Quick start](#quick-start)
+  - [Run at startup](#run-at-startup)
+- **Using it**
+  - [Drawing on the screen](#drawing-on-the-screen): tools, highlighter, auto-fade, boards, toolbar
+  - [Screenshots](#screenshots): the editor, comparing pictures, copying, Imgur
+  - [Recording a GIF](#recording-a-gif)
+  - [Presenting in Microsoft Teams](#presenting-in-microsoft-teams)
+  - [Pets](#pets): needs, games, big projects, who is who, treats and toys
+- **Reference**
+  - [All shortcuts](#all-shortcuts)
+  - [Settings](#settings)
+- **About the project**
+  - [Development](#development)
+  - [Contributing](#contributing)
+  - [Licence](#licence)
+  - [Support this project](#support-this-project)
+  - [Author](#author)
+
+## What's new
+
+**1.14.0: the pets have big plans.** With three or more pets out, they can take on one of seven big projects. For three to four minutes everyone works on the same thing, and you watch it grow part by part. [All seven projects](#big-projects)
+
+| A giant robot in a hangar | A spaceship |
+|---|---|
+| ![Pets put up a hangar, lift the bones of a giant robot with a crane, cover it with armour and dance with it](docs/images/project-robot.gif) | ![Pets stack steel rings with a crane, add flaps, windows and black tiles, and launch the ship, which lands on its tail](docs/images/project-starship.gif) |
+
+For earlier versions, see the [Releases page](https://github.com/TomHuynhSG/ultimate-screen-annotator/releases).
 
 ## See it in use
 
-**New: record an area as a GIF.** Show how something is done, and draw on it while you do. This one was recorded with the app itself. [How it works](#recording-a-gif)
+**Mark up a screenshot** and hide what others should not see. [Screenshots](#screenshots)
+
+![Quiz results with names blacked out, email addresses blurred and a comment highlighted](docs/images/editor.png)
+
+**Record an area as a GIF.** Show how something is done, and draw on it while you do. This one was recorded with the app itself. [Recording a GIF](#recording-a-gif)
 
 ![A slide looks for 23 in a list by halving it; the answer is then circled in red, with an arrow and the words Found it!](docs/images/record.gif)
 
-| Choose the frame rate, then drag over an area | Stop when you are done |
-|---|---|
-| ![Selecting part of a slide, with 5, 10, 15, 20 and 30 frames per second to choose from at the top](docs/images/record-pick.png) | ![A red outline around the recorded area, and a bar with the time, the file size, Stop and Discard](docs/images/record-bar.png) |
-
-**Pixel pets for the quiet minutes.** Let them out during a break, while people arrive or while they work on a question, and see what they get up to. [Meet them](#pets)
-
-**New: Ruby has a new look, and Sir Stache has moved in.** Ruby the redback spider now wears a red, white and black shirt and a very wide grin. Sir Stache is a gentleman of the old school: he takes tea, goes for a stroll and never forgets to tip his hat. [More about them](#four-from-australia)
-
-| Time for tea | May I have this dance? |
-|---|---|
-| ![A red gentleman with a top hat, thick glasses and a moustache sips tea at a small table](docs/images/pets-tea.gif) | ![The gentleman offers a bunny a rose, and they waltz around each other](docs/images/pets-waltz.gif) |
-
-Leave them alone for an hour, and there is still always something going on. [See how](#while-you-are-busy)
-
-| Sixteen friends, no plan | Light a firework |
-|---|---|
-| ![Five pixel pets building a tower on each other's heads; it wobbles and falls over](docs/images/pets-tower.gif) | ![A rocket goes up at night and each pet reacts in its own way](docs/images/pets-firework.gif) |
-
-**New: run at startup, on Windows and macOS.** Tick **Run at startup** in the menu of the app's icon, in the system tray or the macOS menu bar, or turn it on in **Settings > General**. The app is then ready whenever you sign in. [How it works](#run-at-startup)
-
-![General page in Settings on a Mac, with Run at startup turned on](docs/images/settings-general.png)
-
-**Share one window in Teams, with your drawings on it.** An orange outline that only you can see shows what is being shared. [How it works](#share-one-window-with-its-drawings)
+**Share one window in Teams, with your drawings on it.** An orange outline that only you can see shows what is being shared. [Presenting in Microsoft Teams](#presenting-in-microsoft-teams)
 
 | On your screen | What everyone else sees in Teams |
 |---|---|
 | ![A slide with drawings, the toolbar, and an orange outline around the shared window](docs/images/presenting.png) | ![The same slide and drawings, without the toolbar or the outline](docs/images/presented.png) |
 
-| Explain on a whiteboard | Walk through an idea on a blackboard |
+**Pixel pets for the quiet minutes.** Let them out during a break, while people arrive or while they work on a question, and see what they get up to. [Pets](#pets)
+
+| Sixteen friends, no plan | Light a firework |
 |---|---|
-| ![A right triangle with labelled sides and the formula c² = a² + b² circled in red](docs/images/whiteboard.png) | ![A binary search tree in white, with the path to number 6 in yellow](docs/images/blackboard.png) |
-| **Give feedback without showing names** | **Share a picture as a link** |
-| ![Quiz results with names blacked out, email addresses blurred and a comment highlighted](docs/images/editor.png) | ![The Imgur pop-up with an image link and a page link, each with Copy and Open buttons](docs/images/imgur.png) |
-| **Compare pictures side by side** | **Add emoji to a screenshot** |
-| ![Results of two quizzes, one above the other, with an arrow from an old score to the new one](docs/images/compare.png) | ![Quiz results with clapping, strong arm and target emoji beside the comments, and a party popper](docs/images/emoji.png) |
-| **Number the steps in your own style** | **Find any emoji by name** |
-| ![Numbered markers as outlined circles, a filled square, a plain number and an outlined square, with the style bar above](docs/images/markers.png) | ![Searching for happy in the emoji list](docs/images/emoji-search.png) |
-
-## Contents
-
-- [See it in use](#see-it-in-use)
-- [Install](#install)
-- [Quick start](#quick-start)
-  - [Run at startup](#run-at-startup)
-- [Drawing on the screen](#drawing-on-the-screen)
-- [Screenshots](#screenshots)
-  - [Recording a GIF](#recording-a-gif)
-- [Presenting in Microsoft Teams](#presenting-in-microsoft-teams)
-- [Pets](#pets)
-- [All shortcuts](#all-shortcuts)
-- [Settings](#settings)
-- [Development](#development)
-- [Contributing](#contributing)
-- [Licence](#licence)
-- [Support this project](#support-this-project)
-- [Author](#author)
+| ![Five pixel pets building a tower on each other's heads; it wobbles and falls over](docs/images/pets-tower.gif) | ![A rocket goes up at night and each pet reacts in its own way](docs/images/pets-firework.gif) |
 
 ## Install
 
@@ -131,6 +124,8 @@ Both always show what your system will really do, also if you change it in Task 
 - **macOS says no?** Turn on Ultimate Screen Annotator in **System Settings > General > Login Items**.
 - **Portable version on Windows:** keep the file where it is. After moving or replacing it, turn this on again.
 
+![General page in Settings on a Mac, with Run at startup turned on](docs/images/settings-general.png)
+
 ## Drawing on the screen
 
 ### Tools
@@ -151,6 +146,10 @@ Both always show what your system will really do, also if you change it in Task 
 - A tool's own system-wide shortcut, such as **Ctrl+Alt+P** for the pen, starts drawing with it straight away. Press it again to stop.
 - Drawing works on every connected monitor.
 
+**Number the steps in your own style.** Choose the numbered marker again to go through its six styles, or pick one from the small bar.
+
+![Numbered markers as outlined circles, a filled square, a plain number and an outlined square, with the style bar above](docs/images/markers.png)
+
 ### Highlighter that fits the text
 
 Move the highlighter over a line of text and it takes on the height of that line. Drag, and the stroke stays straight and covers the line neatly even if your hand wobbles. Away from text it draws freely; hold **Shift** to draw freely over text too.
@@ -164,6 +163,10 @@ Turn it on with **F** while drawing (**Ctrl+Alt+F** from any app), and new drawi
 ### Whiteboard and blackboard
 
 **W** and **B** cover the screen with a clean board. Each board keeps its own drawings, separate from those on the screen, until you clear them. Auto-fade leaves boards alone unless you choose otherwise.
+
+| Explain on a whiteboard | Walk through an idea on a blackboard |
+|---|---|
+| ![A right triangle with labelled sides and the formula c² = a² + b² circled in red](docs/images/whiteboard.png) | ![A binary search tree in white, with the path to number 6 in yellow](docs/images/blackboard.png) |
 
 ### Toolbar
 
@@ -209,16 +212,22 @@ Each screenshot opens in its own window, with the same tools and keys as the scr
 - **Black out** (**K**): covers an area with solid black. The safest choice for passwords and names.
 - **A border that adjusts itself:** draw or type past the edge and a border appears to make room, so nothing is cut off. It shrinks back when nothing is out there.
 
-| Choose an emoji | Or search by name |
-|---|---|
-| ![The emoji list, with a search box and common emoji for feedback, pointing, faces and things](docs/images/emoji-list.png) | ![Searching for happy](docs/images/emoji-search.png) |
-
 | Key | Action |
 |---|---|
 | Ctrl+S | Save as PNG in your screenshots folder; again to update the same file |
 | Ctrl+Shift+S | Save as: choose the name and place, PNG or JPEG |
 | Ctrl+C | Copy |
 | Esc | Close. Asks first if you have changes that were neither saved nor copied |
+
+#### Emoji
+
+| Add emoji to a screenshot | Choose one from the list |
+|---|---|
+| ![Quiz results with clapping, strong arm and target emoji beside the comments, and a party popper](docs/images/emoji.png) | ![The emoji list, with a search box and common emoji for feedback, pointing, faces and things](docs/images/emoji-list.png) |
+
+**Find any emoji by name**, here with a search for *happy*:
+
+![Searching for happy in the emoji list](docs/images/emoji-search.png)
 
 ### Comparing pictures
 
@@ -237,7 +246,18 @@ With **Copy automatically** on (the default), the clipboard always holds the lat
 > [!WARNING]
 > **Hiding something private?** The first copy is made before you blur anything. If Windows clipboard history (Win+V) or a clipboard manager is on, that earlier version stays in it. Turn off Copy automatically before taking sensitive screenshots.
 
-### Recording a GIF
+### Uploading to Imgur
+
+Click **Upload to Imgur** in the editor to put the picture online. A pop-up shows the image link and its Imgur page, and the image link is copied to the clipboard, replacing the picture. **Delete from Imgur** in the same pop-up takes it down again; once you close the editor, the app can no longer do that for you.
+
+The first time, you are asked for a Client ID, which Imgur gives to each app or user: [register for one](https://api.imgur.com/oauth2/addclient) with an Imgur account, choose anonymous usage if asked, and paste it in. You can change it later in Settings.
+
+![The Imgur pop-up with an image link and a page link, each with Copy and Open buttons](docs/images/imgur.png)
+
+> [!WARNING]
+> Anyone with the link can see an uploaded picture. Check it for names, grades and other private details first.
+
+## Recording a GIF
 
 Show how something is done instead of describing it.
 
@@ -246,6 +266,10 @@ Show how something is done instead of describing it.
 3. **Drag over the area.** Recording starts straight away. A red outline shows the area, and a small bar shows the time and the size of the file so far.
 4. Press **Alt+Shift+4** again, or click **Stop**. **Discard** throws the recording away.
 
+| Choose the frame rate, then drag over an area | Stop when you are done |
+|---|---|
+| ![Selecting part of a slide, with 5, 10, 15, 20 and 30 frames per second to choose from at the top](docs/images/record-pick.png) | ![A red outline around the recorded area, and a bar with the time, the file size, Stop and Discard](docs/images/record-bar.png) |
+
 The GIF is saved in your screenshots folder and, with **Copy automatically** on, copied as a file. It then opens in a window where you can copy it, drag it into another app, save it elsewhere or delete it.
 
 ![The finished recording, with its size and length, and buttons to delete it, show the file, save it elsewhere or copy it](docs/images/record-result.png)
@@ -253,15 +277,6 @@ The GIF is saved in your screenshots folder and, with **Copy automatically** on,
 - You can draw while recording, also on the whiteboard. Your drawings, the mouse pointer and pets are in the GIF; the toolbar, the outline and the recording bar are not. Recent macOS versions may show them anyway.
 - A recording stops by itself after 2 minutes.
 - A large area full of movement, such as a video, may get fewer frames than you chose. It still plays at the right speed. Such recordings also get large: a smaller area or a lower frame rate helps most.
-
-### Uploading to Imgur
-
-Click **Upload to Imgur** in the editor to put the picture online. A pop-up shows the image link and its Imgur page, and the image link is copied to the clipboard, replacing the picture. **Delete from Imgur** in the same pop-up takes it down again; once you close the editor, the app can no longer do that for you.
-
-The first time, you are asked for a Client ID, which Imgur gives to each app or user: [register for one](https://api.imgur.com/oauth2/addclient) with an Imgur account, choose anonymous usage if asked, and paste it in. You can change it later in Settings.
-
-> [!WARNING]
-> Anyone with the link can see an uploaded picture. Check it for names, grades and other private details first.
 
 ## Presenting in Microsoft Teams
 
@@ -303,7 +318,7 @@ Small companions for the quiet minutes: a coffee break, people joining a call, o
 
 | The pet box | Near a pet: its care bar |
 |---|---|
-| <img src="docs/images/pets-box.png" width="440" alt="The pet box: sixteen pixel pets, fourteen treats, twenty toys and twenty-one things to play together"> | ![The care bar of Mochi the cat, with its needs, its best friend, treats, toys, a trick and Send home](docs/images/pets-care.png) |
+| <img src="docs/images/pets-box.png" width="440" alt="The pet box: sixteen pixel pets, fourteen treats, twenty toys and twenty-one games and seven big projects to play together"> | ![The care bar of Mochi the cat, with its needs, its best friend, treats, toys, a trick and Send home](docs/images/pets-care.png) |
 
 - **They have needs and a character.** Food, energy, fun and cuddles run down, and that decides what a pet wants. It naps, reads, digs for treasure, chases butterflies, grows flowers, sings and much more.
 - **Play with them.** Stroke a pet by moving the mouse over it, click to poke it, or drag it to carry and throw it. Wiggle the mouse near the ground and they hunt it. Hold a treat out of reach for too long and they sulk.
@@ -322,6 +337,54 @@ None of this gets in your way: nothing new starts while you draw or play with th
 ### Friends
 
 Every pet has its own idea of fun, and every friend takes it differently. The more they play together, the closer they get; the care bar shows who a pet's best friend is.
+
+Some pairs have something special: the cat and the dog argue and make up, the dragon and the fox make fireworks, the penguin and the axolotl slide in figures, the ninja and the robot fight a very serious duel, and the kangaroo and the koala play cricket.
+
+| Floating in a bubble | Flying on a dragon |
+|---|---|
+| ![An axolotl blows a huge bubble that carries the cat up](docs/images/pets-bubble.gif) | ![A bunny rides on the back of a flying dragon](docs/images/pets-flight.gif) |
+
+### Games for everyone
+
+With three or more, they start group games by themselves. Or choose one under **Play together** in the pet box. Most take less than a minute: a band, a pet tower, a conga line, hide and seek, school, a campfire, a race, jump rope, keeping the ball up, statues, the wave, fireworks or a sleepover. Or something wilder: tug of war, musical chairs, a talent show, a pillow fight, dominoes, a train ride, a trip into space, or one of them turns into a giant.
+
+| Hide and seek | Playing school |
+|---|---|
+| ![Three pets hide in cardboard boxes while the fox counts and then looks for them](docs/images/pets-hide.gif) | ![The penguin teaches at a small blackboard; one pupil raises a paw and another falls asleep](docs/images/pets-school.gif) |
+| **Stories by the campfire** | **Dancing to the radio** |
+| ![Five pets around a fire at night, one of them telling a story](docs/images/pets-campfire.gif) | ![Six pets dance around a radio, each in its own style](docs/images/pets-radio.gif) |
+| **A giant in a cardboard city** | **A trip into space** |
+| ![A giant puppy knocks over cardboard houses, until its friends tickle it and it shrinks](docs/images/pets-giant.gif) | ![Five pets take off in a rocket, float among planets and stars, and come home by umbrella](docs/images/pets-space.gif) |
+
+### Big projects
+
+Some things take longer. Choose one under **Big projects** in the pet box, or wait: now and then they start one by themselves. Each takes three to four minutes and needs three pets or more.
+
+A faint outline shows what it is going to be, and fills in as they carry, lift, hammer and paint each part into place. The care bar of a pet shows how far they are. Pick one up, give it a treat or let another pet in: whoever is free takes the next job, and those who were called away come back to it.
+
+![The giant robot in four steps: the empty hangar with its outline, its bones, half of its armour, and finished with one pet on its head](docs/images/project-steps.png)
+
+| Project | Part by part | And then |
+|---|---|---|
+| Giant robot | A hangar, the bones, nineteen plates of armour, a shield and a blaster. The crane runs on whoever is in the wheel | It opens its eyes, takes its first steps, flies, fires fireworks and dances with everyone |
+| Spaceship | Steel rings lifted by crane and welded, then flaps, windows and black tiles | Three, two, one: it takes off with one of them at the window, and lands on its tail |
+| Pyramid | Stone after stone, and the golden top is passed up from paw to paw | Night falls, a door opens, and someone in bandages wants to dance |
+| Four seasons | They plant a tree and water it until it is huge, pick its apples and rake up its leaves | A jump into the pile, then snow, a snowman, lights and presents |
+| Sea voyage | They build a ship and sail along the line on the map | Dolphins, a storm, a hungry octopus with eight arms, and a treasure |
+| Portrait | One sits still, the others sketch and paint square by square, with a short paint fight | They sign with their paws, and the cloth comes off |
+| Machine | Dominoes, a marble run, a seesaw, a bell and more, all along the screen. Then somebody sneezes | One push, and everything goes off in a row. Well, nearly |
+
+| A pyramid | A sea voyage |
+|---|---|
+| ![Pets carry stone after stone up a growing pyramid, pass the golden top along, and a mummy comes out to dance](docs/images/project-pyramid.gif) | ![Pets build a ship, sail through a storm, make friends with a giant octopus and dig up a treasure](docs/images/project-voyage.gif) |
+| **A tree through four seasons** | **A portrait** |
+| ![Pets plant a tree, water it, pick its apples, jump in its leaves and hang lights in it](docs/images/project-seasons.gif) | ![Pets paint a big portrait of one of them, square by square, and unveil it](docs/images/project-portrait.gif) |
+
+**A chain reaction**
+
+![Pets set up dominoes, a marble run and more along the screen, and start it all with one push](docs/images/project-machine.gif)
+
+### Who is who
 
 | Pet | What it does with a friend | How it takes a surprise |
 |---|---|---|
@@ -342,32 +405,7 @@ Every pet has its own idea of fun, and every friend takes it differently. The mo
 | Ruby the redback spider | Spins a swing and pushes them | Applauds with many legs |
 | Sir Stache the gentleman | Offers a rose and leads a waltz | Straightens his moustache and tips his hat |
 
-Some pairs have something special: the cat and the dog argue and make up, the dragon and the fox make fireworks, the penguin and the axolotl slide in figures, the ninja and the robot fight a very serious duel, and the kangaroo and the koala play cricket.
-
-| Floating in a bubble | Flying on a dragon |
-|---|---|
-| ![An axolotl blows a huge bubble that carries the cat up](docs/images/pets-bubble.gif) | ![A bunny rides on the back of a flying dragon](docs/images/pets-flight.gif) |
-
-### Four from Australia
-
-- **Tilly** the kangaroo crosses the screen in huge leaps, with a joey in her pouch.
-- **Banjo** the koala grows a gum tree, climbs it, eats a few leaves and sleeps until he falls out.
-- **Ruby** the redback spider walks on two legs and has six arms to wave with. She climbs a thread and spins a web, or a swing for a friend.
-- **Sir Stache** is a gentleman with a top hat, thick glasses and a moustache. He has tea in the afternoon, strolls about with a cane and leads a waltz. Poke him and he says how do you do; when it rains he puts up an umbrella, and to music he tap-dances.
-
-| Travelling by pouch | Cricket, with a sleepy batter |
-|---|---|
-| ![A cat rides in the pouch of a jumping kangaroo](docs/images/pets-pouch.gif) | ![A kangaroo bowls and a koala bats, once in its sleep](docs/images/pets-cricket.gif) |
-
-| A swing made of silk | Up a gum tree |
-|---|---|
-| ![A redback spider in a sports shirt pushes a bunny on a swing](docs/images/pets-swing.gif) | ![A koala climbs a gum tree, falls asleep and drops to the ground](docs/images/pets-gumtree.gif) |
-
-| Spinning a web | Out for a stroll |
-|---|---|
-| ![A redback spider in a sports shirt hangs on a thread and spins a web around itself](docs/images/pets-web.gif) | ![A red gentleman walks with a cane, tips his hat to a koala and twirls the cane](docs/images/pets-stroll.gif) |
-
-### The special four
+#### The special four
 
 Soda, Yume, Pico and Kuro are no ordinary animals. Soda splits into small jellies and pretends to be other pets. Yume floats, disappears and turns up somewhere else, upside down. Pico flies on rocket boots. Kuro trains with shadow clones, and leaves you with a log when you poke it.
 
@@ -377,19 +415,22 @@ Soda, Yume, Pico and Kuro are no ordinary animals. Soda splits into small jellie
 | **Pico and its pilot** | **Which one is Kuro?** |
 | ![A bunny rides on the head of the robot, which fires its fist](docs/images/pets-mecha.gif) | ![Three ninja hamsters change places, and the lamb has to guess](docs/images/pets-guess.gif) |
 
-### All together
+#### Four from Australia
 
-With three or more, they start group games by themselves. Or choose one under **Play together** in the pet box: a band, a pet tower, a conga line, hide and seek, school, a campfire, a race, jump rope, keeping the ball up, statues, the wave, fireworks or a sleepover. Or something wilder: tug of war, musical chairs, a talent show, a pillow fight, dominoes, a train ride, a trip into space, or one of them turns into a giant.
+- **Tilly** the kangaroo crosses the screen in huge leaps, with a joey in her pouch.
+- **Banjo** the koala grows a gum tree, climbs it, eats a few leaves and sleeps until he falls out.
+- **Ruby** the redback spider walks on two legs and has six arms to wave with. She climbs a thread and spins a web, or a swing for a friend.
+- **Sir Stache** is a gentleman with a top hat, thick glasses and a moustache. He has tea in the afternoon, strolls about with a cane and leads a waltz. Poke him and he says how do you do; when it rains he puts up an umbrella, and to music he tap-dances.
 
-| A giant in a cardboard city | A trip into space |
+| Travelling by pouch | Cricket, with a sleepy batter |
 |---|---|
-| ![A giant puppy knocks over cardboard houses, until its friends tickle it and it shrinks](docs/images/pets-giant.gif) | ![Five pets take off in a rocket, float among planets and stars, and come home by umbrella](docs/images/pets-space.gif) |
-
-| Hide and seek | Playing school |
-|---|---|
-| ![Three pets hide in cardboard boxes while the fox counts and then looks for them](docs/images/pets-hide.gif) | ![The penguin teaches at a small blackboard; one pupil raises a paw and another falls asleep](docs/images/pets-school.gif) |
-| **Stories by the campfire** | **Dancing to the radio** |
-| ![Five pets around a fire at night, one of them telling a story](docs/images/pets-campfire.gif) | ![Six pets dance around a radio, each in its own style](docs/images/pets-radio.gif) |
+| ![A cat rides in the pouch of a jumping kangaroo](docs/images/pets-pouch.gif) | ![A kangaroo bowls and a koala bats, once in its sleep](docs/images/pets-cricket.gif) |
+| **A swing made of silk** | **Up a gum tree** |
+| ![A redback spider in a sports shirt pushes a bunny on a swing](docs/images/pets-swing.gif) | ![A koala climbs a gum tree, falls asleep and drops to the ground](docs/images/pets-gumtree.gif) |
+| **Spinning a web** | **Out for a stroll** |
+| ![A redback spider in a sports shirt hangs on a thread and spins a web around itself](docs/images/pets-web.gif) | ![A red gentleman walks with a cane, tips his hat to a koala and twirls the cane](docs/images/pets-stroll.gif) |
+| **Time for tea** | **May I have this dance?** |
+| ![A red gentleman with a top hat, thick glasses and a moustache sips tea at a small table](docs/images/pets-tea.gif) | ![The gentleman offers a bunny a rose, and they waltz around each other](docs/images/pets-waltz.gif) |
 
 ### Treats and toys
 
@@ -432,12 +473,12 @@ Click one in the pet box or care bar to give it, or drag it to where you want it
 | Flying saucer | Train with a looping |
 |---|---|
 | ![A flying saucer beams up a puppy, which comes back wearing antennas](docs/images/pets-ufo.gif) | ![Four pets ride a cardboard train through a looping and into the wall](docs/images/pets-train.gif) |
+| **Bubble gum** | **Star candy** |
+| ![A dog blows a gum bubble and floats up with it](docs/images/pets-gum.gif) | ![A lamb glows with power and races through the air](docs/images/pets-candy.gif) |
+
+**Sun and rain together make a rainbow**
 
 ![Sun and rain together make a rainbow; pets jump in the puddles or hold an umbrella](docs/images/pets-weather.gif)
-
-| Bubble gum | Star candy |
-|---|---|
-| ![A dog blows a gum bubble and floats up with it](docs/images/pets-gum.gif) | ![A lamb glows with power and races through the air](docs/images/pets-candy.gif) |
 
 ### Where they live
 
@@ -542,7 +583,7 @@ No Mac to build on? Run the **Build** workflow from the [Actions tab](https://gi
 | `src/editor` | The screenshot editor |
 | `src/gif` | Recording a GIF: the recording bar, the worker that takes the pictures, and the result. `src/shared/gif.js` writes the file |
 | `src/picker` | Choosing an area or a window |
-| `src/pets` | The pets: `world.js` (gravity and the user's hand), `mind.js` (what they want and do), `agenda.js` (what happens by itself), `friends.js` (games for two), `parties.js`, `games.js` and `group.js` (games for all), `specials.js` and `locals.js` (what only the special four and the Australians can do), `toys.js`, `outdoors.js` and `playthings.js`, `body.js` (smooth movement), `sprite.js`, `creatures.js`, `australians.js` and `props.js` (the pixel art), and their windows |
+| `src/pets` | The pets: `world.js` (gravity and the user's hand), `mind.js` (what they want and do), `agenda.js` (what happens by itself), `friends.js` (games for two), `parties.js`, `games.js` and `group.js` (games for all), `specials.js` and `locals.js` (what only the special four and the Australians can do), `projects` (the big projects: `site.js` runs the work, the others say what is built), `toys.js`, `outdoors.js` and `playthings.js`, `body.js` (smooth movement), `sprite.js`, `creatures.js`, `australians.js`, `shapes.js` and `props.js` (the pixel art), and their windows |
 | `src/toolbar`, `src/settings` | The toolbar and the settings window |
 | `src/shared` | Actions and default shortcuts, settings rules, icons |
 
