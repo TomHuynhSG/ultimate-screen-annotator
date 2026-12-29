@@ -192,7 +192,7 @@ step('five of them: toys, and playing together', async () => {
   await shot(bar, 'pets-box');
   // A rocket, dragged onto the screen and clicked.
   await dragOut('[data-take=firework]', bounds().x + 900, bounds().y + bounds().height - 60);
-  await until(async () => (await look()).every((p) => p.task === 'firework'), 'everyone to watch', 6000);
+  await until(async () => (await look()).every((p) => p.task === 'toy-firework'), 'everyone to watch', 6000);
   const bursts = () => js(it.pets.stage, `import('./stage.js').then((m) => m.world.bursts)`);
   await until(async () => await bursts() > 0, 'the firework');
   await sleep(250);
@@ -206,7 +206,7 @@ step('five of them: toys, and playing together', async () => {
   await until(async () => (await look()).some((p) => p.task === 'shock'), 'them to jump');
   for (const game of ['band', 'tower']) {
     await js(bar, `document.querySelector('[data-what=${game}]').click()`);
-    await until(async () => (await look()).filter((p) => p.task === game).length >= 4, `the ${game}`, 9000);
+    await until(async () => (await look()).filter((p) => p.task === game).length === 5, `the ${game}`, game === 'band' ? 9000 : 2500); // the second one ends the first
     await sleep(game === 'band' ? 7000 : 9500);
     await shot(it.pets.stage, `pets-${game}`);
   }
@@ -216,6 +216,29 @@ step('five of them: toys, and playing together', async () => {
   it.runAction('clearPets');
   await until(() => !it.pets.stage, 'an empty screen');
   it.runAction('pets');
+});
+
+step('the special ones, in the sun and in the rain', async () => {
+  await moveTo(bounds().x + 300, bounds().y + 60);
+  if (!it.pets.bar?.isVisible()) it.runAction('pets');
+  await until(() => it.pets.bar?.isVisible(), 'the pet box');
+  await sleep(200);
+  const wanted = ['slime', 'ghost', 'robot', 'ninja'];
+  for (const id of wanted) await js(it.pets.bar, `document.querySelector('[data-take="pet:${id}"]') && 1`).then(() => dragOut(`[data-take="pet:${id}"]`, bounds().x + 450 + wanted.indexOf(id) * 130, bounds().y + bounds().height - 250));
+  for (const id of wanted) await lands(id);
+  await dragOut('[data-take=sun]', bounds().x + 520, bounds().y + bounds().height - 420);
+  await dragOut('[data-take=raincloud]', bounds().x + 860, bounds().y + bounds().height - 420);
+  await until(async () => (await look()).some((p) => p.task === 'toy-sun' || p.task === 'toy-raincloud'), 'them to go there');
+  await sleep(4500);
+  await shot(it.pets.stage, 'pets-weather');
+  const sun = await js(it.pets.stage, `import('./stage.js').then((m) => { const s = m.world.items.find((i) => i.type === 'sun'); return { x: s.x, y: s.y }; })`);
+  await moveTo(bounds().x + sun.x, bounds().y + sun.y);
+  await until(() => js(it.pets.stage, `import('./stage.js').then((m) => m.world.wantsMouse)`), 'the sun to be clickable');
+  for (const type of ['mouseDown', 'mouseUp']) send(it.pets.stage, type, sun.x, sun.y);
+  await until(() => js(it.pets.stage, `import('./stage.js').then((m) => m.world.items.some((i) => i.night))`), 'the moon');
+  it.runAction('clearPets');
+  await until(() => !it.pets.stage, 'an empty screen');
+  if (it.pets.bar?.isVisible()) it.runAction('pets');
 });
 
 step('presenting: they move into the window, and students see them', { skip: process.platform !== 'win32' }, async () => {

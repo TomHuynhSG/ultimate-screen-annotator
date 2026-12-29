@@ -49,6 +49,37 @@ export function* answer(p, w, o) {
         if (w.random() < 0.1) w.bit(w.pick(['soap1', 'soap2']), p.x + w.between(-10, 10) * u, p.y - 20 * u, { vy: -12, wave: 7, life: 1.8 });
       });
       break;
+    case 'slime': // falls apart into a puddle, and pulls itself together
+      yield* during(1.5, (t) => { p.stretchTo = -0.32 * Math.sin(Math.min(1, t / 1.5) * Math.PI); p.pose = { body: 'lie', eyes: t < 0.7 ? 'wide' : 'happy', mouth: 'wow' }; });
+      p.stretchTo = 0; p.squash = -0.8;
+      yield* during(1, (t) => { p.angle = Math.sin(t * 16) * 0.14 * (1 - t); p.pose = { body: 'stand', eyes: 'happy', mouth: 'open', tail: Math.sin(t * 16) * 2 }; });
+      p.angle = 0;
+      break;
+    case 'ghost': // goes pale, and through the floor
+      yield* during(0.9, (t) => { p.fade = 0.3; p.pose = { body: 'stand', eyes: 'wide', mouth: 'wow', paw: 'up', bob: wave(t, 14) }; });
+      p.fade = 0;
+      yield* during(0.6, () => { p.pose = { body: 'lie' }; });
+      p.fade = 1;
+      yield* during(1.2, (t) => { p.angle = ease(t / 1.1) * 2 * Math.PI * p.dir; p.pose = { body: 'hang', eyes: 'happy', mouth: 'open' }; });
+      p.angle = 0;
+      break;
+    case 'robot': // does not compute. Then it does
+      yield* during(1.1, (t) => { p.angle = Math.sin(t * 40) * 0.05; p.pose = { body: 'stand', eyes: 'dizzy', mouth: 'flat', headX: wave(t, 14) * 2 - 1, tail: wave(t, 10) * 2 }; });
+      p.angle = 0;
+      w.above(p, 'bulb', { vy: -6 });
+      yield* rest(p, w, 0.7, { body: 'stand', eyes: 'wide', mouth: 'flat' }, still);
+      yield* during(1.1, (t) => { p.pose = { body: 'stand', paw: 'up', eyes: 'love', mouth: 'open', bob: wave(t, 5) * 2 }; });
+      break;
+    case 'ninja': // gone in a puff of smoke, back in another
+      for (let i = 0; i < 7; i++) w.bit('smoke', p.x + w.between(-9, 9) * u, p.y - w.between(2, 24) * u, { vy: -10, life: 0.6 });
+      p.fade = 0;
+      yield* during(0.7, () => { p.pose = { body: 'stand' }; });
+      p.fade = 1;
+      for (let i = 0; i < 5; i++) w.bit('smoke', p.x + w.between(-9, 9) * u, p.y - w.between(2, 24) * u, { vy: -10, life: 0.5 });
+      yield* during(1.1, () => { p.pose = { body: 'stand', paw: 'wave2', eyes: 'half', mouth: 'smile' }; }); // cannot surprise a ninja
+      hearts(w, p, 1);
+      yield* rest(p, w, 0.6, HAPPY, still);
+      break;
     default: // the lamb hides in its wool, then looks if it is safe
       yield* during(1.2, (t) => { p.stretchTo = -0.12 * ease(t * 4); p.pose = { body: 'lie', eyes: 'shut', headY: 2, headX: -2 }; });
       p.stretchTo = 0;
@@ -59,7 +90,7 @@ export function* answer(p, w, o) {
 }
 
 /** Sit on a friend: `seat` is how high, in art pixels. Keeps up until told to get off. */
-function* ride(p, w, o, duo, { seat, back = 4, pose }) {
+export function* ride(p, w, o, duo, { seat, back = 4, pose }) {
   const u = w.scale, from = p.x;
   yield* during(0.45, (t) => { // hops on
     const k = ease(t / 0.45), x = o.x - o.dir * back * u;

@@ -67,6 +67,7 @@ window.addEventListener('resize', fit);
 let drawn = null, last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
+  if (now - last < 13) return; // a fast screen: about sixty times a second is what everything is made for
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   if (!place || place.asleep) return;

@@ -1,6 +1,8 @@
 // The pixel art. A pet is put together from parts for each pose, so that every animation works
 // for every pet. No DOM in here: a sprite is { width, height, data } with RGBA bytes.
 
+import { ghost, ninja, robot, slime, topping } from './creatures.js';
+
 export const GRID = 48;            // sprites are square
 export const FOOT = { x: 24, y: 42 }; // the point of a sprite that stands on the ground
 
@@ -29,7 +31,25 @@ const LOOKS = {
   penguin: {
     base: '#4a6a94', dark: '#36507a', pale: '#ffffff', mark: '#5f82ae', inner: '#ffb638', soft: '#24375a', line: '#1b2742', blush: '#ffa9a0', nose: '#ffb638',
   },
+  slime: { // melon soda
+    base: '#a8e86a', dark: '#7ccb4c', pale: '#d9f7a6', soft: '#5fa53c', line: '#2f6b33', blush: '#ff9d8c', nose: '#5fa53c', iris: '#2f9b57',
+    fizz: '#effcd0', shine: '#ffffff', cream: '#fffaf0', creamy: '#ecdcc8', cherry: '#f0445c', cherries: '#c02c48', stalk: '#6b8f3a',
+  },
+  ghost: {
+    base: '#f3efff', dark: '#d3c8f6', pale: '#ffffff', mark: '#4fb4f7', inner: '#bdeaff', soft: '#a597dc', line: '#5b4c94', blush: '#ff9fc4', nose: '#a597dc', iris: '#8a6cf0',
+    thin: '#b9adee', star: '#ffc94a',
+  },
+  robot: {
+    base: '#f7f8fc', dark: '#cfd6e6', soft: '#8f9ab5', line: '#2a3350', glass: '#1d2b4a', glare: '#4a6390', light: '#74f3e6', lamp: '#ffe066',
+    red: '#ff7d5c', red2: '#df5f42', metal: '#9aa6c0', teal: '#45c4b8', fire: '#ffab3d',
+  },
+  ninja: {
+    base: '#4b4a72', dark: '#37365a', pale: '#fff0dc', mark: '#5f5e8c', inner: '#f8aeb0', soft: '#2a2948', line: '#1c1a30', blush: '#ff9a8c', nose: '#d9717a', iris: '#d9663a',
+    fur: '#eeb272', scarf: '#ee4a5a', scarf2: '#c23048', gold: '#e8b84a',
+  },
 };
+/** What can be seen through, and how much of it is there. */
+const CLEAR = { slime: { base: 205, dark: 220, pale: 225 }, ghost: { base: 235, dark: 215, thin: 150 } };
 const INK = '#2b1d22', SHINE = '#ffffff', TONGUE = '#f0788a', BOOK = '#3f7fd0', PAGE = '#fff8e6', TEAR = '#7cc8f5';
 
 /** How a pet can look. Whatever a pose leaves out is as here. */
@@ -48,6 +68,7 @@ const NEUTRAL = {
   paw: '',       // wave, wave2, lick, up
   pawX: 0, pawY: 0, // on its way there
   prop: '',      // book
+  as: '',        // disguised as another pet
   wings: 0,      // 1: up, 2: down
 };
 
@@ -82,12 +103,13 @@ class Canvas {
     }
   }
 
-  image() {
+  /** `clear`: how opaque some colours are. */
+  image(clear = {}) {
     const data = new Uint8ClampedArray(GRID * GRID * 4);
     this.pixels.forEach((c, i) => {
       if (!c) return;
       const n = parseInt(c.slice(1), 16);
-      data.set([n >> 16, (n >> 8) & 255, n & 255, 255], i * 4);
+      data.set([n >> 16, (n >> 8) & 255, n & 255, clear[c] ?? 255], i * 4);
     });
     return { width: GRID, height: GRID, data };
   }
@@ -172,10 +194,26 @@ function face(c, look, pose, x, y, { nose = true, gap = 7 } = {}) {
 const HEAD = { stand: [4, -15], sit: [2, -18], lie: [6, -8], hang: [1, -23], climb: [2, -20], back: [8, -6] };
 
 /** Where heads are for each posture, and paws beside the head for what they do. */
-export const HEADS = { other: HEAD, penguin: { stand: [1, -20], sit: [1, -18], lie: [6, -9], hang: [1, -20], climb: [1, -20], back: [6, -9] } };
+export const HEADS = {
+  other: HEAD,
+  penguin: { stand: [1, -20], sit: [1, -18], lie: [6, -9], hang: [1, -20], climb: [1, -20], back: [6, -9] },
+  slime: { stand: [0, -10], sit: [0, -9], lie: [0, -6], hang: [0, -12], climb: [1, -12], back: [0, -6] },
+  ghost: { stand: [0, -16], sit: [0, -15], lie: [4, -11], hang: [0, -18], climb: [1, -18], back: [4, -11] },
+  robot: { stand: [0, -23], sit: [0, -20], lie: [6, -9], hang: [0, -23], climb: [0, -22], back: [6, -9] },
+  ninja: { stand: [1, -19], sit: [1, -17], lie: [6, -9], hang: [1, -20], climb: [1, -20], back: [6, -9] },
+};
+/** From the middle of the head up to where a hat sits. */
+const HATS = { lamb: 11.5, slime: 12, ghost: 11, robot: 10, ninja: 10 };
+export const hatOf = (id) => HATS[id] ?? 9;
+/** Which of the tables above is for this pet. */
+export const anatomy = (id) => (HEADS[id] ? id : 'other');
 export const PAWS = {
   other: { rest: [5, 11], wave: [10, -5], wave2: [9, -1], lick: [3, 5], up: [9, -2] },
   penguin: { rest: [8, 13], wave: [11, -1], wave2: [12, 3], lick: [4, 5], up: [10, 3] },
+  slime: { rest: [9, 5], wave: [13, -5], wave2: [14, -2], lick: [6, 5], up: [13, -5] },
+  ghost: { rest: [9, 7], wave: [13, -4], wave2: [13, 0], lick: [5, 6], up: [12, -5] },
+  robot: { rest: [9, 15], wave: [14, -5], wave2: [15, 0], lick: [5, 9], up: [14, -5] },
+  ninja: { rest: [7, 13], wave: [12, -5], wave2: [12, 0], lick: [5, 7], up: [11, -5] },
 };
 
 function tail(c, look, pose, kind, x, y) {
@@ -499,19 +537,33 @@ function book(c, pose) {
 const poseKeys = Object.keys(NEUTRAL);
 export const poseKey = (kind, pose) => `${kind}|${poseKeys.map((k) => pose[k] ?? NEUTRAL[k]).join(',')}`;
 
+/** The shape of another pet in this one's own colours. Nobody is fooled for long. */
+function disguise(kind, shape) {
+  const own = LOOKS[kind], tones = { base: own.base, dark: own.dark, pale: own.pale, mark: own.soft, inner: own.pale, soft: own.soft, line: own.line };
+  return { ...LOOKS[shape], ...tones, blush: own.blush, iris: own.iris, fur: own.pale, thin: own.dark, scarf: own.soft, scarf2: own.dark, metal: own.soft, red: own.soft, red2: own.dark, cream: own.pale };
+}
+
 export function petSprite(kind, given = {}) {
-  const pose = { ...NEUTRAL, ...given }, look = LOOKS[kind], c = new Canvas();
-  if (kind === 'penguin') penguin(c, look, pose); else quadruped(c, look, pose, kind);
+  const pose = { ...NEUTRAL, ...given }, shape = pose.as || kind, c = new Canvas();
+  const look = shape === kind ? LOOKS[kind] : disguise(kind, shape);
+  const make = { slime, ghost, robot, ninja }[shape];
+  if (make) make(c, look, pose, { at: HEADS[shape][pose.body] ?? HEADS[shape].stand, paws: PAWS[shape], face: (x, y) => face(c, look, pose, x, y) });
+  else if (shape === 'penguin') penguin(c, look, pose);
+  else quadruped(c, look, pose, shape);
+  if (shape !== kind) { // it always gives itself away
+    const [x, y] = HEADS[anatomy(shape)][pose.body] ?? HEADS[anatomy(shape)].stand;
+    topping(c, LOOKS[kind], pose, x + pose.headX, Math.round(y + pose.headY - pose.bob - hatOf(shape) + 1));
+  }
   if (pose.prop === 'book') book(c, pose);
   c.outline(look.line);
-  return c.image();
+  return c.image(Object.fromEntries(Object.entries(CLEAR[kind] ?? {}).map(([name, much]) => [LOOKS[kind][name], much])));
 }
 
 // ------------------------------------------------------------- small things
 
 const COLORS = {
   k: '#3a2530', w: '#ffffff', r: '#e8425a', R: '#b62843', p: '#ff9db3', o: '#ff9838', O: '#d96f1c', y: '#ffd84a', Y: '#e5ac25',
-  g: '#58b95a', G: '#347f45', b: '#5aa9ee', B: '#2f74bd', c: '#d99a55', C: '#a8692f', d: '#5b3220', v: '#b98cf0', V: '#8155c4', s: '#dfe7ee', S: '#a9b8c6', n: '#8b5e3c',
+  m: '#a8e86a', g: '#58b95a', G: '#347f45', b: '#5aa9ee', B: '#2f74bd', c: '#d99a55', C: '#a8692f', d: '#5b3220', v: '#b98cf0', V: '#8155c4', s: '#dfe7ee', S: '#a9b8c6', n: '#8b5e3c',
 };
 
 const ART = {
@@ -566,6 +618,27 @@ const ART = {
   wreath: ['..p...w..', '.pyp.wyw.', 'g.pggGwgp', '.gGg.gGpy', '.......gp'],
   puff1: ['rr', 'rr'], puff2: ['yy', 'yy'], puff3: ['bb', 'bb'], puff4: ['gg', 'gg'], puff5: ['vv', 'vv'], puff6: ['pp', 'pp'],
   cord: ['cc', 'CC'],
+  mini1: ['...kk...', '..krrk..', '..kwwk..', '.kwwwwk.', 'kmmmmmmk', 'kmkmmkmk', 'kmmmmmmk', '.kkkkkk.'],
+  mini2: ['...kk...', '..krrk..', '.kwwwwk.', '.kmmmmk.', '.kkmmkk.', '.kmmmmk.', '.kmmmmk.', '..kkkk..'],
+  wisp1: ['...b..', '..bb..', '.bbwb.', '.bwwb.', '.bwwbb', '..bbb.'],
+  wisp2: ['..b...', '..bb..', '.bwbb.', '.bwwb.', 'bbwwb.', '.bbb..'],
+  smoke: ['..www...', '.wwwwww.', 'wwwwwsww', 'wwwwwwss', '.swwwss.', '..ssss..'],
+  sun: ['..........YY..........', '..........YY..........', '...Y..............Y...', '....Y..kkkkkkkk..Y....', '.....kkyyyyyyyykk.....', '....kyywwyyyyyyyyk....', '....kywwyyyyyyyyyk....', '...kyywyyyyyyyyyYYk...', '...kyyyykyyyykyyyYk...', '...kyyyykyyyykyyyYk...', 'YY.kyypyyyyyyyypyYk.YY', 'YY.kyyyyykyykyyyyYk.YY', '...kyyyyyykkyyyyyYk...', '...kyyyyyyyyyyyyYYk...', '....kyyyyyyyyyyYYk....', '....kYyyyyyyyyYYYk....', '.....kkYYYYYYYYkk.....', '....Y..kkkkkkkk..Y....', '...Y..............Y...', '..........YY..........', '..........YY..........'],
+  fullmoon: ['.....kkkkkkkk.....', '...kkwwwwwwwwkk...', '..kwwwwwwwwwwwwk..', '.kwwwsswwwwwwwwwk.', '.kwwwsswwwwwwwssk.', 'kwwwwwwwwwwwwwsssk', 'kwwwwwwwwwwwwwwssk', 'kwwkkkwwwwkkkwwwsk', 'kwwwwwwwwwwwwwwwsk', 'kwwwpwwwwwwpwwwssk', 'kwwwwwkkkwwwwwwssk', 'kwswwwwwwwwwwwsssk', '.kwwwwwwwsswwssSk.', '.kswwwwwwsswsssSk.', '..kssswwwwsssSSk..', '...kkssssssSSkk...', '.....kkkkkkkk.....'],
+  raincloud: ['.........kkkkkk...........', '.......kkssssssk..kkkk....', '......kssssssssskkssssk...', '...kkkssssssssssssssssskk.', '..kssssssssssssssssssssssk', '.kssssskkssssskksssssssssk', '.kssssskkssssskkssssssssSk', '.ksssspsssskssssspsssssSSk', '.kSssssssskskssssssssssSSk', '..kSSssssssssssssssssSSSk.', '...kkSSSSSSSSSSSSSSSSSkk..', '.....kkkkkkkkkkkkkkkkk....'],
+  rain: ['b', 'b', 'B'], splash: ['b..b', '.bb.'],
+  bolt: ['....kkkkk', '...kyyyk.', '..kyyyk..', '.kyyyk...', 'kyyyykkk.', 'kkkyyyyk.', '..kyyyk..', '.kyyyk...', '.kyyk....', 'kyyk.....', 'kyk......', 'kk.......'],
+  trampoline: ['.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.', 'kbbbbvvvvvvvvvvvvvvvvvvvvvvbbbbk', 'kBBBBVVVVVVVVVVVVVVVVVVVVVVBBBBk', '.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.', '...kSk....................kSk...', '...kSk....................kSk...', '..kSk......................kSk..', '..kSk......................kSk..', '..kkk......................kkk..'],
+  trampoline2: ['.kkkkkk..................kkkkkk.', 'kbbbbvvkkkk..........kkkkvvbbbbk', 'kBBBBVVvvvvkkkkkkkkkkvvvvVVBBBBk', '.kkkkkkVVVVvvvvvvvvvvVVVVkkkkkk.', '...kSk.kkkkVVVVVVVVVVkkkk.kSk...', '...kSk.....kkkkkkkkkk.....kSk...', '..kSk......................kSk..', '..kSk......................kSk..', '..kkk......................kkk..'],
+  umbrella: ['...........kk...........', '........kkkrrkkk........', '......kkrrwrrwrrkk......', '....kkrrrwwrrwwrrrkk....', '...krrrrrwwrrwwrrrrrk...', '..krrrrrwwwrrwwwrrrrrk..', '.krrrrrrwwwrrwwwrrrrrrk.', 'krrkkrrkkwkkkkwkkrrkkrrk', 'kkk..kk..k.kk.k..kk..kkk', '...........kk...........', '...........nn...........', '...........nn...........', '...........nn...........', '...........nn...........', '...........nn...........', '...........nn...........', '...........nn...........', '...........nnn..........'],
+  leaf: ['........kkkkkk..........', '.....kkkggggggkkk.......', '...kkggggGggggggGkk.....', '..kgggggggGgggGggggkk...', '.kggggggggGggGgggggggk..', 'kgggggggggGGgggggggggggk', '.kkgggGGGGGGGGGGggggkkk.', '...kkkkkkkkGkkkkkkkk....', '..........kGk...........', '..........kGk...........', '..........kGk...........', '..........kGk...........', '..........kGk...........', '..........kGk...........', '..........kGk...........', '..........kGk...........', '..........kGk...........', '..........kGk...........', '..........kGk...........', '..........kGk...........', '..........kGk...........', '..........kGk...........', '..........kGk...........', '..........kGk...........', '...........kGk..........', '...........kGk..........', '...........kGk..........', '............k...........'],
+  shades: ['kkkkkkkkkkkkkkk', 'kkwkkkk.kkwkkkk', '.kkwkk...kkwkk.', '..kkk.....kkk..'],
+  icecream: ['....kkkk....', '..kkppppkk..', '.kpwwppppPk.', '.kpwpppppPk.', 'kpppppppppPk', 'kppppppppPPk', '.kkpkpppkkk.', '.kckckkkcck.', '..kcCccCck..', '..kcccCcck..', '...kcCcck...', '...kccCck...', '....kcck....', '.....kk.....'],
+  candy: ['.....kk.....', '....kyyk....', '....kyyk....', 'kkkkywyykkkk', 'kyyywwyyyyyk', '.kyywyyyyYk.', '..kyyyyyYk..', '..kyyyyyYk..', '.kyyyYYyyYk.', '.kyyYkkYyYk.', '.kYkk..kkYk.', '..k......k..'],
+  ice: ['.BBBBBBBBBBBBBBBBBBBBBBBBBBBBB.', ...Array.from({ length: 30 }, (_, y) => `B${[...Array(29)].map((_, x) => ((x + y === 14 || x + y === 15 || x + y === 19) ? 'w' : (y === 29 || x === 28) ? 'b' : '.')).join('')}B`), '.BBBBBBBBBBBBBBBBBBBBBBBBBBBBB.'],
+  shard: ['.w.', 'wbb', '.b.'],
+  log: ['.kkkkkkkkkkkkkkk..', 'kcckCCCnCCCCCCCCk.', 'kcckCCCCCCnCCCCCCk', 'kcdkCCnCCCCCCCkGkk', 'kcckCCCCCnCCCCCGgk', 'kcckCCCCCCCCCCCCk.', '.kkkkkkkkkkkkkkk..'],
+  fist: ['.kkkkk.', 'krrrrrk', 'krwrrrk', 'krrrrrk', 'kRRRRRk', '.kkkkk.'],
   steam: ['.w.', 'w..', '.w.', '..w', '.w.'],
   soap1: ['..bbbb..', '.b....b.', 'b.ww...b', 'b.w....b', 'b......b', 'b.....pb', '.b...pb.', '..bbbb..'],
   soap2: ['.bbb.', 'b.w.b', 'b...b', 'b..pb', '.bbb.'],
@@ -582,7 +655,7 @@ const ART = {
   bubble: ['...kkkkkkkkkkkk...', '.kkwwwwwwwwwwwwkk.', '.kwwwwwwwwwwwwwwk.', 'kwwwwwwwwwwwwwwwwk', 'kwwwwwwwwwwwwwwwwk', 'kwwwwwwwwwwwwwwwwk', 'kwwwwwwwwwwwwwwwwk', 'kwwwwwwwwwwwwwwwwk', 'kwwwwwwwwwwwwwwwwk', 'kwwwwwwwwwwwwwwwwk', 'kwwwwwwwwwwwwwwwwk', 'kwwwwwwwwwwwwwwwwk', 'kwwwwwwwwwwwwwwwwk', '.kwwwwwwwwwwwwwwk.', '.kkwwwwwwwwwwwwkk.', '...kkkkkkkkkkkk...', '......kwwk........', '.......kk.........', '..................', '.....kk...........', '.....kk...........'],
 };
 
-export const THINGS = [...Object.keys(ART), 'orb'];
+export const THINGS = [...Object.keys(ART), 'orb', 'rainbow2', 'aura1', 'aura2'];
 
 /** A bubble big enough for a pet. */
 function orb() {
@@ -598,9 +671,29 @@ function orb() {
   return { width: size, height: size, data };
 }
 
+/** Painted dot by dot: `paint` gives a colour with its opacity, or nothing. */
+function dots(width, height, paint) {
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) { const c = paint(x + 0.5, y + 0.5); if (c) data.set(c, (y * width + x) * 4); }
+  return { width, height, data };
+}
+
+const BOW = [[255, 96, 110], [255, 160, 66], [255, 220, 84], [110, 205, 110], [96, 172, 240], [176, 142, 240]];
+const bow = () => dots(110, 56, (x, y) => { const band = Math.floor((54 - Math.hypot(x - 55, y - 56)) / 3); return BOW[band] && [...BOW[band], 175]; });
+
+/** The glow around someone with power: tongues of light, wide below. */
+const aura = (turn) => dots(48, 50, (x, y) => {
+  const k = y / 50, side = Math.abs(x - 24), foot = k > 0.82 ? Math.sqrt(1 - ((k - 0.82) / 0.18) ** 2) : 1, edge = foot * (6 + 16 * Math.sin(Math.min(1, k * 1.25) * Math.PI * 0.62) + Math.sin(y * 0.55 + turn * Math.PI) * 2.2 * (1 - k * 0.5) - (side < 7 ? 0 : 1));
+  const top = 9 - 8 * Math.abs(Math.cos(x * 0.42 + turn * 1.6)) + side * 0.35;
+  if (side > edge || y < top) return null;
+  return side > edge - 2.5 || y < top + 3 ? [255, 214, 74, 215] : side > edge - 6 ? [255, 236, 140, 150] : [255, 248, 205, 90];
+});
+
 /** A treat, a toy, a heart… drawn around its middle. */
 export function thingSprite(name) {
   if (name === 'orb') return orb();
+  if (name === 'rainbow2') return bow();
+  if (name === 'aura1' || name === 'aura2') return aura(name === 'aura1' ? 0 : 1);
   const rows = ART[name], width = Math.max(...rows.map((r) => r.length)), height = rows.length;
   const data = new Uint8ClampedArray(width * height * 4);
   rows.forEach((row, y) => [...row].forEach((c, x) => {

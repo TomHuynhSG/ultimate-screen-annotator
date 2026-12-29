@@ -2,7 +2,7 @@
 // What the pets want and do is in mind.js. No DOM in here, so it can be unit-tested.
 import { isToy, isTreat, petById } from '../shared/pets.js';
 import { animate, newBody } from './body.js';
-import { HEADS } from './sprite.js';
+import { HEADS, anatomy, hatOf } from './sprite.js';
 import { choose, landed, party, reactions, scripts } from './mind.js';
 import { TOYS } from './toys.js';
 
@@ -13,7 +13,8 @@ const HALF = 15;           // half the width of a pet
 const CARE_AFTER = 0.35;   // seconds near a pet before its little toolbar appears
 const CARE_LINGERS = 0.45; // and how long it stays when the mouse leaves
 const DRAIN = 1 / 260;     // a need runs from full to empty in a bit over four minutes
-const RADIUS = { ball: 5.5, cookie: 4.5, fish: 4, carrot: 5, berry: 5, chili: 5, gum: 4.5, firework: 10, balloon: 11, wand: 7, radio: 7, gift: 8 };
+const RADIUS = { ball: 5.5, cookie: 4.5, fish: 4, carrot: 5, berry: 5, chili: 5, gum: 4.5, firework: 10, balloon: 11, wand: 7, radio: 7, gift: 8, icecream: 7, candy: 5, sun: 12, raincloud: 9, butterfly: 5, trampoline: 4.5 };
+const REACH = { trampoline: 15, raincloud: 14 }; // where the shape is wider than high
 const TREAT_LASTS = 60, BALL_LASTS = 150;
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, Math.max(lo, hi)));
@@ -38,11 +39,14 @@ export class Pet {
       stretchTo: 0,  // taller or flatter for as long as a script says so
       speed: 0, moved: 0, // along the ground, and when it last went by itself
       wears: null,   // { name, until }
+      fade: 1,       // 0: cannot be seen
+      guise: '',     // the pet it is disguised as
+      clones: null,  // [{ x, lift, dir }] beside it, from its own place
       turning: 0,
       needs: { food: some(), energy: some(), fun: some(), company: some() },
       script: null, task: '', doing: '', firm: false, pastime: false, duo: null,
       asleep: false, holds: null, thought: null, recent: {}, running: null,
-      body: newBody(1), shown: { pose: {}, face: 1, stretch: 0, lean: 0 },
+      body: newBody(1), shown: { pose: {}, face: 1, stretch: 0, lean: 0, hover: 0, fade: 1 },
       blink: 1 + world.random() * 3, stroked: 0, pokes: [], hardest: 0, met: false, swing: 0, shaken: 0, teased: 0,
     });
   }
@@ -65,7 +69,7 @@ export class Pet {
     if (this.script && this.script !== this.running) this.script.return(); // lets it tidy up
     if (this.lift > 12 * this.world.scale && this.mode === 'ground') Object.assign(this, { y: this.y - this.lift, mode: 'air', vx: 0, vy: 0, hardest: 0 }); // was flying
     Object.assign(this, {
-      script: null, task: '', doing: '', firm: false, pastime: false, duo: null, asleep: false, holds: null, lift: 0, angle: 0, stretchTo: 0, leaping: false,
+      script: null, task: '', doing: '', firm: false, pastime: false, duo: null, asleep: false, holds: null, lift: 0, angle: 0, stretchTo: 0, leaping: false, fade: 1, guise: '', clones: null,
     });
   }
 
@@ -189,7 +193,7 @@ export class World {
   at(point) {
     const pet = this.pets.findLast((p) => this.has(point, p.box));
     if (pet) return { pet };
-    const item = this.items.findLast((i) => !i.eater && !i.hidden && !i.flying && Math.hypot(point.x - i.x, point.y - i.y) < Math.max(9, RADIUS[i.type] + 1) * this.scale);
+    const item = this.items.findLast((i) => !i.eater && !i.hidden && !i.flying && Math.hypot(point.x - i.x, point.y - i.y) < (REACH[i.type] ?? Math.max(9, RADIUS[i.type] + 1)) * this.scale);
     return item ? { item } : null;
   }
 
@@ -250,6 +254,7 @@ export class World {
     const pet = this.pet(forPet);
     const x = pet ? clamp(pet.x + pet.dir * 15 * this.scale, this.left, this.right) : this.someX();
     const item = this.item(what, x, pet ? Math.max(this.area.y, pet.y - 45 * this.scale) : this.area.y + 6 * this.scale);
+    if (['sun', 'raincloud', 'butterfly'].includes(what)) item.y = Math.max(this.area.y + 16 * this.scale, this.floor - 95 * this.scale); // up in the air
     item.for = pet && isTreat(what) ? pet.id : null;
     if (pet && pet.asleep) this.poke(pet);
   }
@@ -309,8 +314,17 @@ export class World {
     return best ? { name: this.nameOf(best), level: Math.round(this.bond(pet, best) * 3) } : null;
   }
 
-  /** The user wants them to play something together. */
-  play(id) { this.asked = { id, since: this.time, until: this.time + 8 }; }
+  /** The user wants them to play something together, now: whatever they are doing ends here. */
+  play(id) {
+    this.asked = { id, since: this.time, until: this.time + 8 };
+    for (const p of this.pets) {
+      if (!p.met || p.mode === 'held' || (p.mode === 'air' && !p.leaping) || ['goodbye', 'eat'].includes(p.task)) continue;
+      const { lift } = p, up = p.mode !== 'ground' || lift > 0;
+      p.lift = 0; // comes down from where it is
+      p.stop();
+      if (up) { p.y -= lift; this.dropPet(p); }
+    }
+  }
 
   add(id, x, y) {
     const pet = new Pet(this, id, clamp(x, this.left, this.right), y);
@@ -319,7 +333,7 @@ export class World {
   }
 
   item(type, x, y) {
-    if (['ball', 'radio'].includes(type)) this.items = this.items.filter((i) => i.type !== type); // there is one
+    if (['ball', 'radio', 'sun', 'raincloud', 'trampoline'].includes(type)) this.items = this.items.filter((i) => i.type !== type); // there is one
     const item = { type, x, y, vx: 0, vy: 0, angle: 0, resting: false, eater: null, for: null, born: this.time };
     this.items.push(item);
     if (this.items.length > 12) this.items.shift();
@@ -503,6 +517,13 @@ export class World {
     p.pose = { body: 'hang', step: Math.floor(p.phase) % 2, eyes: 'wide', mouth: p.vy > 60 * u ? 'wow' : 'open', paw: p.id === 'penguin' ? 'up' : '', ears: 0, tail: 1 };
     if (p.y < this.floor) return;
     p.y = this.floor;
+    const mat = this.items.find((i) => i.type === 'trampoline' && i.resting && Math.abs(i.x - p.x) < 17 * u);
+    if (mat && p.vy > 70 * u) { // up again, a little less each time
+      Object.assign(p, { vy: Math.max(-300 * u, p.vy * -0.86), vx: p.vx * 0.5, squash: 1, hardest: 0 });
+      mat.dent = 1;
+      this.bit('spark', p.x, p.y - 6 * u, { vy: -20 });
+      return;
+    }
     p.hardest = Math.max(p.hardest, p.vy / u);
     p.vx *= 0.65;
     if (p.vy > 170 * u) {
@@ -549,9 +570,9 @@ export class World {
 
   /** What a pet wears and holds, in art pixels from its feet, so that it moves along with every turn. */
   extras(p) {
-    const list = [], { pose } = p.shown, [hx, hy] = HEADS[p.id === 'penguin' ? 'penguin' : 'other'][pose.body ?? 'stand'];
+    const list = [], { pose } = p.shown, kind = anatomy(pose.as || p.id), [hx, hy] = HEADS[kind][pose.body ?? 'stand'];
     const x = hx + (pose.headX ?? 0), y = hy + (pose.headY ?? 0) - (pose.bob ?? 0);
-    if (p.wears) list.push({ name: p.wears.name, x: x + 0.5, y: y - (p.id === 'lamb' ? 11.5 : 9) });
+    if (p.wears) list.push(p.wears.name === 'shades' ? { name: 'shades', x: x + 1.5, y: y + 0.5 } : { name: p.wears.name, x: x + 0.5, y: y - hatOf(pose.as || p.id) });
     if (typeof p.holds === 'string') list.push(pose.paw === 'up' ? { name: p.holds, x, y: y - (p.id === 'bunny' ? 24 : 16) } : { name: p.holds, x: x + 10, y: y + 9 });
     else if (p.holds) list.push(p.holds); // knows its own place
     return list;
@@ -566,15 +587,19 @@ export class World {
       if (s.dots) for (const d of s.dots()) put(front, s.name, d.x, d.y);
       else put(s.front ? front : things, s.name, s.x, s.y, { foot: Boolean(s.rooted), angle: Math.round((s.angle ?? 0) * 20) / 20 });
     }
-    for (const i of this.items) if (!i.hidden) put(i.type === 'radio' ? things : front, i.type, i.x, i.y, { angle: Math.round(i.angle * 8) / 8 });
+    for (const i of this.items) if (!i.hidden) put(['radio', 'trampoline', 'sun'].includes(i.type) ? things : front, i.look ?? i.type, i.x, i.y, { angle: Math.round(i.angle * 8) / 8 });
     for (const b of this.bits) put(front, b.name, b.x, b.y, { alpha: Math.round(Math.min(1, (1 - b.age / b.life) * 2.5) * 5) / 5 });
-    const pets = this.pets.map((p) => ({
-      kind: p.id, pose: p.shown.pose,
-      x: half(p.x + (p.mode === 'wall' ? p.dir * (HALF - 10) * u : 0)), // right up against the wall
-y: half(p.y - p.lift), face: Math.round(p.shown.face * 20) / 20,
-      angle: Math.round(p.angle * 50) / 50, lean: Math.round(p.shown.lean * 100) / 100, stretch: Math.round(p.shown.stretch * 100) / 100,
-      pivot: p.mode === 'held' ? 21 : 13, extras: this.extras(p),
-    }));
+    const pets = this.pets.flatMap((p) => {
+      const seen = {
+        kind: p.id, pose: p.shown.pose,
+        x: half(p.x + (p.mode === 'wall' ? p.dir * (HALF - 10) * u : 0)), // right up against the wall
+        y: half(p.y - p.lift - p.shown.hover * u), alpha: Math.round(p.shown.fade * 20) / 20, face: Math.round(p.shown.face * 20) / 20,
+        angle: Math.round(p.angle * 50) / 50, lean: Math.round(p.shown.lean * 100) / 100, stretch: Math.round(p.shown.stretch * 100) / 100,
+        pivot: p.mode === 'held' ? 21 : 13, extras: this.extras(p),
+      };
+      const copies = (p.clones ?? []).map((c) => ({ ...seen, x: half(seen.x + c.x), y: half(seen.y - c.lift), face: c.dir * Math.abs(seen.face), alpha: c.alpha ?? 0.92, extras: [] }));
+      return [...copies, seen].filter((one) => one.alpha > 0.03);
+    });
     for (const p of this.pets) {
       if (!p.thought || !this.thoughts) continue;
       const x = clamp(p.x + p.dir * 13 * u, this.area.x + 10 * u, this.area.x + this.area.width - 10 * u);

@@ -525,9 +525,10 @@ step('screen highlighter: previews, fits text, draws freely elsewhere', async ()
   // On a busy computer, reading the screen can take a while, so the picture may be old.
   const { strip } = it.screenshots;
   it.screenshots.strip = async (...args) => { const got = await strip(...args); await sleep(700); return got; };
-  for (let i = 0; i < 6; i++) { await hover(x + 80 + (i % 2) * 40, y); await sleep(500); }
+  // Well inside the test window: it looks 170 to both sides, where windows of the user's may show other text.
+  for (let i = 0; i < 6; i++) { await hover(x + 220 + (i % 2) * 40, y); await sleep(500); }
   it.screenshots.strip = strip;
-  await drag(overlay, [x + 60, y], [x + 200, y + 6], [x + 400, y - 5]);
+  await drag(overlay, [x + 190, y], [x + 260, y + 6], [x + 400, y - 5]);
   const [top, bottom] = await inked(x + 300);
   await shot(overlay, 'overlay-highlight');
   console.log(`   screen: line fitted, ${(bottom - top).toFixed(1)} css px high`);

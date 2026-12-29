@@ -46,6 +46,27 @@ export const PETS = [
     drain: { food: 1.1, energy: 1.3, fun: 0.9, company: 1.1 },
     likes: { rain: 1.7, nap: 1.5, snuggle: 1.5, garden: 1.5, handstand: 0.5 },
   },
+  // And no animals at all.
+  {
+    id: 'slime', name: 'Soda', gait: 'hop', favourite: 'berry', climbs: true,
+    drain: { food: 1.5, energy: 0.7, fun: 1.1, company: 1.1 },
+    likes: { split: 1.6, disguise: 1.8, loaf: 1.5, bubbles: 1.6, groom: 0, chaseTail: 0, dig: 0.4 },
+  },
+  {
+    id: 'ghost', name: 'Yume', gait: 'float', favourite: 'cookie', climbs: false,
+    drain: { food: 0.6, energy: 0.6, fun: 1.2, company: 1.5 },
+    likes: { haunt: 1.8, stargaze: 2.2, sing: 1.5, wander: 1.3, dig: 0, garden: 0.6, handstand: 0.5, chaseTail: 0 },
+  },
+  {
+    id: 'robot', name: 'Pico', gait: 'march', favourite: 'chili', climbs: false,
+    drain: { food: 0.8, energy: 1.4, fun: 1, company: 0.9 },
+    likes: { rocket: 1.8, study: 2, dance: 1.6, look: 1.3, groom: 0.3, chaseTail: 0, sneeze: 0.4 },
+  },
+  {
+    id: 'ninja', name: 'Kuro', gait: 'dash', favourite: 'fish', climbs: true,
+    drain: { food: 1.2, energy: 1.1, fun: 1.3, company: 0.8 },
+    likes: { clones: 1.8, climb: 1.8, zoomies: 1.4, handstand: 1.8, chaseTail: 0, loaf: 0.6 },
+  },
 ];
 
 export const TREATS = [
@@ -55,6 +76,8 @@ export const TREATS = [
   { id: 'berry', label: 'Strawberry' },
   { id: 'chili', label: 'Hot chili', hint: 'careful, it is hot' },
   { id: 'gum', label: 'Bubble gum', hint: 'blows them off their feet' },
+  { id: 'icecream', label: 'Ice cream', hint: 'very, very cold' },
+  { id: 'candy', label: 'Star candy', hint: 'gives them power' },
 ];
 
 /** Things to play with. A click on one that is on the screen uses it. */
@@ -65,6 +88,10 @@ export const TOY_LIST = [
   { id: 'wand', label: 'Bubbles', hint: 'pop them with the mouse' },
   { id: 'radio', label: 'Radio', hint: 'everyone dances; click it to turn it off' },
   { id: 'gift', label: 'Present', hint: 'click it to open' },
+  { id: 'sun', label: 'Sun', hint: 'click it for the moon' },
+  { id: 'raincloud', label: 'Rain cloud', hint: 'click it for thunder; with the sun it makes a rainbow' },
+  { id: 'butterfly', art: 'butterfly1', label: 'Butterfly', hint: 'follows your mouse; click it for another one' },
+  { id: 'trampoline', label: 'Trampoline', hint: 'drop a pet on it' },
 ];
 
 /** What several pets can do together, and how many it takes. */

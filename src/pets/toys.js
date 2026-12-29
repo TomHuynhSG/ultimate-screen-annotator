@@ -1,7 +1,8 @@
 // Toys that the user brings: what each one does by itself (TOYS), and what pets make of it (playing).
 // A click on a toy uses it: lights the rocket, pops the balloon, opens the present.
 import { firework } from './friends.js';
-import { alive, clamp, dancing, down, during, ease, face, goTo, hearts, leap, rest, stretch, wave } from './moves.js';
+import { OUTDOOR_TOYS, outdoorEffects, outdoors } from './outdoors.js';
+import { alive, around, clamp, dancing, down, during, ease, face, goTo, hearts, leap, rest, stretch, wave } from './moves.js';
 
 const still = { watch: false, tail: 4 };
 const JOY = { body: 'sit', eyes: 'happy', mouth: 'open' };
@@ -48,6 +49,8 @@ function* shock(p, w, x) {
  *   use(i, w): the user clicks it, or a pet does something to it
  */
 export const TOYS = {
+  ...OUTDOOR_TOYS,
+
   firework: {
     lasts: 30,
     step(i, w, dt) {
@@ -131,10 +134,10 @@ export const TOYS = {
       i.gone = true;
       w.opened = w.time;
       for (let k = 0; k < 16; k++) w.bit(`puff${1 + (k % 6)}`, i.x, i.y - 4 * u, { vx: w.between(-60, 60), vy: -w.between(50, 130), gravity: 120, wave: 8, life: w.between(1.1, 2) });
-      const inside = w.pick(['hats', 'hats', 'treats', 'balloon', 'firework']);
+      const inside = w.pick(['hats', 'hats', 'treats', 'balloon', 'firework', 'butterfly']);
       if (inside === 'hats') for (const p of w.pets) p.wears = { name: w.pick(['partyhat', 'partyhat', 'crown', 'wreath']), until: w.time + 70 };
       else if (inside === 'treats') w.pets.slice(0, 6).forEach((p) => Object.assign(w.item(p.info.favourite, i.x, i.y - 6 * u), { vx: clamp((p.x - i.x) * 1.1, -120 * u, 120 * u), vy: -w.between(110, 170) * u, for: p.id }));
-      else for (let k = 0; k < (inside === 'firework' ? 3 : 1); k++) Object.assign(w.item(inside, i.x, i.y - 8 * u), { vx: w.between(-50, 50) * u, vy: -w.between(60, 120) * u });
+      else for (let k = 0; k < (['firework', 'butterfly'].includes(inside) ? 3 : 1); k++) Object.assign(w.item(inside, i.x, i.y - 8 * u), { vx: w.between(-50, 50) * u, vy: -w.between(60, 120) * u });
       for (const p of w.pets) if (p.free && !p.duo?.members) p.start('surprise', surprise(p, w), { firm: true, doing: 'unwrapping a present' });
     },
   },
@@ -180,6 +183,24 @@ function* amazed(p, w) {
     case 'axolotl':
       yield* during(1.6, (t) => { p.pose = { body: 'sit', lookY: -1, eyes: 'love', mouth: 'wow', headX: Math.round(Math.sin(t * 5) * 2) }; });
       break;
+    case 'slime': // the same colours, inside
+      yield* during(1.6, (t) => { p.stretchTo = Math.sin(t * 14) * 0.13; p.pose = { body: 'sit', lookY: -1, eyes: 'love', mouth: 'wow' }; if (w.random() < 0.2) w.bit(`puff${1 + Math.floor(w.random() * 6)}`, p.x + w.between(-7, 7) * u, p.y - w.between(4, 14) * u, { vy: -8, life: 0.5 }); });
+      p.stretchTo = 0;
+      break;
+    case 'ghost': // so frightened that it is gone
+      p.fade = 0;
+      yield* during(0.8, () => { p.pose = { body: 'stand', eyes: 'wide', mouth: 'wow' }; });
+      p.fade = 1;
+      yield* during(1, (t) => { p.pose = { body: 'stand', paw: 'lick', lookY: -1, eyes: t < 0.5 ? 'wide' : 'love', mouth: 'wow' }; });
+      break;
+    case 'robot': // keeps the score
+      w.above(p, 'star', { wave: 0 });
+      yield* during(1.6, (t) => { p.pose = { body: 'stand', paw: 'up', lookY: -1, eyes: 'love', mouth: 'open', tail: wave(t, 6) * 2 }; });
+      break;
+    case 'ninja': // answers with a throwing star
+      yield* leap(p, w, { up: 130, turn: 1, now: true, pose: { body: 'hang', eyes: 'open' } });
+      for (let i = 0; i < 3; i++) w.bit('star', p.x, p.y - 20 * u, { vx: w.between(-40, 40), vy: -w.between(90, 140), life: 0.8 });
+      break;
     default: // the lamb: into the wool, then one eye, then the other
       yield* during(0.9, (t) => { p.stretchTo = -0.14; p.pose = { body: 'lie', eyes: 'shut', headY: 3, headX: -2, bob: wave(t, 14) }; });
       p.stretchTo = 0;
@@ -199,22 +220,20 @@ function groove(p, w) {
     case 'dragon': p.angle = 0; p.pose = { body: 'stand', eyes: 'shut', mouth: 'open', headY: wave(beat, 2) ? 4 : -3, headX: wave(beat, 2) ? 2 : 0, wings: 1 + wave(beat, 2), tail: s }; break; // headbanging
     case 'fox': { const k = (beat / 8) % 1; p.angle = k > 0.75 ? ease((k - 0.75) * 4) * 2 * Math.PI : s * 0.12; p.lift = k > 0.75 ? Math.sin((k - 0.75) * 4 * Math.PI) * 16 * u : 0; p.pose = { body: k > 0.75 ? 'hang' : 'stand', eyes: 'happy', mouth: 'smile', paw: 'up', tail: s * 2, walk: k > 0.75 ? 0 : 1 + wave(beat, 4, 8) }; break; }
     case 'axolotl': p.stretchTo = s * 0.1; p.angle = Math.sin(beat * Math.PI / 2) * 0.16; p.pose = { body: 'stand', eyes: 'happy', mouth: 'open', paw: wave(beat, 1, 3) ? 'wave' : 'up', headX: Math.round(s * 2), tail: s * 2 }; break;
+    case 'slime': p.stretchTo = s * 0.24; p.angle = Math.sin(beat * Math.PI / 2) * 0.12; p.pose = { body: 'stand', eyes: 'happy', mouth: 'open', headX: Math.round(s * 3), tail: s * 2, paw: wave(beat, 0.5) ? 'up' : '' }; break; // all of it dances
+    case 'ghost': p.dir = Math.sin(beat * Math.PI / 4) > 0 ? 1 : -1; p.lift = (6 + Math.sin(beat * Math.PI / 2) * 5) * u; p.angle = Math.sin(beat * Math.PI / 2) * 0.2; p.pose = { body: 'stand', eyes: 'happy', mouth: 'wow', paw: s > 0 ? 'up' : 'wave2', tail: s * 2 }; break;
+    case 'robot': { const q = Math.floor(beat * 2) % 8; p.angle = 0; p.dir = q < 4 ? 1 : -1; p.pose = { body: 'stand', eyes: q % 4 === 3 ? 'happy' : 'open', mouth: 'flat', paw: ['', 'wave', 'up', 'wave2'][q % 4], headX: [0, 2, 0, -2][q % 4], tail: q % 2 * 2, bob: q % 2 }; break; } // the robot, of course
+    case 'ninja': { const k = (beat / 4) % 1; p.angle = k < 0.5 ? Math.PI + Math.sin(beat * Math.PI) * 0.2 : 0; p.dir = Math.floor(beat * (k < 0.5 ? 3 : 1)) % 2 ? 1 : -1; p.lift = k < 0.5 ? 2 * u : hop * 5 * u; p.pose = { body: k < 0.5 ? 'hang' : 'stand', step: wave(beat, 3), eyes: 'half', mouth: 'smile', paw: k < 0.5 ? '' : 'up', tail: s * 2 }; break; } // breakdance
     default: p.stretchTo = -hop * 0.16 + 0.06; p.lift = 0; p.pose = { body: 'stand', eyes: 'happy', mouth: 'smile', bob: hop > 0.5 ? 0 : 1, headY: wave(beat, 1) ? -1 : 1, step: 1 + wave(beat, 2, 4) };
   }
-}
-
-/** A place for each of them on both sides of something, as far as there is room. */
-function around(p, w, x, near) {
-  const u = w.scale, gap = 26 * u, row = w.pets.filter((o) => o.mode !== 'held').sort((a, b) => a.x - b.x), n = row.length, i = row.indexOf(p);
-  const room = (space) => Math.max(0, Math.floor((space - near * u) / gap) + 1);
-  const left = clamp(clamp(Math.round(n / 2), n - room(w.right - x), n), 0, Math.min(n, room(x - w.left)));
-  return clamp(i < left ? x - near * u - (left - 1 - i) * gap : x + near * u + (i - left) * gap, w.left, w.right);
 }
 
 const settle = (p) => Object.assign(p, { lift: 0, angle: 0, stretchTo: 0 });
 
 /** What a pet does with each toy. They go on until the toy is gone. */
 export const playing = {
+  ...outdoors,
+
   firework: {
     doing: 'watching the fireworks',
     * run(p, w) {
@@ -238,7 +257,7 @@ export const playing = {
     * run(p, w, item) {
       const u = w.scale, there = () => w.items.includes(item) && w.carry?.item !== item;
       while (there()) {
-        const mine = !w.others(p).some((o) => o.task === 'balloon' && Math.abs(o.x - item.x) < Math.abs(p.x - item.x)); // the nearest goes for it
+        const mine = !w.others(p).some((o) => o.task === 'toy-balloon' && Math.abs(o.x - item.x) < Math.abs(p.x - item.x)); // the nearest goes for it
         if (!mine) {
           if (Math.abs(p.x - item.x) > 85 * u) yield* goTo(p, w, () => (there() ? item.x : null), { run: true, gap: 60, patience: 1.5 });
           face(p, item.x);
@@ -268,7 +287,7 @@ export const playing = {
     * run(p, w) {
       const u = w.scale;
       for (let idle = 0; idle < 2.5;) {
-        const all = w.scenery.filter((s) => s.bubble && !s.gone && p.y - s.y < 85 * u), free = all.filter((s) => !s.wanted || s.wanted === p || s.wanted.task !== 'wand');
+        const all = w.scenery.filter((s) => s.bubble && !s.gone && p.y - s.y < 85 * u), free = all.filter((s) => !s.wanted || s.wanted === p || s.wanted.task !== 'toy-wand');
         const next = free.sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[Math.floor(w.random() * Math.min(2, free.length))];
         if (!next) { const t = 0.3; yield* rest(p, w, t, { body: 'sit', lookY: -1, eyes: 'wide', mouth: 'open' }, still); idle += w.items.some((i) => i.type === 'wand') ? 0 : t; continue; }
         idle = 0;
@@ -326,12 +345,13 @@ export const playing = {
 
 /** What some treats do to whoever eats them. */
 export const effects = {
+  ...outdoorEffects,
   * chili(p, w) {
     const u = w.scale, hot = () => { if (w.random() < 0.4) w.bit('flame', p.x + p.dir * 15 * u, p.y - p.lift - 15 * u, { vx: p.dir * w.between(45, 100), vy: w.between(-22, 12), gravity: -40, life: 0.6 }); };
     yield* during(0.9, (t) => { p.stretchTo = 0.14 * ease(t); p.pose = { body: 'sit', eyes: 'wide', mouth: 'flat', bob: wave(t, 16) }; if (w.random() < 0.12) w.above(p, 'steam', { vy: -22 }); });
     p.stretchTo = 0;
     w.above(p, 'alert', { wave: 0 });
-    if (p.id === 'dragon') { // just what it needed
+    if (p.id === 'dragon' || p.id === 'robot') { // just what it needed
       yield* during(2.6, (t) => { p.pose = { body: 'stand', eyes: 'happy', mouth: 'open', headY: wave(t, 5) - 1, wings: 1 + wave(t, 7) }; for (let i = 0; i < 2; i++) hot(); });
       yield* leap(p, w, { up: 150, turn: 1, pose: { body: 'hang', eyes: 'love' } });
       return;

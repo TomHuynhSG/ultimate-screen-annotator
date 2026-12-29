@@ -7,15 +7,18 @@ import { TREATS, isTreat } from '../shared/pets.js';
 import { alive, clamp, dancing, during, face, goTo, hearts, kick, leap, meet, rest, sleep, stretch, wave } from './moves.js';
 import { ACTS, greeting, kindness } from './friends.js';
 import { PARTIES, createParty } from './parties.js';
+import { SPECIALS, SPECIAL_ACTS, pokes } from './specials.js';
 import { effects, playing } from './toys.js';
 
 const BORED = 110; // seconds until something is as attractive as before
 
 // What a calm pet does less, and a lively one more; and the other way round.
-const WILD = new Set(['zoomies', 'chaseTail', 'dance', 'butterfly', 'climb', 'slide', 'handstand', 'ball', 'tag', 'race', 'leapfrog', 'duet', 'pass', 'dig', 'fly', 'fire']);
+const WILD = new Set(['zoomies', 'chaseTail', 'dance', 'butterfly', 'climb', 'slide', 'handstand', 'ball', 'tag', 'race', 'leapfrog', 'duet', 'pass', 'dig', 'fly', 'fire', 'rocket', 'clones', 'split']);
 const QUIET = new Set(['look', 'loaf', 'groom', 'nap', 'snuggle', 'study', 'stargaze', 'wash']);
 /** One starts, and those nearby cannot help joining in. */
 const CATCHING = new Set(['dance', 'sing', 'stretch', 'stargaze', 'bubbles', 'zoomies']);
+/** Everything one pet can do to another in its own way. */
+export const ALL_ACTS = { ...ACTS, ...SPECIAL_ACTS };
 const MOODS = { calm: [0.15, 2.5], normal: [1, 1], lively: [2.5, 0.35] };
 
 // ------------------------------------------------- answering the user
@@ -23,6 +26,7 @@ const MOODS = { calm: [0.15, 2.5], normal: [1, 1], lively: [2.5, 0.35] };
 export const scripts = {
   *boop(p, w) {
     if (w.cursor) face(p, w.cursor.x);
+    if (pokes[p.id]) { yield* pokes[p.id](p, w); return; }
     p.squash = 1;
     hearts(w, p, w.random() < 0.6 ? 1 : 0);
     yield* leap(p, w, { up: 85, pose: { eyes: 'happy' } });
@@ -166,7 +170,7 @@ function* eat(p, w, item) {
       item.x = p.x + p.dir * 11 * u;
       item.y = p.y - 6 * u;
       p.pose = { body: 'sit', headY: 2 + wave(t, 5), headX: 1, eyes: isBest ? 'happy' : 'shut', mouth: wave(t, 5) ? 'chew' : 'open', tail: wave(t, 4) };
-      if (t > crumbs) { crumbs += 0.3; w.bit(isTreat(item.type) && item.type === 'cookie' ? 'crumb' : 'spark', item.x, item.y, { vx: w.between(-20, 20), vy: -22, gravity: 120, life: 0.5 }); }
+      if (t > crumbs) { crumbs += 0.3; w.bit(item.type === 'cookie' ? 'crumb' : 'spark', item.x, item.y, { vx: w.between(-20, 20), vy: -22, gravity: 120, life: 0.5 }); }
     });
   } finally { w.items = w.items.filter((i) => i !== item); } // also if it is picked up halfway
   p.feel('food', 0.35); p.feel('company', 0.05);
@@ -208,8 +212,8 @@ export function reactions(p, w) {
   if (treat) return { task: 'fetch', script: () => scripts.fetch(p, w, treat), doing: 'running for a treat' };
   if (w.laser && w.has(w.cursor)) return { task: 'laser', script: () => scripts.laser(p, w), doing: 'chasing the red dot' };
   const toy = w.toyFor(p);
-  if (toy) return { task: toy.type, script: () => playing[toy.type].run(p, w, toy), doing: playing[toy.type].doing };
-  if (p.task === 'hunt' || playing[p.task]) return null;
+  if (toy) return { task: `toy-${toy.type}`, script: () => playing[toy.type].run(p, w, toy), doing: playing[toy.type].doing };
+  if (p.task === 'hunt' || p.task.startsWith('toy-')) return null;
   if (w.wiggle >= 4 && w.cursor && Math.abs(w.cursor.x - p.x) < 170 * w.scale && w.cursor.y > w.floor - 90 * w.scale) return { task: 'hunt', script: () => scripts.hunt(p, w), doing: 'hunting your mouse' };
   const lifted = w.carry?.pet;
   if (lifted && p.met) return { task: 'worried', script: () => scripts.worried(p, w, lifted), doing: `worried about ${w.nameOf(lifted)}` };
@@ -224,7 +228,7 @@ export function reactions(p, w) {
 export function mood({ needs, info }) {
   const [need, level] = Object.entries(needs).sort((a, b) => a[1] - b[1])[0];
   if (level > 0.45) return 'happy to see you';
-  return { food: `hungry, loves ${{ fish: 'fish', cookie: 'cookies', carrot: 'carrots', berry: 'strawberries' }[info.favourite]}`, energy: 'a bit sleepy', fun: 'wants to play', company: 'wants a cuddle' }[need];
+  return { food: `hungry, loves ${{ fish: 'fish', cookie: 'cookies', carrot: 'carrots', berry: 'strawberries', chili: 'hot chili' }[info.favourite]}`, energy: 'a bit sleepy', fun: 'wants to play', company: 'wants a cuddle' }[need];
 }
 
 // ------------------------------------------------------------- pastimes
@@ -254,6 +258,7 @@ function butterfly(w) {
  *   doing: said in its toolbar    want: how much it feels like it, or 0    icon: shown in a thought first
  */
 export const PASTIMES = {
+  ...SPECIALS,
   wander: {
     doing: 'going for a walk', want: () => 0.5,
     * run(p, w) {
@@ -808,6 +813,7 @@ const partyMood = (w) => Math.min(6, (w.time - w.lastParty) / 11);
 
 /** Pick what to do next by chance: the more it needs and likes something, the more likely, unless it just did that. */
 export function choose(p, w) {
+  if (w.asked && p.met) { p.start('ready', rest(p, w, 1, { body: 'sit', eyes: 'happy', headY: -1 }, { watch: false, tail: 5 }), { doing: 'ready to play' }); return; } // any moment now
   const options = [];
   const [wild, quiet] = MOODS[w.mood];
   const consider = (id, want, extra) => {
@@ -824,7 +830,7 @@ export function choose(p, w) {
   for (const friend of friends) {
     const fond = (0.55 + w.bond(p, friend) * 0.9) / Math.max(1, friends.length * 0.6);
     for (const [id, g] of Object.entries(GAMES)) consider(id, g.want(p, w, friend) * fond, { game: g, friend });
-    for (const [id, g] of Object.entries(ACTS)) if (g.by === p.id && (!g.with || g.with === friend.id)) consider(id, g.want(p, w, friend) * fond * 1.7, { game: g, friend });
+    for (const [id, g] of Object.entries(ALL_ACTS)) if (g.by === p.id && (!g.with || g.with === friend.id)) consider(id, g.want(p, w, friend) * fond * 1.7, { game: g, friend });
   }
   if (friends.length) {
     const mood = p.met ? partyMood(w) : 0, possible = Object.entries(PARTIES).filter(([, g]) => friends.length + 1 >= Math.max(3, g.min));
@@ -853,7 +859,7 @@ function gather(lead, w, id, pets) {
 export function party(w, id, now = false) {
   const what = PARTIES[id];
   if (!what) return true;
-  const pets = w.pets.filter((p) => p.mode === 'ground' && !p.lift && p.met && !['goodbye', 'eat', 'landed'].includes(p.task));
+  const pets = w.pets.filter((p) => p.mode === 'ground' && !p.lift && p.met && !['goodbye', 'eat'].includes(p.task));
   if (pets.length < what.min || (!now && pets.length < w.pets.length)) return false;
   gather(w.pick(pets), w, id, pets);
   return true;

@@ -8,8 +8,8 @@ import { belongs, beside, firstPlace, matched, snapped } from '../src/editor/arr
 import { STEP_STYLES, nextStepStyle, stepLabel } from '../src/shared/steps.js';
 import { PARTY_LIST, PETS, TOY_LIST, TREATS } from '../src/shared/pets.js';
 import { World } from '../src/pets/world.js';
-import { GAMES, PASTIMES, begin, party } from '../src/pets/mind.js';
-import { ACTS } from '../src/pets/friends.js';
+import { ALL_ACTS as ACTS, GAMES, PASTIMES, begin, party } from '../src/pets/mind.js';
+import { playing } from '../src/pets/toys.js';
 import { PARTIES } from '../src/pets/parties.js';
 import { THINGS, petSprite } from '../src/pets/sprite.js';
 import { BARS, cleanLayout, hide, place, shown } from '../src/shared/layout.js';
@@ -407,9 +407,9 @@ test('a pet falls to the ground, and keeps inside a window that shrinks, grows a
 
 test('left alone, pets do many different things, and never get stuck or leave', () => {
   const done = new Set();
-  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
     const w = petWorld(seed);
-    for (const id of [['cat', 'dog'], ['bunny', 'penguin'], ['dragon', 'fox'], ['axolotl', 'lamb']][seed % 4]) w.send(`pet:${id}`);
+    for (const id of [['cat', 'dog'], ['bunny', 'penguin'], ['dragon', 'fox'], ['axolotl', 'lamb'], ['slime', 'ghost'], ['robot', 'ninja']][seed % 6]) w.send(`pet:${id}`);
     const since = new Map();
     live(w, 480, (i) => {
       if (i === 9000) w.send('ball');
@@ -439,6 +439,7 @@ test('every pastime and game can be interrupted at any moment', () => {
       w.setCursor({ x: cat.x, y: cat.y - 40 });
       w.hold({ pet: cat });
       assert.deepEqual([cat.mode, cat.duo, cat.holds, cat.script], ['held', null, null, null], id);
+      assert.deepEqual([cat.fade, cat.guise, cat.clones], [1, '', null], id);
       live(w, 1);
       w.released();
       live(w, 8);
@@ -483,9 +484,9 @@ test('every two pets have something of their own to do together, and it ends', (
   }
 });
 
-test('parties: three, five and eight pets play them to the end, also when someone leaves', () => {
+test('parties: three, five, eight and all pets play them to the end, also when someone leaves', () => {
   for (const [id, { min }] of Object.entries(PARTIES)) {
-    for (const n of [min, 5, 8]) {
+    for (const n of [min, 5, 8, PETS.length]) {
       const w = petWorld(n), pets = settled(w, PETS.slice(0, n).map((p) => p.id));
       assert.equal(party(w, id), true);
       const joined = new Set();
@@ -504,6 +505,29 @@ test('parties: three, five and eight pets play them to the end, also when someon
     assert.ok(w.scenery.every((s) => s.name !== 'box' && s.name !== 'board' && s.name !== 'cord') || w.pets.some((p) => p.duo?.members), `${id} leaves nothing behind`);
   }
   assert.deepEqual(PARTY_LIST.map((p) => p.id), Object.keys(PARTIES));
+});
+
+test('choosing another game ends the one they are playing, at any moment', () => {
+  const ids = PARTY_LIST.map((g) => g.id);
+  for (const [k, from] of ids.entries()) {
+    for (const after of [2, 5, 8, 11, 14]) {
+      const w = petWorld(k + after), pets = settled(w, PETS.slice(k % 4, (k % 4) + 5).map((p) => p.id)), to = ids[(k + after) % ids.length === k ? (k + 1) % ids.length : (k + after) % ids.length];
+      w.play(from);
+      live(w, after);
+      w.play(to);
+      let took = null;
+      live(w, 4, (i) => { sound(w, `${from} to ${to}`); if (took === null && pets.every((p) => p.task === to)) took = i / 60; });
+      assert.ok(took !== null && took < 1.6, `${from} to ${to} after ${after} s: ${took} (${pets.map((p) => p.task)})`);
+    }
+  }
+  // Pets that ride, fly or climb come down first, and the last choice counts.
+  const w = petWorld(3), pets = settled(w, ['dragon', 'bunny', 'cat']);
+  begin(pets[0], w, 'flight', ACTS.flight, pets[1]);
+  live(w, 5);
+  assert.ok(pets[0].lift > 60);
+  w.play('band'); live(w, 0.1); w.play('ola');
+  live(w, 2.5);
+  assert.deepEqual(pets.map((p) => p.task), ['ola', 'ola', 'ola']);
 });
 
 test('on a very wide screen, everyone still gets to the party in time', () => {
@@ -535,7 +559,7 @@ test('toys and trick treats', () => {
     const w = petWorld(3), pets = settled(w, PETS.map((p) => p.id));
     w.send(id);
     const played = new Set();
-    live(w, 70, (i) => { for (const p of pets) if (p.task === id) played.add(p.id); if (i % 7 === 0) sound(w, id); });
+    live(w, 70, (i) => { for (const p of pets) if (p.task === `toy-${id}`) played.add(p.id); if (i % 7 === 0) sound(w, id); });
     assert.equal(played.size, pets.length, `${id}: ${[...played]}`);
     assert.ok(!w.items.some((i) => i.type === id && i.born < w.time - 50), `${id} is gone in the end`);
   }
@@ -554,13 +578,13 @@ test('toys and trick treats', () => {
   const balloon = w.item('balloon', 300, 400);
   w.pressed({ x: 300, y: 400 }); w.released();
   assert.ok(balloon.gone && w.pets.every((p) => p.task === 'shock'));
-  for (const type of ['chili', 'gum']) {
+  for (const type of ['chili', 'gum', 'icecream', 'candy']) {
     for (const { id } of PETS) {
       const v = petWorld(8), [p] = settled(v, [id]);
       v.send(type, id);
       let high = 0, flames = 0;
       live(v, 22, () => { high = Math.max(high, p.lift); flames += v.bits.some((b) => b.name === 'flame'); sound(v, type); });
-      assert.ok(type === 'gum' ? high > 100 : flames > 30, `${id} ${type}: ${high} ${flames}`);
+      assert.ok(p.id === id && (type === 'gum' ? high > 100 : type === 'chili' ? flames > 30 : type === 'candy' ? high > 60 : !v.items.length), `${id} ${type}: ${high} ${flames}`);
     }
   }
   assert.ok(TREATS.length >= 6);
@@ -581,6 +605,114 @@ test('movement is smooth: no pet jumps from one place, side or posture to anothe
     }
   });
   assert.ok(jumps < frames / 5000, `${jumps} of ${frames}`);
+});
+
+test('the slime, the spirit, the robot and the ninja do what no other can', () => {
+  const see = (id, what, each, seconds = 11) => {
+    const w = petWorld(6), [p] = settled(w, [id]);
+    begin(p, w, what, PASTIMES[what]);
+    live(w, seconds, () => { if (p.task === what) each(p, w); sound(w, what); });
+    assert.deepEqual([p.fade, p.guise, p.clones], [1, '', null], `${what} is over`);
+    return w;
+  };
+  let most = 0, high = 0, hidden = false;
+  const guises = new Set();
+  const w = see('slime', 'split', (p, v) => { most = Math.max(most, v.scenery.filter((s) => s.name.startsWith('mini')).length); }, 14);
+  assert.ok(most === 4 && !w.scenery.some((s) => s.name.startsWith('mini')), `${most} small ones, and all of them come home`);
+  see('slime', 'disguise', (p) => { if (p.guise) guises.add(p.guise); }, 20);
+  assert.ok(guises.size >= 2 && !guises.has('slime'), [...guises].join());
+  see('ghost', 'haunt', (p, v) => { hidden ||= !v.picture().pets.length; }, 16);
+  assert.ok(hidden, 'cannot be seen');
+  see('robot', 'rocket', (p, v) => { high = Math.max(high, p.lift / v.scale); }, 13);
+  assert.ok(high > 50, `${high}`);
+  most = 0;
+  see('ninja', 'clones', (p, v) => { most = Math.max(most, v.picture().pets.length); }, 14);
+  assert.equal(most, 5);
+  // The spirit floats, the others stand on the ground.
+  const v = petWorld(2), pets = settled(v, PETS.map((p) => p.id));
+  live(v, 1);
+  for (const p of pets) assert.ok(p.id === 'ghost' ? p.shown.hover > 1 : p.shown.hover < 0.01, `${p.id} ${p.shown.hover}`);
+  // Poked, each in its own way.
+  for (const id of ['slime', 'ghost', 'robot', 'ninja']) {
+    const x = petWorld(3), [p] = settled(x, [id]);
+    x.poke(p);
+    assert.equal(p.task, 'boop');
+    live(x, 6, () => sound(x, id));
+    assert.ok(p.fade === 1 && p.task !== 'boop', id);
+  }
+});
+
+test('the weather, a butterfly and a trampoline', () => {
+  const w = petWorld(5), pets = settled(w, ['cat', 'bunny', 'penguin']);
+  const click = (i) => { w.pressed({ x: i.x, y: i.y }); w.released(); };
+  const sun = w.item('sun', 500, 300), cloud = w.item('raincloud', 900, 300);
+  live(w, 10, () => sound(w, 'weather'));
+  assert.ok(sun.y < w.floor - 60 * w.scale && cloud.y < w.floor - 60 * w.scale, 'they stay in the air');
+  const names = () => w.scenery.map((s) => s.name);
+  assert.ok(names().includes('rainbow2') && names().some((n) => n.startsWith('flower')), names().join());
+  click(sun);
+  live(w, 0.1);
+  assert.ok(sun.night && !names().includes('rainbow2'), 'no rainbow at night');
+  click(cloud);
+  assert.ok(names().includes('bolt') && pets.some((p) => p.task === 'thunder'));
+  live(w, 45);
+  assert.ok(!w.items.length && pets.every((p) => !p.holds), 'it clears up');
+
+  const fly = w.item('butterfly', 700, 700);
+  let sat = 0;
+  live(w, 40, () => { if (fly.on) sat++; sound(w, 'butterfly'); });
+  assert.ok(sat > 60, `on a nose for ${sat} frames`);
+  for (let i = 0; i < 9; i++) if (w.items.includes(fly)) w.use(fly);
+  assert.equal(w.items.length, 6, 'not more than six');
+  live(w, 60);
+  assert.equal(w.items.length, 0);
+
+  // A pet dropped on the trampoline comes up again.
+  w.item('trampoline', 800, w.floor - 5);
+  live(w, 1);
+  const [cat] = pets;
+  cat.stop();
+  Object.assign(cat, { x: 800, y: w.floor - 400, lift: 0 });
+  w.dropPet(cat);
+  let landed = false, high = 0;
+  live(w, 3, () => { if (cat.y > w.floor - 25) landed = true; else if (landed) high = Math.max(high, w.floor - cat.y); });
+  assert.ok(high > 120, `${high}`);
+});
+
+test('waiting for the trampoline, while whoever is on it finishes', () => {
+  const w = petWorld(2), [cat, dog] = settled(w, ['cat', 'dog']), item = w.item('trampoline', 900, w.floor - 5);
+  live(w, 0.5);
+  for (const p of [cat, dog]) { p.stop(); p.lift = 0; }
+  Object.assign(cat, { mode: 'ground', x: 900, y: w.floor });
+  Object.assign(dog, { mode: 'ground', x: 300, y: w.floor });
+  const waits = playing.trampoline.run(dog, w, item);
+  Object.assign(cat, { task: 'toy-trampoline' });
+  item.user = cat;
+  waits.next(); // on its way there, while the cat jumps
+  item.user = null;
+  for (let i = 0; i < 1200; i++) waits.next(1 / 60);
+});
+
+test('all of them at once, with someone who never leaves them alone', () => {
+  for (const [seed, width, height] of [[1, 1920, 1080], [3, 400, 300], [4, 900, 160], [6, 4096, 1152]]) {
+    let n = seed * 7919;
+    const random = () => (n = (n * 1664525 + 1013904223) >>> 0) / 2 ** 32, pick = (list) => list[Math.floor(random() * list.length)];
+    const w = new World({ random });
+    w.arrive({ x: 0, y: 0, width, height });
+    for (const { id } of PETS) w.send(`pet:${id}`);
+    live(w, 240, (i) => {
+      const p = pick(w.pets);
+      if (i % 90 === 45) [
+        () => w.play(pick(PARTY_LIST).id), () => w.send(pick(TOY_LIST).id), () => w.send(pick(TOY_LIST).id), () => w.send(pick(TREATS).id, p.id), () => { if (p.mode === 'ground') w.poke(p); },
+        () => { w.setCursor({ x: p.x, y: p.y - 20 }); w.hold({ pet: p }); }, () => { for (const item of [...w.items]) w.use(item); }, () => { if (w.pets.length > 9) w.sendHome(p.id); },
+        () => { for (const { id } of PETS) if (!w.pet(id)) w.send(`pet:${id}`); },
+      ][Math.floor(random() * 9)]();
+      if (w.carry) { w.setCursor({ x: random() * width, y: random() * height }); if (i % 90 === 80) w.released(); }
+      if (i % 10 === 0) for (const t of [...w.picture().things, ...w.picture().front]) assert.ok(THINGS.includes(t.name), t.name);
+      for (const q of w.pets) assert.ok([q.x, q.y, q.lift, q.angle].every(Number.isFinite) && q.x >= w.left - 1 && q.x <= w.right + 1, `${q.id} ${q.task} at ${q.x}, ${q.y}`);
+    });
+    assert.ok(w.pets.length > 5);
+  }
 });
 
 test('a dragon poked while flying falls down', () => {

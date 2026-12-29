@@ -275,7 +275,7 @@ const GAMES = {
       const u = w.scale;
       g.seeker ??= g.lead;
       g.hiders ??= g.order.filter((m) => m !== g.seeker);
-      const n = g.hiders.length, wide = clamp(40 * u, 31 * u, (w.right - w.left - 40 * u) / n), start = clamp(g.x - (wide * (n - 1)) / 2, w.left + 32 * u, w.right - wide * (n - 1));
+      const n = g.hiders.length, wide = Math.min(40 * u, (w.right - w.left - 40 * u) / n), start = clamp(g.x - (wide * (n - 1)) / 2, w.left + 32 * u, w.right - wide * (n - 1));
       const isSeeker = p === g.seeker;
       const boxAt = (i) => start + i * wide;
       if (isSeeker) {
@@ -287,17 +287,18 @@ const GAMES = {
         p.dir = 1;
         w.above(p, 'alert', { wave: 0 });
         yield* leap(p, w, { up: 60, pose: { eyes: 'wide' } });
+        const look = Math.min(0.9, 5 / n); // with many of them it has to be quick
         for (const [i, box] of [...g.boxes.entries()].sort(() => w.random() - 0.5)) {
           const who = g.hiders[i];
-          yield* goTo(p, w, box.x - 20 * u, { gap: 3, pose: { eyes: 'wide', headY: 1 } });
+          yield* goTo(p, w, box.x - 20 * u, { run: n > 5, gap: 3, pose: { eyes: 'wide', headY: 1 } });
           face(p, box.x);
-          p.think('ask', 0.9);
-          yield* during(0.9, (t) => { p.pose = { body: 'stand', headX: 1 + Math.round(ease(t) * 3), headY: -2, eyes: wave(t, 3) ? 'half' : 'wide', lookX: 1 }; box.angle = Math.sin(t * 34) * 0.05; });
+          p.think('ask', look);
+          yield* during(look, (t) => { p.pose = { body: 'stand', headX: 1 + Math.round(ease(t) * 3), headY: -2, eyes: wave(t, 3) ? 'half' : 'wide', lookX: 1 }; box.angle = Math.sin(t * 34) * 0.05; });
           if (who.duo !== g) continue;
           who.found = g;
           g.last = who;
           p.squash = 0.8;
-          yield* rest(p, w, 0.9, { body: 'sit', eyes: 'happy', mouth: 'open', paw: 'wave' }, still);
+          yield* rest(p, w, look, { body: 'sit', eyes: 'happy', mouth: 'open', paw: 'wave' }, still);
         }
         g.over = true;
         yield* rest(p, w, 1, JOY, still);
@@ -307,7 +308,7 @@ const GAMES = {
         yield* goTo(p, w, x, { run: true, gap: 1.5, patience: 5, pose: { eyes: 'wide' } });
         yield* leap(p, w, { up: 70, pose: { eyes: 'happy', paw: 'up' } });
         const giggle = w.between(0, 5);
-        for (let t = 0; p.found !== g && t < 40;) { // keeps low, and cannot resist a look
+        for (let t = 0; p.found !== g && t < 50;) { // keeps low, and cannot resist a look
           const peek = Math.sin(t * 1.1 + giggle) > 0.75;
           p.stretchTo = peek ? 0 : -0.12;
           p.lift = 2 * u; // on the bottom of the box
@@ -318,7 +319,7 @@ const GAMES = {
         p.stretchTo = p.lift = 0;
         confetti(w, p.x, p.y - 16 * u, 6);
         yield* leap(p, w, { up: 135, now: true, pose: { eyes: 'happy', paw: 'up' } });
-        for (let t = 0; !g.over && t < 25;) { face(p, g.seeker.x); alive(p, w, { body: 'sit', eyes: 'happy', headY: -4 }, still); t += yield; }
+        for (let t = 0; !g.over && t < 45;) { face(p, g.seeker.x); alive(p, w, { body: 'sit', eyes: 'happy', headY: -4 }, still); t += yield; }
         if (g.last === p) { p.wears = { name: 'crown', until: w.time + 45 }; hearts(w, p, 2); }
       }
       yield* cheer(p, w, 1);

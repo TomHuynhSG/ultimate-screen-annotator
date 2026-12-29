@@ -27,15 +27,16 @@ function paintThing(ctx, { name, x, y, angle = 0, alpha = 1, foot = false, flip 
   ctx.restore();
 }
 
-function paintPet(ctx, { kind, pose, x, y, face, angle, lean, stretch, pivot, extras }, u) {
+function paintPet(ctx, { kind, pose, x, y, face, angle, lean, stretch, pivot, extras, alpha = 1 }, u) {
   const middle = pivot * u; // what it turns around: the middle of its body, or the hand that holds it
   ctx.save();
+  ctx.globalAlpha = alpha;
   ctx.translate(x, y);
   if (lean) ctx.rotate(lean);
   if (angle) { ctx.translate(0, -middle); ctx.rotate(angle); ctx.translate(0, middle); }
   ctx.scale(face * (1 - stretch * 0.8), 1 + stretch);
   ctx.drawImage(petImage(kind, pose), -FOOT.x * u, -FOOT.y * u, GRID * u, GRID * u);
-  for (const e of extras ?? []) paintThing(ctx, { ...e, x: e.x * u, y: e.y * u }, u); // in its own coordinates
+  for (const e of extras ?? []) paintThing(ctx, { ...e, x: e.x * u, y: e.y * u, alpha }, u); // in its own coordinates
   ctx.restore();
 }
 

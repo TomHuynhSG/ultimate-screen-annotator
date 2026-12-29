@@ -30,7 +30,7 @@ and take screenshots you can mark up, censor and paste anywhere.
 
 **New: pixel pets for the quiet minutes.** Let them out while students work on a question, and see what they get up to. [Meet them](#pets)
 
-| Eight friends, no plan | Light a firework |
+| Twelve friends, no plan | Light a firework |
 |---|---|
 | ![Five pixel pets building a tower on each other's heads; it wobbles and falls over](docs/images/pets-tower.gif) | ![A rocket goes up at night and each pet reacts in its own way](docs/images/pets-firework.gif) |
 
@@ -245,7 +245,7 @@ Small companions for the quiet minutes while students work on a question. Click 
 
 | The pet box | Near a pet: its care bar |
 |---|---|
-| <img src="docs/images/pets-box.png" width="360" alt="The pet box: eight pixel pets, six treats, six toys and thirteen things to play together"> | ![The care bar of Mochi the cat, with its needs, its best friend, treats, toys, a trick and Send home](docs/images/pets-care.png) |
+| <img src="docs/images/pets-box.png" width="440" alt="The pet box: twelve pixel pets, eight treats, ten toys and thirteen things to play together"> | ![The care bar of Mochi the cat, with its needs, its best friend, treats, toys, a trick and Send home](docs/images/pets-care.png) |
 
 - **They have needs and a character.** Food, energy, fun and cuddles run down, and that decides what a pet wants. It naps, reads, digs for treasure, chases butterflies, grows flowers, sings and much more.
 - **Play with them.** Stroke a pet by moving the mouse over it, click to poke it, or drag it to carry and throw it. Wiggle the mouse near the ground and they hunt it. Hold a treat out of reach for too long and they sulk.
@@ -265,12 +265,26 @@ Every pet has its own idea of fun, and every friend takes it differently. The mo
 | Nova the fox | Swaps places by magic | Knew it all along |
 | Lulu the axolotl | Floats them in a huge bubble | Blushes, in bubbles |
 | Nimbus the lamb | Is a trampoline, or helps them count sheep | Hides in its wool |
+| Soda the jelly | Turns into them, and copies every move | Falls apart into a puddle |
+| Yume the spirit | Slips inside and moves them like a puppet | Fades away through the floor |
+| Pico the robot | Becomes a giant robot with them as the pilot | Error… restarting |
+| Kuro the ninja hamster | Makes clones: which one is real? | Gone in a puff of smoke |
 
-Some pairs have something special: the cat and the dog argue and make up, the dragon and the fox make fireworks, and the penguin and the axolotl slide in figures.
+Some pairs have something special: the cat and the dog argue and make up, the dragon and the fox make fireworks, the penguin and the axolotl slide in figures, and the ninja and the robot fight a very serious duel.
 
 | Floating in a bubble | Flying on a dragon |
 |---|---|
 | ![An axolotl blows a huge bubble that carries the cat up](docs/images/pets-bubble.gif) | ![A bunny rides on the back of a flying dragon](docs/images/pets-flight.gif) |
+
+### The special four
+
+Soda, Yume, Pico and Kuro are no ordinary animals. Soda splits into small jellies and pretends to be other pets. Yume floats, disappears and turns up somewhere else, upside down. Pico flies on rocket boots. Kuro trains with shadow clones, and leaves you with a log when you poke it.
+
+| Soda copies the robot | Yume borrows the dog |
+|---|---|
+| ![A green jelly turns into a green copy of the robot and copies its moves](docs/images/pets-copy.gif) | ![A spirit slips into the dog and lifts it into the air like a puppet](docs/images/pets-possess.gif) |
+| **Pico and its pilot** | **Which one is Kuro?** |
+| ![A bunny rides on the head of the robot, which fires its fist](docs/images/pets-mecha.gif) | ![Three ninja hamsters change places, and the lamb has to guess](docs/images/pets-guess.gif) |
 
 ### All together
 
@@ -291,14 +305,24 @@ Click one in the pet box or care bar to give it, or drag it to where you want it
 | Cookie, fish, carrot, strawberry | Eaten. Every pet has a favourite |
 | Hot chili | Fire! They run until it cools down. The dragon loves it |
 | Bubble gum | They blow a bubble that carries them off |
+| Ice cream | So cold that they freeze in a block of ice |
+| Star candy | Power! They glow, and are too fast to see |
 | Ball | Throw it, and they play with it |
 | Firework | Goes up by itself, or when you click it. The cat hides, the dog barks, the dragon answers with fire |
 | Balloon | They keep it in the air. Bat it with your mouse, or click it to pop |
 | Bubbles | They jump to pop them. You can too, with the mouse |
 | Radio | Everyone dances. Click it to turn it off |
 | Present | They shake it and guess. Click it to see what is inside |
+| Sun | They lie in the sun, some with sunglasses, and flowers come up. Click it for the moon, and most of them fall asleep |
+| Rain cloud | Some jump in the puddles, some hold an umbrella, and the cat runs. Click it for thunder. With the sun it makes a rainbow |
+| Butterfly | Follows your mouse, and sits down on a nose. Click it for another one |
+| Trampoline | They take turns. Drop a pet on it, or click it |
 
-![A dog blows a gum bubble and floats up with it](docs/images/pets-gum.gif)
+![Sun and rain together make a rainbow; pets jump in the puddles or hold an umbrella](docs/images/pets-weather.gif)
+
+| Bubble gum | Star candy |
+|---|---|
+| ![A dog blows a gum bubble and floats up with it](docs/images/pets-gum.gif) | ![A lamb glows with power and races through the air](docs/images/pets-candy.gif) |
 
 ### Where they live
 
@@ -401,7 +425,7 @@ No Mac to build on? Run the **Build** workflow from the [Actions tab](https://gi
 | `src/overlay` | The drawing engine, also used by the editor: `surface.js` (input and rendering), `scene.js` (history, fading, geometry), `draw.js` (shapes, blur), `textline.js` (finding lines of text) |
 | `src/editor` | The screenshot editor |
 | `src/picker` | Choosing an area or a window |
-| `src/pets` | The pets: `world.js` (gravity and the user's hand), `mind.js` (what they want and do), `friends.js` and `parties.js` (games for two and for all), `toys.js`, `body.js` (smooth movement), `sprite.js` (the pixel art), and their windows |
+| `src/pets` | The pets: `world.js` (gravity and the user's hand), `mind.js` (what they want and do), `friends.js` and `parties.js` (games for two and for all), `specials.js` (what only the special four can do), `toys.js` and `outdoors.js`, `body.js` (smooth movement), `sprite.js` and `creatures.js` (the pixel art), and their windows |
 | `src/toolbar`, `src/settings` | The toolbar and the settings window |
 | `src/shared` | Actions and default shortcuts, settings rules, icons |
 

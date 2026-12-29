@@ -37,12 +37,12 @@ const PORTRAIT = { x: 6, y: 6, width: 36, height: 38 };
 /** A picture of a thing, small enough for its button. */
 function small(name) {
   const image = thingImage(name);
-  return picture(image, Math.min(2, 26 / image.height, 30 / image.width));
+  return picture(image, Math.min(2, 26 / image.height, 32 / image.width));
 }
 
 function things(list, best) {
-  return list.map(({ id, label, hint }) =>
-    button(`take${id === best ? ' best' : ''}`, `${label}${id === best ? ', the favourite' : ''}: click to give, or drag${hint ? ` (${hint})` : ''}`, { take: id }, small(id)));
+  return list.map(({ id, art = id, label, hint }) =>
+    button(`take${id === best ? ' best' : ''}`, `${label}${id === best ? ', the favourite' : ''}: click to give, or drag${hint ? ` (${hint})` : ''}`, { take: id }, small(art)));
 }
 
 function build() {
@@ -65,10 +65,10 @@ function build() {
   bar.replaceChildren(
     make('div', 'head', make('span', '', make('b', 'name'), make('span', 'doing')), make('span', 'friend')),
     make('div', 'needs', ...NEEDS.map(([id, label]) => { const el = make('div', '', label, make('i', '')); el.dataset.need = id; return el; })),
-    make('div', 'things', ...things(TREATS, favourite)),
-    make('div', 'things', ...things(TOY_LIST), make('div', 'rule'),
+    make('div', 'things', ...things(TREATS, favourite), make('div', 'rule'),
       button('', 'Do a trick', { order: 'trick' }, picture(thingImage('star'), 3)),
       button('home', 'Send home', { order: 'home' }, icon(ICONS.home))),
+    make('div', 'things', ...things(TOY_LIST)),
   );
 }
 

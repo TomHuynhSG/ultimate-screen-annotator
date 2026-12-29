@@ -1,8 +1,8 @@
 // The movements that everything pets do is made of. Each is a generator: a `yield` waits for the
 // next moment and gives the seconds that passed.
 
-const WALK = { walk: 17, hop: 22, waddle: 13 }; // art pixels per second
-const RUN = { walk: 62, hop: 62, waddle: 48 };
+const WALK = { walk: 17, hop: 22, waddle: 13, float: 16, march: 15, dash: 20 }; // art pixels per second
+const RUN = { walk: 62, hop: 62, waddle: 48, float: 58, march: 60, dash: 88 };
 const JUMP = 130;
 export const GRAVITY = 430;
 
@@ -68,7 +68,7 @@ export function* goTo(p, w, where, { run = false, gap = 2, patience = 14, pace =
       going = p.speed;
       const fast = Math.abs(p.speed) / u, before = phase, sliding = p.speed * p.dir < 0;
       if (sliding) { // still going the other way
-        if (fast > 25 && w.random() < dt * 25) w.puff(p.x - p.dir * 6 * u, p.y, 1);
+        if (fast > 25 && gait !== 'float' && w.random() < dt * 25) w.puff(p.x - p.dir * 6 * u, p.y, 1);
         look = { step: 0, bob: -1, eyes: 'wide', headY: 1 };
       } else if (gait === 'waddle') {
         phase += (dt * Math.min(fast, 80)) / 9;
@@ -78,7 +78,7 @@ export function* goTo(p, w, where, { run = false, gap = 2, patience = 14, pace =
         phase += (dt * Math.min(fast, 100)) / 21;
         const q = phase % 1;
         look = { run: 1 + Math.floor(q * 6), bob: q > 0.15 && q < 0.65 ? 1 : 0, ears: p.id === 'dog' && q < 0.5 ? 1 : 0 };
-        if (Math.floor(phase) !== Math.floor(before)) w.puff(p.x - p.dir * 8 * u, p.y, 1);
+        if (gait !== 'float' && Math.floor(phase) !== Math.floor(before)) w.puff(p.x - p.dir * 8 * u, p.y, 1);
       } else {
         phase += (dt * fast) / 10;
         look = { walk: 1 + (Math.floor(phase * 8) % 8), bob: wave(phase, 4) };
@@ -170,6 +170,14 @@ export function crowded(p, w) {
     if (x >= w.left && x <= w.right && !near(x)) return x;
   }
   return null;
+}
+
+/** A place for each of them on both sides of something, as far as there is room. */
+export function around(p, w, x, near) {
+  const u = w.scale, gap = 26 * u, row = w.pets.filter((o) => o.mode !== 'held').sort((a, b) => a.x - b.x), n = row.length, i = row.indexOf(p);
+  const room = (space) => Math.max(0, Math.floor((space - near * u) / gap) + 1);
+  const left = clamp(clamp(Math.round(n / 2), n - room(w.right - x), n), 0, Math.min(n, room(x - w.left)));
+  return clamp(i < left ? x - near * u - (left - 1 - i) * gap : x + near * u + (i - left) * gap, w.left, w.right);
 }
 
 /** Something that belongs to a game, and goes when nobody plays it any more. */
