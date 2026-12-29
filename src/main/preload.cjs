@@ -55,6 +55,28 @@ contextBridge.exposeInMainWorld('annotator', {
     onFps: on('present:fps'),
   },
 
+  pets: {
+    // the stage
+    ready: () => ipcRenderer.send('pets:ready'),
+    onPlace: on('pets:place'),
+    onCursor: on('pets:cursor'),
+    onDo: on('pets:do'),
+    mouse: (wanted) => ipcRenderer.send('pets:mouse', wanted),
+    care: (info) => ipcRenderer.send('pets:care', info),
+    roster: (roster) => ipcRenderer.send('pets:roster', roster),
+    picture: (picture) => ipcRenderer.send('pets:picture', picture),
+    empty: (number) => ipcRenderer.send('pets:empty', number),
+    // the pet box
+    barReady: () => ipcRenderer.send('pets:bar-ready'),
+    barSize: (width, height) => ipcRenderer.send('pets:bar-size', { width, height }),
+    onBar: on('pets:bar'),
+    take: (what) => ipcRenderer.send('pets:take', what),
+    release: () => ipcRenderer.send('pets:release'),
+    order: (order) => ipcRenderer.send('pets:order', order),
+    // the presentation window
+    onMirror: on('pets:mirror'),
+  },
+
   imgur: {
     upload: (png) => ipcRenderer.invoke('imgur:upload', png),
     remove: () => ipcRenderer.invoke('imgur:delete'),

@@ -1,0 +1,131 @@
+// The pet box: drag a pet, treat or ball onto the screen, or click it to send it in.
+// As the care bar it belongs to one pet: treats and toys for it, a trick, and going home.
+import { PARTY_LIST, PETS, TOY_LIST, TREATS, petById } from '../shared/pets.js';
+import { ICONS } from '../shared/icons.js';
+import { petImage, thingImage } from './paint.js';
+
+const { pets } = window.annotator;
+const bar = document.getElementById('bar'), frame = document.getElementById('frame');
+const NEEDS = [['food', 'Food'], ['energy', 'Energy'], ['fun', 'Fun'], ['company', 'Cuddles']];
+let look = null, built = null;
+
+function make(tag, className, ...children) {
+  const el = Object.assign(document.createElement(tag), { className });
+  el.append(...children);
+  return el;
+}
+
+function picture(image, zoom, crop = { x: 0, y: 0, width: image.width, height: image.height }) {
+  const el = make('canvas', '');
+  Object.assign(el, { width: crop.width, height: crop.height });
+  Object.assign(el.style, { width: `${crop.width * zoom}px`, height: `${crop.height * zoom}px` });
+  el.getContext('2d').drawImage(image, -crop.x, -crop.y);
+  return el;
+}
+
+function button(className, label, data, ...content) {
+  const el = make('button', className, ...content);
+  el.title = label;
+  el.setAttribute('aria-label', label);
+  Object.assign(el.dataset, data);
+  return el;
+}
+
+const icon = (html) => { const el = make('span', ''); el.innerHTML = html; el.style.display = 'grid'; return el; };
+const PORTRAIT = { x: 6, y: 6, width: 36, height: 38 };
+
+/** A picture of a thing, small enough for its button. */
+function small(name) {
+  const image = thingImage(name);
+  return picture(image, Math.min(2, 26 / image.height, 30 / image.width));
+}
+
+function things(list, best) {
+  return list.map(({ id, label, hint }) =>
+    button(`take${id === best ? ' best' : ''}`, `${label}${id === best ? ', the favourite' : ''}: click to give, or drag${hint ? ` (${hint})` : ''}`, { take: id }, small(id)));
+}
+
+function build() {
+  bar.className = look.mode;
+  if (look.mode === 'box') {
+    bar.replaceChildren(
+      make('div', 'head', make('span', '', make('b', '', 'Drag a pet onto the screen')), button('close', 'Close', { order: 'close' }, '✕')),
+      make('div', 'pets', ...PETS.map((p) => button('take', `${look.names[p.id]}: drag onto the screen, or click`, { take: `pet:${p.id}` }, picture(petImage(p.id, { body: 'sit' }), 2, PORTRAIT), look.names[p.id]))),
+      make('div', 'label', 'Treats and toys'),
+      make('div', 'things', ...things(TREATS)),
+      make('div', 'things', ...things(TOY_LIST)),
+      make('div', 'together',
+        make('div', 'label', 'Play together'),
+        make('div', 'games', ...PARTY_LIST.map(({ id, label, icon: name, min }) => { const el = button('', `${label} (${min} pets or more)`, { order: 'play', what: id }, small(name), label); el.dataset.min = min; return el; }))),
+      button('clear', 'Clear all pets', { order: 'clear' }, 'Clear all pets'),
+    );
+    return;
+  }
+  const { favourite } = petById(look.care.id);
+  bar.replaceChildren(
+    make('div', 'head', make('span', '', make('b', 'name'), make('span', 'doing')), make('span', 'friend')),
+    make('div', 'needs', ...NEEDS.map(([id, label]) => { const el = make('div', '', label, make('i', '')); el.dataset.need = id; return el; })),
+    make('div', 'things', ...things(TREATS, favourite)),
+    make('div', 'things', ...things(TOY_LIST), make('div', 'rule'),
+      button('', 'Do a trick', { order: 'trick' }, picture(thingImage('star'), 3)),
+      button('home', 'Send home', { order: 'home' }, icon(ICONS.home))),
+  );
+}
+
+pets.onBar((next) => {
+  look = next;
+  const wanted = next.mode === 'box' ? `box ${JSON.stringify(next.names)}` : next.care.id;
+  if (wanted !== built) { build(); built = wanted; }
+  if (next.mode === 'box') {
+    for (const el of bar.querySelectorAll('.pets button')) el.classList.toggle('out', next.out.includes(el.dataset.take.slice(4)));
+    for (const el of bar.querySelectorAll('.games button')) el.disabled = next.out.length < Number(el.dataset.min);
+    bar.querySelector('.together').hidden = next.out.length < 2;
+    bar.querySelector('.clear').style.display = next.out.length ? '' : 'none';
+  } else {
+    bar.querySelector('.name').textContent = next.care.name;
+    bar.querySelector('.doing').textContent = ` · ${next.care.doing}`;
+    const { friend } = next.care;
+    bar.querySelector('.friend').textContent = friend ? `♥ ${friend.name}` : '';
+    bar.querySelector('.friend').title = friend ? `Best friend: ${friend.name}` : '';
+    for (const el of bar.querySelectorAll('[data-need]')) {
+      const level = next.care.needs[el.dataset.need];
+      el.style.setProperty('--level', `${Math.round(level * 100)}%`);
+      el.style.setProperty('--tone', level > 0.5 ? '#6cc79f' : level > 0.25 ? '#ffd21f' : '#ff7a6b');
+    }
+  }
+  report();
+});
+
+function report() {
+  const { width, height } = frame.getBoundingClientRect();
+  pets.barSize(width, height);
+}
+
+let press = null; // { what, x, y, dragging }
+bar.addEventListener('pointerdown', (e) => {
+  const el = e.target.closest('[data-take]');
+  if (!el || e.button !== 0) return;
+  press = { what: el.dataset.take, x: e.clientX, y: e.clientY, dragging: false };
+  bar.setPointerCapture(e.pointerId);
+});
+bar.addEventListener('pointermove', (e) => {
+  if (!press || press.dragging || Math.hypot(e.clientX - press.x, e.clientY - press.y) < 5) return;
+  press.dragging = true;
+  pets.take(press.what);
+});
+function finish(e) {
+  if (!press) return;
+  const { what, dragging } = press;
+  press = null;
+  if (dragging) pets.release();
+  else if (e.type === 'pointerup') pets.order({ order: 'send', what, id: look.care?.id ?? null });
+}
+bar.addEventListener('pointerup', finish);
+bar.addEventListener('pointercancel', finish);
+bar.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-order]');
+  if (el) pets.order({ order: el.dataset.order, what: el.dataset.what ?? null, id: look.care?.id ?? null });
+});
+window.addEventListener('contextmenu', (e) => e.preventDefault());
+
+pets.barReady();

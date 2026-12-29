@@ -121,6 +121,7 @@ export function createPresenter(host) {
     now.atBottom = false;
     const at = win32.bounds(target);
     if (!at || at.width < 1 || at.height < 1) return;
+    now.at = at;
     // Where each display's drawings go, in pixels of this window.
     const displays = screen.getAllDisplays().map(({ id, bounds, scaleFactor }) => {
       const corner = screen.dipToScreenPoint({ x: bounds.x, y: bounds.y });
@@ -172,6 +173,9 @@ export function createPresenter(host) {
     get window() { return now?.win ?? null; },
     get outline() { return now?.outline.win ?? null; },
     get active() { return Boolean(now?.timer); },
+    /** Where the real window is on the screen. */
+    get region() { return now?.timer && now.at ? screen.screenToDipRect(null, now.at) : null; },
+    pets(message) { if (now?.timer) now.win.webContents.send('pets:mirror', message); },
     ink(message) { if (now?.timer) now.win.webContents.send('present:ink', message); },
   };
 }

@@ -2,11 +2,12 @@ import { ACTIONS, EDITOR_ONLY, WINDOWS_ONLY, actionLabel } from '../shared/actio
 import { stepPreview } from '../overlay/draw.js';
 import { STEP_STYLES } from '../shared/steps.js';
 import { createDisplay } from './display.js';
+import { createPetSettings } from './pets.js';
 import { comboFromEvent, comboLabels, comboText } from '../shared/keys.js';
 
 const api = window.annotator;
 const $ = (selector) => document.querySelector(selector);
-const rows = $('#rows'), shotRows = $('#shot-rows'), presentRows = $('#present-rows'); // some are on two pages
+const rows = $('#rows'), shotRows = $('#shot-rows'), presentRows = $('#present-rows'), petRows = $('#pet-rows'); // some are on two pages
 let state = null;
 let listening = null; // { id, scope } while recording a shortcut
 
@@ -59,6 +60,7 @@ function renderShortcuts() {
   rows.innerHTML = shortcutRows(ACTIONS.filter((a) => !api.isMac || !WINDOWS_ONLY.has(a.id)));
   shotRows.innerHTML = shortcutRows(ACTIONS.filter((a) => a.group.startsWith('Screenshot')));
   presentRows.innerHTML = shortcutRows(ACTIONS.filter((a) => a.id === 'present'));
+  petRows.innerHTML = shortcutRows(ACTIONS.filter((a) => ['pets', 'clearPets'].includes(a.id)));
   if (id) list?.querySelector(`.record[data-id="${id}"][data-scope="${scope}"]`)?.focus();
 }
 
@@ -93,7 +95,7 @@ async function assign(id, scope, combo) {
   return true;
 }
 
-for (const list of [rows, shotRows, presentRows]) list.addEventListener('click', (e) => {
+for (const list of [rows, shotRows, presentRows, petRows]) list.addEventListener('click', (e) => {
   const remove = e.target.closest('.remove');
   if (remove) { assign(remove.dataset.id, remove.dataset.scope, null); return; }
   const record = e.target.closest('.record');
@@ -168,6 +170,7 @@ function renderFields() {
 }
 
 $('#present-now').addEventListener('click', () => api.action('present'));
+$('#open-pets').addEventListener('click', () => { if (!state.pets.box) api.action('pets'); });
 $('#choose-folder').addEventListener('click', () => api.chooseFolder());
 
 function renderScreenshots() {
@@ -175,6 +178,8 @@ function renderScreenshots() {
 }
 
 const display = createDisplay({ isMac: api.isMac, update: api.updateSettings });
+
+const petSettings = createPetSettings({ update: api.updateSettings });
 
 function renderSteps() {
   const { style, letters } = state.settings.steps, color = state.settings.palette[state.settings.last.color];
@@ -221,6 +226,7 @@ api.onState((next) => {
   renderPalette();
   renderSteps();
   display.render(state);
+  petSettings.render(state.settings.pets);
 });
 
 openTab('shortcuts');

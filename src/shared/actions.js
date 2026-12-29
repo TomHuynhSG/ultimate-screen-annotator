@@ -27,6 +27,9 @@ export const ACTIONS = [
 
   A('present', 'Present a window with drawings', 'Presenting', 'Alt+Shift+P', null),
 
+  A('pets', 'Open / close the pet box', 'Pets', 'Alt+Shift+K', null),
+  A('clearPets', 'Clear all pets', 'Pets', null, null),
+
   A('pen', 'Pen', 'Tools', 'Control+Alt+P', 'P'),
   A('highlighter', 'Highlighter', 'Tools', 'Control+Alt+H', 'H'),
   A('laser', 'Laser pointer', 'Tools', 'Control+Alt+Q', 'Q'),

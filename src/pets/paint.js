@@ -1,0 +1,47 @@
+// Draws a picture made by World.picture(): on the screen, and again in the presentation window.
+import { FOOT, GRID, petSprite, poseKey, thingSprite } from './sprite.js';
+
+const cache = new Map();
+function image(key, make) {
+  let canvas = cache.get(key);
+  if (canvas) return canvas;
+  const { width, height, data } = make();
+  canvas = new OffscreenCanvas(width, height);
+  canvas.getContext('2d').putImageData(new ImageData(data, width, height), 0, 0);
+  if (cache.size > 3000) cache.clear();
+  cache.set(key, canvas);
+  return canvas;
+}
+
+export const petImage = (kind, pose = {}) => image(poseKey(kind, pose), () => petSprite(kind, pose));
+export const thingImage = (name) => image(name, () => thingSprite(name));
+
+function paintThing(ctx, { name, x, y, angle = 0, alpha = 1, foot = false, flip = false }, u) {
+  const picture = thingImage(name), width = picture.width * u, height = picture.height * u;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, foot ? y - height / 2 : y);
+  if (angle) ctx.rotate(angle);
+  if (flip) ctx.scale(-1, 1);
+  ctx.drawImage(picture, -width / 2, -height / 2, width, height);
+  ctx.restore();
+}
+
+function paintPet(ctx, { kind, pose, x, y, face, angle, lean, stretch, pivot, extras }, u) {
+  const middle = pivot * u; // what it turns around: the middle of its body, or the hand that holds it
+  ctx.save();
+  ctx.translate(x, y);
+  if (lean) ctx.rotate(lean);
+  if (angle) { ctx.translate(0, -middle); ctx.rotate(angle); ctx.translate(0, middle); }
+  ctx.scale(face * (1 - stretch * 0.8), 1 + stretch);
+  ctx.drawImage(petImage(kind, pose), -FOOT.x * u, -FOOT.y * u, GRID * u, GRID * u);
+  for (const e of extras ?? []) paintThing(ctx, { ...e, x: e.x * u, y: e.y * u }, u); // in its own coordinates
+  ctx.restore();
+}
+
+export function paint(ctx, { scale, things, pets, front }) {
+  ctx.imageSmoothingEnabled = false;
+  for (const t of things) paintThing(ctx, t, scale);
+  for (const p of pets) paintPet(ctx, p, scale);
+  for (const t of front) paintThing(ctx, t, scale);
+}

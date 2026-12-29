@@ -86,6 +86,14 @@ select, .text { font: inherit; color: inherit; background: var(--key); border: 1
 #steps button { display: grid; place-items: center; width: 56px; height: 56px; border: 1px solid var(--line); border-radius: 8px; background: light-dark(#f1f4f2, #cfd8d3); }
 #steps button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* Pets page */
+#pet-preview { height: 250px; margin-top: 10px; border-radius: 8px; background: linear-gradient(var(--side) 0 calc(100% - 14px), var(--line) 0); overflow: hidden; }
+#pet-preview canvas { display: block; width: 100%; height: 100%; }
+#pet-names { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+#pet-names label { display: grid; justify-items: center; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+#pet-names canvas { width: 72px; height: 76px; image-rendering: pixelated; }
+#pet-names .text { width: 100%; text-align: center; }
+
 /* Display page */
 .bar-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
 .bar-card { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto 1fr; gap: 10px 14px; align-items: start; touch-action: none; }

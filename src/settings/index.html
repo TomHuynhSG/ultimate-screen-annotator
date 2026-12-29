@@ -16,6 +16,7 @@
   <button data-tab="display">Display</button>
   <button data-tab="toolbar">Toolbar</button>
   <button data-tab="presenting">Presentation window</button>
+  <button data-tab="pets">Pets</button>
   <button data-tab="general">General</button>
   <button data-tab="about">About me</button>
   <div class="spacer"></div>
@@ -120,6 +121,29 @@
     <label class="row"><span>Smoothness<small>Choose Light if your computer slows down or its fan gets loud during a call. Choose Smooth for videos and animations.</small></span>
       <select data-setting="present.fps"><option value="10">Light (10 per second)</option><option value="30">Balanced (30 per second)</option><option value="60">Smooth (60 per second)</option></select></label>
     <p class="hint">Keep at least part of the shared window in view. Browsers stop updating a page when another window covers it completely, so your students would see it freeze.</p>
+  </section>
+
+  <section id="pets" hidden>
+    <header><h1>Pets</h1><button id="open-pets" class="plain">Open the pet box</button></header>
+    <p>Small companions for while everyone is thinking. Drag one or more onto the screen: they live their own lives, play with each other, and you can stroke, feed, carry and throw them. While you present a window, they stay inside it and your students see them too.</p>
+    <table>
+      <thead><tr><th scope="col">Action</th><th scope="col">Any app</th><th scope="col">While drawing</th></tr></thead>
+      <tbody id="pet-rows"></tbody>
+    </table>
+    <h2>How they look</h2>
+    <div id="pet-preview" aria-hidden="true"><canvas></canvas></div>
+    <label class="row"><span>Size<small>As shown above. Changes show at once.</small></span><span class="range"><input type="range" min="0.6" max="2" step="0.1" data-setting="pets.size" data-unit="%"><output></output></span></label>
+    <h2>Names</h2>
+    <p>Call them what you like. Leave a name empty to get the original one back.</p>
+    <div id="pet-names"></div>
+    <h2>How they behave</h2>
+    <label class="row"><span>Character<small>Calm pets mostly sit, read and nap. Lively ones run, dance and play.</small></span>
+      <select data-setting="pets.mood"><option value="calm">Calm</option><option value="normal">Normal</option><option value="lively">Lively</option></select></label>
+    <label class="row"><span>Show the care bar near a pet<small>Treats, a trick, and how it feels.</small></span><input type="checkbox" class="switch" data-setting="pets.careBar"></label>
+    <label class="row"><span>Show their thoughts<small>Little clouds with what a pet is about to do, or would like.</small></span><input type="checkbox" class="switch" data-setting="pets.thoughts"></label>
+    <label class="row"><span>Students can see them<small>Turn this off to keep the pets to yourself: they are then left out of screen shares and the presentation window.</small></span><input type="checkbox" class="switch" data-setting="pets.shared"></label>
+    <label class="row"><span>Stand on top of the taskbar<small>When you are not presenting a window. Otherwise they walk along the very bottom of the screen, in front of the taskbar.</small></span><input type="checkbox" class="switch" data-setting="pets.aboveTaskbar"></label>
+    <p class="hint">Pets are left out of screenshots. While you draw, the mouse goes to your pen, not to them, but they do chase the laser pointer.</p>
   </section>
 
   <section id="general" hidden>

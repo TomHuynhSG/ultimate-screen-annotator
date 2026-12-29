@@ -23,11 +23,18 @@ and take screenshots you can mark up, censor and paste anywhere.
 - **Share a link:** upload a screenshot to Imgur with one click, and its link is copied for you.
 - **Share one window in Teams, drawings included**, without sharing your whole screen (Windows).
 - **Whiteboard and blackboard** one key away.
+- **Pixel pets** to keep everyone company while students think. They have a life of their own, start a band, build a tower and love fireworks.
 - **Private by design:** works offline, with no account and no tracking. Nothing leaves your computer unless you click **Upload to Imgur**.
 
 ## See it in use
 
-**New: share one window in Teams, with your drawings on it.** An orange outline that only you can see shows what is being shared. [How it works](#share-one-window-with-its-drawings)
+**New: pixel pets for the quiet minutes.** Let them out while students work on a question, and see what they get up to. [Meet them](#pets)
+
+| Eight friends, no plan | Light a firework |
+|---|---|
+| ![Five pixel pets building a tower on each other's heads; it wobbles and falls over](docs/images/pets-tower.gif) | ![A rocket goes up at night and each pet reacts in its own way](docs/images/pets-firework.gif) |
+
+**Share one window in Teams, with your drawings on it.** An orange outline that only you can see shows what is being shared. [How it works](#share-one-window-with-its-drawings)
 
 | On your screen | What students get in Teams |
 |---|---|
@@ -51,6 +58,7 @@ and take screenshots you can mark up, censor and paste anywhere.
 - [Drawing on the screen](#drawing-on-the-screen)
 - [Screenshots](#screenshots)
 - [Teaching in Microsoft Teams](#teaching-in-microsoft-teams)
+- [Pets](#pets)
 - [All shortcuts](#all-shortcuts)
 - [Settings](#settings)
 - [Development](#development)
@@ -229,6 +237,75 @@ The copy hides right behind the real window and follows it when you move, resize
 - Students do not see the toolbar. Recent macOS versions may show it anyway; if so, hide it with **Ctrl+Alt+T** and use shortcuts.
 - Videos and slides keep running underneath while you draw. To click or scroll them, press **Esc** first; your drawings stay.
 
+## Pets
+
+![Five pets playing in a band, with a drum, a guitar, a microphone, a maraca and a horn](docs/images/pets-band.gif)
+
+Small companions for the quiet minutes while students work on a question. Click the paw on the toolbar, or press **Alt+Shift+K**, and **drag a pet onto the screen**. It falls to the bottom edge and starts a life of its own.
+
+| The pet box | Near a pet: its care bar |
+|---|---|
+| <img src="docs/images/pets-box.png" width="360" alt="The pet box: eight pixel pets, six treats, six toys and thirteen things to play together"> | ![The care bar of Mochi the cat, with its needs, its best friend, treats, toys, a trick and Send home](docs/images/pets-care.png) |
+
+- **They have needs and a character.** Food, energy, fun and cuddles run down, and that decides what a pet wants. It naps, reads, digs for treasure, chases butterflies, grows flowers, sings and much more.
+- **Play with them.** Stroke a pet by moving the mouse over it, click to poke it, or drag it to carry and throw it. Wiggle the mouse near the ground and they hunt it. Hold a treat out of reach for too long and they sulk.
+- **Clear all pets** is in the pet box and in the tray menu.
+
+### Friends
+
+Every pet has its own idea of fun, and every friend takes it differently. The more they play together, the closer they get; the care bar shows who a pet's best friend is.
+
+| Pet | What it does with a friend | How it takes a surprise |
+|---|---|---|
+| Mochi the cat | Sneaks up and says boo | Pretends nothing happened, and washes |
+| Biscuit the dog | Tug of war | Best thing ever! Again! |
+| Clover the bunny | Makes a flower crown for them | Jumps with a twist |
+| Pip the penguin | Gives rides on its belly | Flaps, and falls over |
+| Ziggy the dragon | Takes them flying | Laughs until there is fire |
+| Nova the fox | Swaps places by magic | Knew it all along |
+| Lulu the axolotl | Floats them in a huge bubble | Blushes, in bubbles |
+| Nimbus the lamb | Is a trampoline, or helps them count sheep | Hides in its wool |
+
+Some pairs have something special: the cat and the dog argue and make up, the dragon and the fox make fireworks, and the penguin and the axolotl slide in figures.
+
+| Floating in a bubble | Flying on a dragon |
+|---|---|
+| ![An axolotl blows a huge bubble that carries the cat up](docs/images/pets-bubble.gif) | ![A bunny rides on the back of a flying dragon](docs/images/pets-flight.gif) |
+
+### All together
+
+With three or more, they start group games by themselves. Or choose one under **Play together** in the pet box: a band, a pet tower, a conga line, hide and seek, school, a campfire, a race, jump rope, keeping the ball up, statues, the wave, fireworks or a sleepover.
+
+| Hide and seek | Playing school |
+|---|---|
+| ![Three pets hide in cardboard boxes while the fox counts and then looks for them](docs/images/pets-hide.gif) | ![The penguin teaches at a small blackboard; one pupil raises a paw and another falls asleep](docs/images/pets-school.gif) |
+| **Stories by the campfire** | **Dancing to the radio** |
+| ![Five pets around a fire at night, one of them telling a story](docs/images/pets-campfire.gif) | ![Six pets dance around a radio, each in its own style](docs/images/pets-radio.gif) |
+
+### Treats and toys
+
+Click one in the pet box or care bar to give it, or drag it to where you want it.
+
+| | What happens |
+|---|---|
+| Cookie, fish, carrot, strawberry | Eaten. Every pet has a favourite |
+| Hot chili | Fire! They run until it cools down. The dragon loves it |
+| Bubble gum | They blow a bubble that carries them off |
+| Ball | Throw it, and they play with it |
+| Firework | Goes up by itself, or when you click it. The cat hides, the dog barks, the dragon answers with fire |
+| Balloon | They keep it in the air. Bat it with your mouse, or click it to pop |
+| Bubbles | They jump to pop them. You can too, with the mouse |
+| Radio | Everyone dances. Click it to turn it off |
+| Present | They shake it and guess. Click it to see what is inside |
+
+![A dog blows a gum bubble and floats up with it](docs/images/pets-gum.gif)
+
+### Where they live
+
+They use the whole screen. While you [present a window](#share-one-window-with-its-drawings), they stay inside that window, and students see them in the shared picture. The pet box and care bar are hidden from students like the toolbar. While you draw, the mouse belongs to your pen: pets come and watch, and chase the laser pointer. They are never in screenshots.
+
+Their size, names and character, and whether students can see them, are in **Settings > Pets**.
+
 ## All shortcuts
 
 **Any app** shortcuts work wherever you are. **While drawing** shortcuts are active once drawing has started. In the screenshot editor, the keys for tools, colours, thickness, undo, redo and clear work too.
@@ -246,6 +323,7 @@ The copy hides right behind the real window and follows it when you move, resize
 | Screenshot a window | Alt+Shift+2 | |
 | Screenshot the whole screen | Alt+Shift+3 | |
 | Present a window with drawings (Windows) | Alt+Shift+P | |
+| Open / close the pet box | Alt+Shift+K | |
 | Pen | Ctrl+Alt+P | P |
 | Highlighter | Ctrl+Alt+H | H |
 | Laser pointer | Ctrl+Alt+Q | Q |
@@ -283,6 +361,7 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 | Display | Which buttons both toolbars have, and in what order |
 | Toolbar | Show, shrink, size, layout, and hiding it from screen shares |
 | Presentation window (Windows) | Its shortcut, the outline's colour and thickness, and how smooth the picture is |
+| Pets | Their size, names and character, thoughts, the care bar, and whether students see them |
 | General | Clearing when you stop drawing, and opening when you sign in |
 | About me | Who makes the app, and how to support it |
 
@@ -295,6 +374,8 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 | ![Presentation window page: start button, shortcut, and an outline with preview, colour and thickness](docs/images/settings-presenting.png) | ![General page: clearing drawings, opening at sign-in, and help for Microsoft Teams](docs/images/settings-general.png) |
 | **About me** | **Display** |
 | ![About me page: a greeting from Tom Huynh with Ko-fi and GitHub buttons](docs/images/settings-about.png) | ![Display page: both toolbars, with three buttons hidden from the floating one](docs/images/settings-display.png) |
+| **Pets** | |
+| ![Pets page: shortcuts, a preview, size, names and character](docs/images/settings-pets.png) | |
 
 ## Development
 
@@ -304,7 +385,7 @@ Built with [Electron](https://www.electronjs.org), plus [Koffi](https://koffi.de
 npm install
 npm start                  # run it
 npm test                   # logic tests
-npm run test:app           # drive the real app, about a minute (or test:drawing / test:screenshots)
+npm run test:app           # drive the real app, a few minutes (or test:drawing / test:screenshots / test:pets)
 npm run icons              # redraw the icons
 npm run dist:win           # Windows installer and portable app, in dist/
 npm run dist:mac           # macOS .dmg, in dist/ (must be run on a Mac)
@@ -320,6 +401,7 @@ No Mac to build on? Run the **Build** workflow from the [Actions tab](https://gi
 | `src/overlay` | The drawing engine, also used by the editor: `surface.js` (input and rendering), `scene.js` (history, fading, geometry), `draw.js` (shapes, blur), `textline.js` (finding lines of text) |
 | `src/editor` | The screenshot editor |
 | `src/picker` | Choosing an area or a window |
+| `src/pets` | The pets: `world.js` (gravity and the user's hand), `mind.js` (what they want and do), `friends.js` and `parties.js` (games for two and for all), `toys.js`, `body.js` (smooth movement), `sprite.js` (the pixel art), and their windows |
 | `src/toolbar`, `src/settings` | The toolbar and the settings window |
 | `src/shared` | Actions and default shortcuts, settings rules, icons |
 

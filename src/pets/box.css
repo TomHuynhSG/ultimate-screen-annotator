@@ -1,0 +1,45 @@
+html, body { margin: 0; overflow: hidden; background: transparent; }
+#frame { display: inline-block; padding: 8px; }
+#bar {
+  box-sizing: border-box; padding: 10px; border-radius: 16px; background: rgba(28, 33, 36, .97); color: #d5dcd8;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), 0 0 0 .5px rgba(0, 0, 0, .5), 0 2px 7px rgba(0, 0, 0, .35);
+  font: 13px/18px "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif; user-select: none; white-space: nowrap;
+}
+#bar.box { width: 356px; }
+#bar.care { width: 316px; }
+.label { margin: 9px 2px 0; font-size: 11px; line-height: 14px; color: #a9b6b0; }
+.label + .things { margin-top: 3px; }
+.things + .things { margin-top: 2px; }
+.head .friend { flex: none; max-width: 96px; font-size: 11px; color: #ff9db3; }
+.games { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; margin-top: 4px; }
+.games button { padding: 5px 0 4px; font-size: 11px; line-height: 14px; grid-template-rows: 27px auto; background: rgba(255, 255, 255, .05); }
+.games button:hover { background: rgba(255, 255, 255, .13); }
+.games button:disabled { opacity: .35; pointer-events: none; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 8px; min-height: 24px; }
+.head span { overflow: hidden; text-overflow: ellipsis; }
+.head b { color: #fff; font-weight: 600; }
+button {
+  all: unset; box-sizing: border-box; display: grid; place-items: center; border-radius: 9px; cursor: default;
+  transition: background-color .12s, color .12s;
+}
+button:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+button:active { background: rgba(255, 255, 255, .17); }
+canvas { image-rendering: pixelated; display: block; pointer-events: none; }
+.pets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.pets button { padding: 4px 3px 7px; overflow: hidden; background: rgba(255, 255, 255, .05); cursor: grab; }
+.pets button:hover { background: rgba(255, 255, 255, .13); }
+.pets button.out { color: #6cc79f; box-shadow: inset 0 0 0 1px rgba(108, 199, 159, .55); }
+.things { display: flex; gap: 3px; align-items: center; margin-top: 8px; }
+.things button { flex: 1; height: 38px; }
+.things .take { cursor: grab; }
+.things .best { box-shadow: inset 0 0 0 1px rgba(255, 157, 179, .75); }
+.rule { width: 1px; align-self: stretch; margin: 5px 3px; background: rgba(255, 255, 255, .14); }
+.close { width: 24px; height: 24px; }
+.clear { margin-top: 8px; padding: 7px 0; width: 100%; background: rgba(255, 255, 255, .07); }
+.clear:hover { background: rgba(255, 107, 96, .2); color: #ffaca5; }
+.home:hover { background: rgba(255, 107, 96, .2); color: #ffaca5; }
+.needs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 2px; }
+.needs div { font-size: 11px; line-height: 14px; color: #a9b6b0; }
+.needs i { display: block; height: 4px; margin-top: 2px; border-radius: 2px; background: rgba(255, 255, 255, .14); overflow: hidden; }
+.needs i::before { content: ""; display: block; height: 100%; width: var(--level); border-radius: 2px; background: var(--tone); transition: width .3s; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

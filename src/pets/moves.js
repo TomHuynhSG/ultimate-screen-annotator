@@ -1,0 +1,195 @@
+// The movements that everything pets do is made of. Each is a generator: a `yield` waits for the
+// next moment and gives the seconds that passed.
+
+const WALK = { walk: 17, hop: 22, waddle: 13 }; // art pixels per second
+const RUN = { walk: 62, hop: 62, waddle: 48 };
+const JUMP = 130;
+export const GRAVITY = 430;
+
+export const wave = (t, speed, n = 2) => Math.floor(t * speed) % n;
+export const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, Math.max(lo, hi)));
+/** From 0 to 1 and gently at both ends. */
+export const ease = (t) => { const k = clamp(t, 0, 1); return k * k * (3 - 2 * k); };
+
+/** Add the small signs of life to a pose: blinking, breathing, looking at the mouse, a moving tail. */
+export function alive(p, w, pose, { watch = true, tail = 1.6 } = {}) {
+  const u = w.scale;
+  let look = { lookX: 0, lookY: 0 };
+  const seen = watch && w.cursor && Math.hypot(w.cursor.x - p.x, w.cursor.y - p.y) < 130 * u ? w.cursor : null;
+  if (seen) {
+    const ahead = (seen.x - p.x) * p.dir;
+    look = { lookX: ahead > 12 * u ? 1 : ahead < -12 * u ? -1 : 0, lookY: seen.y < p.y - 34 * u ? -1 : seen.y > p.y - 6 * u ? 1 : 0 };
+  }
+  const own = p.id === 'dog' ? tail * 2.2 : tail, eyes = p.blink >= 0 ? 'open' : p.blink < -0.1 || p.blink > -0.03 ? 'half' : 'shut';
+  p.pose = { eyes, tail: wave(w.time + p.x, own) * 1.6 - 0.3, bob: wave(w.time + p.x / 50, 1.3), ...look, ...pose };
+}
+
+export function* during(seconds, each) {
+  for (let t = 0; t < seconds;) { each?.(t); t += yield; }
+}
+
+export function* rest(p, w, seconds, pose = { body: 'sit' }, options) {
+  yield* during(seconds, () => alive(p, w, pose, options));
+}
+
+/**
+ * Go to a place on the ground, or to one that moves. False if it was not reached.
+ * It takes a moment to get up to speed and to stop, and skids when it turns round at a run.
+ */
+export function* goTo(p, w, where, { run = false, gap = 2, patience = 14, pace = 1, pose = {} } = {}) {
+  const u = w.scale, { gait } = p.info;
+  let phase = gait === 'hop' ? 0 : p.phase % 1, there = false;
+  for (let t = 0; t < patience;) {
+    const wanted = typeof where === 'function' ? where() : where;
+    if (wanted === null || !Number.isFinite(wanted)) break;
+    const d = clamp(wanted, w.left, w.right) - p.x;
+    if (Math.abs(d) <= gap * u) { there = true; break; }
+    p.dir = Math.sign(d);
+    const hurry = run ? clamp(Math.abs(d) / (170 * u), 1, 4) : 1; // wide screens are a long way
+    const dt = yield;
+    t += dt;
+    let look, going;
+    if (gait === 'hop') { // moves only while off the ground
+      phase += dt * (run ? 3.2 : 1.9);
+      const part = phase % 1, up = part < 0.68 ? Math.sin((part / 0.68) * Math.PI) : 0;
+      if (!up && p.lift) p.squash = run ? 0.3 : 0.2;
+      p.lift = up * (run ? 9 : 5) * u;
+      going = p.dir * (run ? RUN : WALK).hop * pace * hurry * (part < 0.68 ? 1.45 : 0.08) * u;
+      look = up ? { run: part < 0.3 ? 1 : part < 0.5 ? 2 : 4 } : { step: 0 };
+      look.ears = up > 0.4 && part > 0.34 ? 1 : 0;
+      p.speed = 0;
+    } else {
+      const top = (run ? RUN : WALK)[gait] * pace * hurry * u;
+      const goal = p.dir * Math.min(top, Math.max(0, Math.abs(d) - gap * u) * 7 + 9 * u);
+      const change = (run ? 330 : 110) * u * dt;
+      p.speed = w.time - p.moved > 0.1 ? 0 : p.speed;
+      p.speed += clamp(goal - p.speed, -change, change);
+      p.moved = w.time;
+      going = p.speed;
+      const fast = Math.abs(p.speed) / u, before = phase, sliding = p.speed * p.dir < 0;
+      if (sliding) { // still going the other way
+        if (fast > 25 && w.random() < dt * 25) w.puff(p.x - p.dir * 6 * u, p.y, 1);
+        look = { step: 0, bob: -1, eyes: 'wide', headY: 1 };
+      } else if (gait === 'waddle') {
+        phase += (dt * Math.min(fast, 80)) / 9;
+        p.angle = Math.sin(phase * 2 * Math.PI) * 0.12;
+        look = { walk: 1 + (Math.floor(phase * 8) % 8), bob: Math.abs(Math.sin(phase * 2 * Math.PI)) > 0.6 ? 1 : 0, paw: run && p.id === 'penguin' ? 'up' : '' };
+      } else if (fast > 34) {
+        phase += (dt * Math.min(fast, 100)) / 21;
+        const q = phase % 1;
+        look = { run: 1 + Math.floor(q * 6), bob: q > 0.15 && q < 0.65 ? 1 : 0, ears: p.id === 'dog' && q < 0.5 ? 1 : 0 };
+        if (Math.floor(phase) !== Math.floor(before)) w.puff(p.x - p.dir * 8 * u, p.y, 1);
+      } else {
+        phase += (dt * fast) / 10;
+        look = { walk: 1 + (Math.floor(phase * 8) % 8), bob: wave(phase, 4) };
+      }
+    }
+    alive(p, w, { tail: Math.sin(phase * 2 * Math.PI) + 0.5, mouth: run ? 'open' : 'smile', ...look, ...pose });
+    p.x += going * dt;
+    p.feel('energy', -dt * (run ? 0.008 : 0.002));
+  }
+  while (gait === 'hop' && p.lift > 0) { // finishes its hop
+    const lift = p.lift - 75 * u * (yield);
+    p.lift = Math.max(0, lift);
+    if (!p.lift) p.squash = 0.2;
+    alive(p, w, { ears: 1, ...pose });
+  }
+  Object.assign(p, { lift: 0, angle: 0, phase });
+  return there;
+}
+
+/** Leave the ground, and wait until it is back. First it crouches, unless there is no time. */
+export function* leap(p, w, { up = JUMP, along = 0, pose = {}, turn = 0, now = false } = {}) {
+  const u = w.scale;
+  if (!now) {
+    p.squash = 0.5;
+    yield* during(0.1, () => { p.pose = { body: 'stand', bob: -1, headY: 1, eyes: 'open', tail: -1, ...pose, ...(pose.body === 'hang' ? { body: 'stand' } : {}), paw: '' }; });
+  }
+  Object.assign(p, { mode: 'air', leaping: true, vy: -up * u, vx: along * u * p.dir, speed: 0 });
+  const airtime = (2 * up) / GRAVITY;
+  for (let t = 0; p.mode === 'air';) {
+    p.pose = { body: 'stand', run: p.vy < -20 * u ? 1 : p.vy < 40 * u ? 2 : 4, bob: 1, eyes: 'open', mouth: 'open', tail: p.vy < 0 ? -1 : 2, ears: p.vy > 30 * u ? 0 : 1, paw: p.id === 'penguin' ? 'up' : '', ...pose };
+    if (turn) p.angle = ease(t / airtime) * turn * 2 * Math.PI;
+    t += yield;
+  }
+  p.angle = 0;
+  yield* during(0.14, () => { p.pose = { body: 'stand', bob: -1, eyes: pose.eyes ?? 'open', mouth: pose.mouth ?? 'smile' }; });
+}
+
+/** Down from wherever it was lifted to, such as someone's back. */
+export function* down(p, w, pose = {}) {
+  if (p.lift > 0) {
+    Object.assign(p, { y: p.y - p.lift, lift: 0, mode: 'air', leaping: true, vx: 0, vy: 0, angle: 0 });
+    while (p.mode === 'air') { p.pose = { body: 'hang', eyes: 'wide', mouth: 'open', paw: p.id === 'penguin' ? 'up' : '', ...pose }; yield; }
+  }
+  yield* during(0.12, () => { p.pose = { body: 'stand', bob: -1 }; });
+}
+
+export const hearts = (w, p, n = 3) => { for (let i = 0; i < n; i++) w.above(p, 'heart', { vy: -10 - i * 5, life: 1.2 + i * 0.2 }); };
+export const face = (p, x) => { if (Math.abs(x - p.x) > 1) p.dir = Math.sign(x - p.x); };
+
+export function* stretch(p, w) {
+  yield* during(1.1, (t) => { p.pose = { body: 'stand', headX: 2, headY: t < 0.8 ? 3 : 0, eyes: 'shut', mouth: t < 0.8 ? 'open' : 'smile', tail: 2, bob: 0 }; });
+}
+
+export function* sleep(p, w, seconds) {
+  p.asleep = p.firm = true;
+  let next = 0.5;
+  for (let t = 0; t < seconds && !(t > 5 && p.needs.energy >= 0.98);) {
+    const dt = yield;
+    t += dt;
+    p.feel('energy', dt * 0.05);
+    p.pose = { body: 'lie', headY: 2, eyes: p.stroked > 20 ? 'happy' : 'shut', mouth: 'flat', bob: wave(t, 0.7), ears: 1 };
+    if (t > next) { w.above(p, p.stroked > 20 ? 'heart' : 'zzz', { vy: -9, vx: 4, wave: 5, life: 2.2 }); next += 1.4; }
+  }
+  p.asleep = p.firm = false;
+}
+
+/** Up and down in time with the music. */
+export function dancing(p, w, t) {
+  const beat = t * 2 * Math.PI; // two bounces a second, swaying over every second one
+  p.stretchTo = Math.sin(beat * 2) * 0.07;
+  p.lift = Math.max(0, Math.sin(beat * 2)) * 3 * w.scale;
+  p.angle = Math.sin(beat) * 0.13;
+  p.pose = { body: 'stand', paw: wave(t, 1) ? 'up' : wave(t, 2) ? 'wave' : 'wave2', eyes: 'happy', mouth: wave(t, 2) ? 'open' : 'smile', tail: Math.sin(beat * 2) * 1.5 + 0.5, headX: Math.round(Math.sin(beat) * 2), step: 1 + wave(t, 4, 4) };
+  p.dir = wave(t, 0.5) ? 1 : -1;
+  if (w.random() < 0.035) w.above(p, 'note', { vy: -16, wave: 10 });
+}
+
+export function kick(w, ball, dir, along = w.between(45, 100)) {
+  Object.assign(ball, { vx: dir * along * w.scale, vy: -w.between(70, 150) * w.scale, resting: false });
+  w.bit('spark', ball.x, ball.y, { vy: -4, life: 0.3 });
+}
+
+/** Is another pet sitting right here? Then where there is room, or else null. */
+export function crowded(p, w) {
+  const u = w.scale, near = (x) => w.others(p).some((o) => o.mode === 'ground' && Math.abs(o.x - x) < 15 * u);
+  if (!near(p.x)) return null;
+  for (const away of [22, -22, 38, -38, 54, -54, 75, -75]) {
+    const x = p.x + away * u;
+    if (x >= w.left && x <= w.right && !near(x)) return x;
+  }
+  return null;
+}
+
+/** Something that belongs to a game, and goes when nobody plays it any more. */
+export function prop(w, game, what) {
+  const { step, ...rest } = what;
+  const thing = {
+    angle: 0, ...rest, age: 0, gone: false,
+    step(dt) { thing.age += dt; step?.(thing, dt); if (!w.pets.some((p) => p.duo === game)) thing.gone = true; },
+  };
+  w.scenery.push(thing);
+  return thing;
+}
+
+/** Wait for each other at a place in between, side by side and face to face. False if that fails. */
+export function* meet(p, o, w, duo, side) {
+  const middle = () => Math.max(w.left + 12 * w.scale, Math.min(duo.x, w.right - 12 * w.scale));
+  yield* goTo(p, w, () => middle() + side * 11 * w.scale, { run: duo.run, gap: 1.5, patience: 8 });
+  p.dir = -side;
+  duo.here = (duo.here ?? 0) + 1;
+  for (let t = 0; duo.here < 2 && t < 8;) { alive(p, w, { body: 'sit' }, { watch: false, tail: 3 }); t += yield; }
+  return duo.here >= 2;
+}
+

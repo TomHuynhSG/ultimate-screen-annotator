@@ -72,11 +72,12 @@ export function createScreenshots(host) {
     return false;
   }
 
-  /** Screen drawings are part of the picture; our toolbar never is. */
+  /** Screen drawings are part of the picture; our toolbar and the pets never are. */
   async function captureDisplays(displays) {
     const mustHide = host.toolbar()?.isVisible()
       && (isMac || !host.settings().toolbar.hideFromCapture);
-    if (mustHide) { host.toolbar().hide(); await sleep(150); }
+    if (mustHide) host.toolbar().hide();
+    if (host.hidePets(true) || mustHide) await sleep(150);
     try {
       const shots = [];
       const bySize = Map.groupBy(displays, (d) => {
@@ -95,6 +96,7 @@ export function createScreenshots(host) {
       if (!shots.length) throw new Error('The system did not return a picture of the screen.');
       return shots;
     } finally {
+      host.hidePets(false);
       if (mustHide) host.showToolbar();
     }
   }

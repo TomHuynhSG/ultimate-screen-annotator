@@ -1,13 +1,14 @@
 import { ACTIONS, TOOLS, EDITOR_ONLY, EDITOR_TOOLS, COLOR_COUNT } from './actions.js';
 import { DEFAULT_EMOJI, emojiIn } from './emoji.js';
 import { cleanLayout } from './layout.js';
+import { PETS } from './pets.js';
 import { STEP_STYLES } from './steps.js';
 import { normalizeCombo, isSafeGlobal } from './keys.js';
 
 /** Stroke widths in pixels, thinnest to thickest. */
 export const SIZES = [3, 5, 8, 12, 18];
 
-export const LIMITS = { fadeDelay: [0.5, 60], fadeDuration: [0.1, 5], toolbarScale: [0.7, 1.6], outline: [2, 12] };
+export const LIMITS = { fadeDelay: [0.5, 60], fadeDuration: [0.1, 5], toolbarScale: [0.7, 1.6], outline: [2, 12], petSize: [0.6, 2] };
 
 /** Pictures per second of the presentation window. */
 export const FRAME_RATES = [10, 30, 60];
@@ -22,6 +23,14 @@ export function defaultShortcuts(isMac) {
 /** Raised when saved settings need adjusting; see migrate(). */
 const VERSION = 2;
 
+/** How lively pets are. */
+export const PET_MOODS = ['calm', 'normal', 'lively'];
+
+/** What each pet is called; an empty name brings back its own. */
+function petNames(raw) {
+  return Object.fromEntries(PETS.map(({ id, name }) => [id, String(raw?.[id] ?? '').replace(/\s+/g, ' ').trim().slice(0, 16).trim() || name]));
+}
+
 export function defaultSettings(isMac) {
   return {
     version: VERSION,
@@ -35,6 +44,9 @@ export function defaultSettings(isMac) {
     steps: { style: 'filled', letters: false },
     layout: { toolbar: cleanLayout('toolbar', null), editor: cleanLayout('editor', null) },
     present: { outline: true, color: '#ff8a1f', thickness: 4, fps: 30 },
+    pets: {
+      size: 1, mood: 'normal', thoughts: true, careBar: true, aboveTaskbar: false, shared: true, names: petNames(null),
+    },
     screenshot: { autoCopy: true, folder: null, imgurClientId: '', emoji: DEFAULT_EMOJI },
     clearOnExit: false,
     launchAtLogin: false,
@@ -134,6 +146,15 @@ export function sanitizeSettings(raw, isMac) {
       color: /^#[0-9a-f]{6}$/i.test(obj(s.present).color) ? s.present.color : d.present.color,
       thickness: Math.round(num(obj(s.present).thickness, LIMITS.outline, d.present.thickness)),
       fps: FRAME_RATES.includes(Number(obj(s.present).fps)) ? Number(s.present.fps) : d.present.fps,
+    },
+    pets: {
+      size: num(obj(s.pets).size, LIMITS.petSize, d.pets.size),
+      mood: PET_MOODS.includes(obj(s.pets).mood) ? s.pets.mood : d.pets.mood,
+      thoughts: bool(obj(s.pets).thoughts, d.pets.thoughts),
+      careBar: bool(obj(s.pets).careBar, d.pets.careBar),
+      shared: bool(obj(s.pets).shared, d.pets.shared),
+      names: petNames(obj(s.pets).names),
+      aboveTaskbar: bool(obj(s.pets).aboveTaskbar, d.pets.aboveTaskbar),
     },
     screenshot: {
       autoCopy: bool(shot.autoCopy, d.screenshot.autoCopy),

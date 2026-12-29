@@ -6,6 +6,12 @@ import { EMOJI, emojiIn } from '../src/shared/emoji.js';
 import { emojiName, searchEmoji } from '../src/shared/emoji-search.js';
 import { belongs, beside, firstPlace, matched, snapped } from '../src/editor/arrange.js';
 import { STEP_STYLES, nextStepStyle, stepLabel } from '../src/shared/steps.js';
+import { PARTY_LIST, PETS, TOY_LIST, TREATS } from '../src/shared/pets.js';
+import { World } from '../src/pets/world.js';
+import { GAMES, PASTIMES, begin, party } from '../src/pets/mind.js';
+import { ACTS } from '../src/pets/friends.js';
+import { PARTIES } from '../src/pets/parties.js';
+import { THINGS, petSprite } from '../src/pets/sprite.js';
 import { BARS, cleanLayout, hide, place, shown } from '../src/shared/layout.js';
 import { findTextLine } from '../src/overlay/textline.js';
 import { comboFromEvent, comboText, isSafeGlobal, normalizeCombo } from '../src/shared/keys.js';
@@ -364,6 +370,272 @@ test('marker styles', () => {
   assert.deepEqual(sanitizeSettings({ steps: { style: 'ring', letters: true } }, false).steps, { style: 'ring', letters: true });
 });
 
+test('pet settings', () => {
+  const clean = (pets) => sanitizeSettings({ pets }, false).pets;
+  const names = Object.fromEntries(PETS.map((p) => [p.id, p.name]));
+  assert.deepEqual(clean(undefined), { size: 1, mood: 'normal', thoughts: true, careBar: true, aboveTaskbar: false, shared: true, names });
+  const odd = clean({ size: 99, mood: 'wild', shared: 0, names: { cat: '  Sir   Purrs-a-lot the Third ', dog: '', lion: 'Leo' } });
+  assert.deepEqual([odd.size, odd.mood, odd.shared, odd.names], [2, 'normal', true, { ...names, cat: 'Sir Purrs-a-lot' }]);
+});
+
+/** A world where chance is the same every time. */
+function petWorld(seed = 1) {
+  let n = seed * 7919;
+  const world = new World({ random: () => (n = (n * 1664525 + 1013904223) >>> 0) / 2 ** 32 });
+  world.arrive({ x: 0, y: 0, width: 1600, height: 900 });
+  return world;
+}
+const live = (world, seconds, each) => { for (let i = 0; i < seconds * 60; i++) { world.step(1 / 60); each?.(i); } };
+
+test('a pet falls to the ground, and keeps inside a window that shrinks, grows and moves', () => {
+  const w = petWorld(), cat = w.add('cat', 500, 100);
+  live(w, 0.2);
+  assert.ok(cat.mode === 'air' && cat.y > 100 && cat.y < 900);
+  live(w, 6);
+  assert.deepEqual([cat.mode, cat.y], ['ground', 900]);
+  w.setArea({ x: 1000, y: 200, width: 400, height: 300 });
+  live(w, 5);
+  assert.ok(cat.x >= 1000 && cat.x <= 1400 && cat.y <= 500);
+  const { x, y } = cat;
+  w.setArea({ x: 900, y: 150, width: 400, height: 300 }, { ride: true });
+  assert.deepEqual([cat.x, cat.y], [x - 100, y - 50], 'moves along with the window');
+  w.setArea({ x: 0, y: 0, width: 1600, height: 900 });
+  assert.equal(cat.mode === 'ground' && cat.y < 900, false, 'does not stay in the air');
+  live(w, 5);
+  assert.equal(w.floor, 900);
+});
+
+test('left alone, pets do many different things, and never get stuck or leave', () => {
+  const done = new Set();
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    const w = petWorld(seed);
+    for (const id of [['cat', 'dog'], ['bunny', 'penguin'], ['dragon', 'fox'], ['axolotl', 'lamb']][seed % 4]) w.send(`pet:${id}`);
+    const since = new Map();
+    live(w, 480, (i) => {
+      if (i === 9000) w.send('ball');
+      for (const p of w.pets) {
+        if (since.get(p.id)?.task !== p.task) since.set(p.id, { task: p.task, i });
+        assert.ok(i - since.get(p.id).i < 60 * 60, `stuck: ${p.task}`);
+        assert.ok(p.x >= w.left && p.x <= w.right && p.y <= w.floor && Number.isFinite(p.y), `${p.task} at ${p.x}, ${p.y}`);
+        done.add(p.task);
+      }
+      if (i % 20 === 0) for (const p of w.pets) assert.ok(petSprite(p.id, p.pose).data.some(Boolean));
+      if (i % 20 === 0) for (const t of [...w.picture().things, ...w.picture().front]) assert.ok(THINGS.includes(t.name), t.name);
+    });
+  }
+  const missing = [...Object.keys(PASTIMES), ...Object.keys(GAMES)].filter((id) => id !== 'pen' && !done.has(id)); // nobody draws here
+  assert.ok(missing.length < 8, `never seen: ${missing}`);
+});
+
+test('every pastime and game can be interrupted at any moment', () => {
+  for (const [id, what] of [...Object.entries(PASTIMES), ...Object.entries(GAMES)]) {
+    for (const after of [0.3, 1.7, 4]) {
+      const w = petWorld(3), cat = w.add('cat', 500, 890), dog = w.add('dog', 700, 890);
+      w.send('ball');
+      live(w, 6);
+      for (const p of [cat, dog]) { p.stop(); Object.assign(p, { mode: 'ground', y: w.floor }); }
+      begin(cat, w, id, what, GAMES[id] ? dog : null);
+      live(w, after);
+      w.setCursor({ x: cat.x, y: cat.y - 40 });
+      w.hold({ pet: cat });
+      assert.deepEqual([cat.mode, cat.duo, cat.holds, cat.script], ['held', null, null, null], id);
+      live(w, 1);
+      w.released();
+      live(w, 8);
+      assert.ok(cat.mode !== 'held' && w.pets.length === 2, id);
+    }
+  }
+});
+
+/** All of them on the ground with nothing to do, as if they had been there for a while. */
+function settled(w, ids) {
+  ids.forEach((id, i) => w.add(id, 400 + i * 150, 890));
+  live(w, 7);
+  for (const p of w.pets) { p.stop(); Object.assign(p, { mode: 'ground', y: w.floor, vx: 0, vy: 0, met: true }); }
+  return w.pets;
+}
+const sound = (w, what) => {
+  for (const p of w.pets) assert.ok([p.x, p.y, p.lift, p.angle, p.shown.stretch, p.shown.lean].every(Number.isFinite) && p.x >= w.left && p.x <= w.right && p.y - p.lift > w.area.y - 40, `${what}: ${p.id} ${p.task} at ${p.x}, ${p.y - p.lift}`);
+  const { things, front, pets } = w.picture();
+  for (const t of [...things, ...front, ...pets.flatMap((p) => p.extras)]) assert.ok(THINGS.includes(t.name), `${what}: ${t.name}`);
+};
+
+test('every two pets have something of their own to do together, and it ends', () => {
+  for (const a of PETS) assert.ok(Object.values(ACTS).some((g) => g.by === a.id && !g.with), a.id);
+  for (const [id, act] of Object.entries(ACTS)) {
+    for (const other of PETS.filter((o) => o.id !== act.by && (!act.with || act.with === o.id))) {
+      const w = petWorld(4), [p, o] = settled(w, [act.by, other.id]);
+      begin(p, w, id, act, o);
+      let seconds = 0, both = false, over = false;
+      live(w, 60, (i) => { both ||= p.task === id && o.task === id; over ||= both && p.task !== id; if (!over) seconds = i / 60; if (i % 7 === 0) sound(w, id); });
+      assert.ok(both && seconds > 3 && seconds < 50, `${id} with ${other.id}: ${seconds}`);
+      // Taken away halfway, the other one does not wait for ever.
+      const again = petWorld(5), [q, r] = settled(again, [act.by, other.id]);
+      begin(q, again, id, act, r);
+      live(again, 5);
+      again.setCursor({ x: 800, y: 300 }); again.hold({ pet: r });
+      live(again, 0.1);
+      assert.deepEqual([q.duo, r.duo, r.lift], [null, null, 0], id);
+      again.released();
+      live(again, 5);
+      sound(again, id);
+    }
+  }
+});
+
+test('parties: three, five and eight pets play them to the end, also when someone leaves', () => {
+  for (const [id, { min }] of Object.entries(PARTIES)) {
+    for (const n of [min, 5, 8]) {
+      const w = petWorld(n), pets = settled(w, PETS.slice(0, n).map((p) => p.id));
+      assert.equal(party(w, id), true);
+      const joined = new Set();
+      let end = 0;
+      live(w, 90, (i) => { for (const p of pets) if (p.task === id && !end) joined.add(p.id); if (!end && i > 120 && !pets.some((p) => p.task === id)) end = i / 60; if (i % 7 === 0) sound(w, id); });
+      assert.ok(joined.size === n && end > 5 && end < 75, `${id} with ${n}: ${joined.size} joined, ${end} s`);
+    }
+    const w = petWorld(9), pets = settled(w, PETS.slice(0, 4).map((p) => p.id));
+    party(w, id);
+    live(w, 6);
+    const left = pets.find((p) => p.duo?.members), game = left.duo;
+    w.setCursor({ x: 900, y: 200 }); w.hold({ pet: left });
+    assert.ok(!game.members.includes(left) && left.lift === 0, id);
+    live(w, 1); w.released(); live(w, 70);
+    sound(w, id);
+    assert.ok(w.scenery.every((s) => s.name !== 'box' && s.name !== 'board' && s.name !== 'cord') || w.pets.some((p) => p.duo?.members), `${id} leaves nothing behind`);
+  }
+  assert.deepEqual(PARTY_LIST.map((p) => p.id), Object.keys(PARTIES));
+});
+
+test('on a very wide screen, everyone still gets to the party in time', () => {
+  const w = petWorld(2);
+  w.setArea({ x: 0, y: 0, width: 5120, height: 1440 });
+  const pets = ['cat', 'dog', 'bunny', 'penguin', 'lamb'].map((id, i) => w.add(id, 100 + i * 1200, 1400));
+  live(w, 8);
+  for (const p of pets) { p.stop(); Object.assign(p, { mode: 'ground', y: w.floor, met: true }); }
+  party(w, 'band');
+  live(w, 11);
+  const xs = pets.map((p) => p.x);
+  assert.ok(pets.every((p) => p.task === 'band') && Math.max(...xs) - Math.min(...xs) < 130 * w.scale, `${xs.map(Math.round)}`);
+});
+
+test('a small window: every party and act fits in it', () => {
+  for (const id of Object.keys(PARTIES)) {
+    const w = petWorld(6);
+    w.setArea({ x: 0, y: 0, width: 420, height: 240 });
+    ['cat', 'dog', 'bunny', 'penguin', 'dragon'].forEach((p, i) => w.add(p, 60 + i * 70, 200));
+    live(w, 8);
+    for (const p of w.pets) { p.stop(); Object.assign(p, { mode: 'ground', y: w.floor, met: true }); }
+    party(w, id);
+    live(w, 45, (i) => i % 5 === 0 && w.pets.forEach((p) => assert.ok(p.x >= w.left && p.x <= w.right && Number.isFinite(p.lift), id)));
+  }
+});
+
+test('toys and trick treats', () => {
+  for (const { id } of TOY_LIST.filter((t) => t.id !== 'ball')) {
+    const w = petWorld(3), pets = settled(w, PETS.map((p) => p.id));
+    w.send(id);
+    const played = new Set();
+    live(w, 70, (i) => { for (const p of pets) if (p.task === id) played.add(p.id); if (i % 7 === 0) sound(w, id); });
+    assert.equal(played.size, pets.length, `${id}: ${[...played]}`);
+    assert.ok(!w.items.some((i) => i.type === id && i.born < w.time - 50), `${id} is gone in the end`);
+  }
+  // A click uses a toy.
+  const w = petWorld(4);
+  settled(w, ['cat', 'fox']);
+  w.item('firework', 800, 860);
+  live(w, 0.4);
+  const rocket = w.items[0];
+  w.pressed({ x: rocket.x, y: rocket.y }); w.released();
+  assert.ok(rocket.flying);
+  live(w, 2);
+  assert.equal(w.bursts, 1);
+  live(w, 5);
+  assert.equal(w.items.length, 0);
+  const balloon = w.item('balloon', 300, 400);
+  w.pressed({ x: 300, y: 400 }); w.released();
+  assert.ok(balloon.gone && w.pets.every((p) => p.task === 'shock'));
+  for (const type of ['chili', 'gum']) {
+    for (const { id } of PETS) {
+      const v = petWorld(8), [p] = settled(v, [id]);
+      v.send(type, id);
+      let high = 0, flames = 0;
+      live(v, 22, () => { high = Math.max(high, p.lift); flames += v.bits.some((b) => b.name === 'flame'); sound(v, type); });
+      assert.ok(type === 'gum' ? high > 100 : flames > 30, `${id} ${type}: ${high} ${flames}`);
+    }
+  }
+  assert.ok(TREATS.length >= 6);
+});
+
+test('movement is smooth: no pet jumps from one place, side or posture to another', () => {
+  const w = petWorld(7), pets = settled(w, ['cat', 'dog', 'bunny', 'penguin', 'lamb']);
+  const before = new Map();
+  let jumps = 0, frames = 0;
+  live(w, 240, () => {
+    for (const p of pets) {
+      const now = { x: p.x, y: p.y - p.lift, face: p.shown.face, head: p.shown.pose.headY ?? 0, body: p.shown.pose.body ?? 'stand' }, was = before.get(p);
+      before.set(p, now);
+      if (!was) continue;
+      frames++;
+      assert.ok(Math.abs(now.face - was.face) <= 1.05, 'turns round, never flips over at once');
+      if (Math.hypot(now.x - was.x, now.y - was.y) > 9 * w.scale) jumps++;
+    }
+  });
+  assert.ok(jumps < frames / 5000, `${jumps} of ${frames}`);
+});
+
+test('a dragon poked while flying falls down', () => {
+  const w = petWorld(5), dragon = w.add('dragon', 800, 890);
+  live(w, 7);
+  dragon.stop();
+  Object.assign(dragon, { mode: 'ground', y: w.floor });
+  begin(dragon, w, 'fly', PASTIMES.fly);
+  live(w, 3);
+  assert.ok(dragon.lift > 60);
+  w.poke(dragon);
+  assert.ok(dragon.mode === 'air' && dragon.y < w.floor - 60 && dragon.lift === 0);
+  live(w, 3);
+  assert.equal(dragon.y, w.floor);
+});
+
+test('playing with a pet: treats, stroking, poking, teasing, throwing', () => {
+  const w = petWorld(2);
+  w.add('cat', 500, 890); w.add('dog', 900, 890);
+  live(w, 7);
+  const cat = w.pet('cat'), dog = w.pet('dog');
+  cat.needs.food = 0.2;
+  w.send('fish', 'cat');
+  live(w, 8);
+  assert.ok(cat.needs.food > 0.45 && !w.items.length, 'eaten by the one it was for');
+  // Held up, a treat draws them near; for too long, and they sulk.
+  w.take('cookie', { x: 700, y: 500 });
+  let sulked = false;
+  live(w, 20, () => { sulked ||= w.bits.some((b) => b.name === 'huff'); });
+  assert.ok(Math.abs(cat.x - 700) < 90 && Math.abs(dog.x - 700) < 90 && sulked);
+  w.clear();
+  // Stroking.
+  w.add('bunny', 500, 890);
+  live(w, 7);
+  const bunny = w.pet('bunny');
+  let loved = false;
+  live(w, 6, (i) => { w.setCursor({ x: bunny.x + Math.sin(i / 4) * 25, y: bunny.y - 40 }); loved ||= bunny.task === 'cuddle'; });
+  assert.ok(loved);
+  // A click is a poke, a drag picks it up, and it flies when let go in full swing.
+  live(w, 4, () => w.setCursor({ x: 10, y: 10 }));
+  const on = { x: bunny.x, y: bunny.y - 40 };
+  w.setCursor(on); w.pressed(on); w.released();
+  assert.ok(['boop', 'startled'].includes(bunny.task));
+  live(w, 4, () => w.setCursor({ x: 10, y: 10 }));
+  const at = { x: bunny.x, y: bunny.y - 40 };
+  w.setCursor(at); w.pressed(at);
+  live(w, 0.3, (i) => w.setCursor({ x: at.x + i * 10, y: at.y - i * 10 }));
+  assert.equal(bunny.mode, 'held');
+  w.released();
+  assert.ok(bunny.mode === 'air' && bunny.vx > 100 && bunny.vy < -100);
+  w.clear();
+  live(w, 2);
+  assert.ok(w.empty);
+});
+
 test('toolbar layouts keep every button exactly once', () => {
   for (const bar of Object.keys(BARS)) {
     const all = BARS[bar].flatMap((s) => s.items);
@@ -376,12 +648,12 @@ test('toolbar layouts keep every button exactly once', () => {
     }
   }
   let l = place(cleanLayout('toolbar', null), 'pen', 'more', 'openSettings');
-  assert.deepEqual(l.sections.more, ['clear', 'pen', 'openSettings']);
+  assert.deepEqual(l.sections.more, ['clear', 'pets', 'pen', 'openSettings']);
   assert.ok(!l.sections.tools.includes('pen'));
   assert.deepEqual(cleanLayout('toolbar', l), l, 'survives saving');
   l = hide(l, 'clear');
-  assert.deepEqual(shown(l, 'more'), ['pen', 'openSettings']);
-  assert.deepEqual(shown(hide(l, 'clear', false), 'more'), ['clear', 'pen', 'openSettings'], 'back in its place');
+  assert.deepEqual(shown(l, 'more'), ['pets', 'pen', 'openSettings']);
+  assert.deepEqual(shown(hide(l, 'clear', false), 'more'), ['clear', 'pets', 'pen', 'openSettings'], 'back in its place');
   const older = structuredClone(cleanLayout('editor', null));
   older.sections.tools = older.sections.tools.filter((id) => id !== 'emoji');
   assert.deepEqual(cleanLayout('editor', older), cleanLayout('editor', null), 'a new tool appears in its usual place');

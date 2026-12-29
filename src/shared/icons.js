@@ -41,6 +41,8 @@ export const ICONS = {
   shotScreen: svg('<rect x="2.500" y="4" width="15" height="10" rx="1"/><path d="M7 17h6M10 14v3"/>'),
   fade: svg('<circle cx="10" cy="10.500" r="6.500"/><path d="M10 7v3.500l2.300 1.500M8 2.500h4"/>'),
   settings: svg('<path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/>'),
+  pets: svg('<path d="M10 9.500c-2.300 0-4.500 2.400-4.500 4.500 0 1.500 1 2.300 2.300 2.300.9 0 1.400-.5 2.200-.5s1.300.5 2.200.5c1.300 0 2.300-.8 2.300-2.300 0-2.100-2.200-4.500-4.500-4.500z" fill="currentColor"/><path d="M3.700 9.300v.4M7.600 5.300v.5M12.400 5.300v.5M16.300 9.300v.4" stroke-width="3"/>'),
+  home: svg('<path d="M3 10l7-6 7 6"/><path d="M5 8.500V16h10V8.500M8.500 16v-4h3v4"/>'),
   minus: svg('<path d="M5 10h10"/>'),
   plus: svg('<path d="M5 10h10M10 5v10"/>'),
 };

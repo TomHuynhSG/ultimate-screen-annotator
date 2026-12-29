@@ -1,0 +1,5 @@
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; user-select: none; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+/* An invisible film, so the system treats the window as solid and sends it the mouse. */
+body.touchable { background: rgba(0, 0, 0, .005); }
+body.touchable.holding canvas { cursor: grabbing; }

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Store } from './store.js';
 import { PRESENTER_TITLE, createPresenter } from './presenter.js';
+import { createPets } from './pets.js';
 import { createScreenshots, screenshotFolder } from './screenshots.js';
 import { ACTION_IDS, EDITOR_ONLY, TOOLS, WINDOWS_ONLY } from '../shared/actions.js';
 import { assignShortcut, defaultShortcuts, penOf, selectPen } from '../shared/config.js';
@@ -29,6 +30,7 @@ let tipAt = null; // the button it is for, in toolbar coordinates; null when hid
 let settingsWindow = null;
 let screenshots = null;
 let presenter = null;           // Windows only
+let pets = null;
 let recording = false;          // the settings page is listening for a new shortcut
 let quitting = false;
 let quitConfirmed = false;       // the user agreed to lose unsaved screenshots
@@ -46,6 +48,7 @@ function stateFor(displayId = null) {
   return {
     ...session,
     presenting: Boolean(presenter?.active),
+    pets: pets?.state ?? { box: false, out: 0 },
     displayId,
     ...penOf(s),
     settings: s,
@@ -64,6 +67,7 @@ function broadcast() {
   send(toolbar, 'state', stateFor());
   send(settingsWindow, 'state', stateFor());
   for (const win of screenshots?.windows() ?? []) send(win, 'state', stateFor());
+  pets?.refresh();
 }
 
 function remember(last) {
@@ -122,9 +126,9 @@ function createOverlay(display) {
   floatAbove(win, 0);
   win.setBounds(display.bounds); // again: Windows can mis-size it when displays differ in scale
   win.setIgnoreMouseEvents(true);
-  win.on('focus', raiseToolbar);
+  win.on('focus', raiseAll);
   win.loadFile(path.join(src, 'overlay', 'index.html'));
-  win.once('ready-to-show', () => { win.showInactive(); raiseToolbar(); });
+  win.once('ready-to-show', () => { win.showInactive(); raiseAll(); });
 }
 
 function syncOverlays() {
@@ -170,6 +174,11 @@ function createToolbar() {
 
 function raiseToolbar() {
   if (toolbar?.isVisible()) toolbar.moveTop();
+}
+
+/** The pets are in front of the drawings, and the toolbar in front of them. */
+function raiseAll() {
+  if (pets) pets.raise(); else raiseToolbar();
 }
 
 function showTip(tip) {
@@ -286,7 +295,7 @@ function setDrawing(on) {
   broadcast();
   if (on) {
     overlays.get(displayUnderCursor())?.focus();
-    raiseToolbar();
+    raiseAll();
   } else {
     // Hand the keyboard back to whatever the user was presenting.
     for (const win of overlays.values()) if (win.isFocused()) win.blur();
@@ -354,6 +363,8 @@ function runAction(id, source = 'window') {
     case 'shotWindow': screenshots.start('window'); break;
     case 'shotScreen': screenshots.start('screen'); break;
     case 'present': presenter.toggle(); break;
+    case 'pets': pets.toggleBox(); break;
+    case 'clearPets': pets.clear(); break;
     case 'openSettings': openSettings(); break;
   }
 }
@@ -423,6 +434,8 @@ function refreshTray() {
     item('shotScreen', 'Screenshot the whole screen'),
     { type: 'separator' },
     ...(isMac ? [] : [item('present', presenter?.active ? 'Stop presenting' : 'Present a window…')]),
+    item('pets', 'Pets…'),
+    item('clearPets', 'Clear all pets', { enabled: Boolean(pets?.state.out) }),
     item('toggleFade', 'Auto-fade', { type: 'checkbox', checked: fade.enabled }),
     item('toggleToolbar', 'Show toolbar', { type: 'checkbox', checked: bar.visible }),
     { type: 'separator' },
@@ -555,6 +568,7 @@ if (!app.requestSingleInstanceLock()) {
     }
     quitting = true;
     screenshots?.dispose();
+    pets?.dispose();
     presenter?.stop();
     // These refuse to be closed, which would otherwise cancel quitting.
     for (const win of overlays.values()) win.destroy();
@@ -580,6 +594,7 @@ if (!app.requestSingleInstanceLock()) {
       settings: () => store.data,
       toolbar: () => toolbar,
       showToolbar,
+      hidePets: (hidden) => pets.hideForShot(hidden),
       stopDrawing: () => setDrawing(false),
       setCovered(covered) {
         if (session.covered === covered || quitting) return;
@@ -602,6 +617,23 @@ if (!app.requestSingleInstanceLock()) {
         drawingOn: (displayId) => (session.drawing ? overlays.get(displayId) : null),
       });
     }
+    pets = createPets({
+      src,
+      floating,
+      floatAbove,
+      webPreferences,
+      prepare: lockDown,
+      raiseToolbar,
+      settings: () => store.data.pets,
+      region: () => presenter?.region ?? null,
+      drawing: () => session.drawing,
+      laser: () => session.drawing && store.data.last.tool === 'laser',
+      covered: () => session.covered,
+      hideFromCapture: () => store.data.toolbar.hideFromCapture,
+      toolbarBounds: () => (toolbar?.isVisible() ? toolbar.getBounds() : null),
+      mirror: (message) => presenter?.pets(message),
+      changed() { if (!quitting) { broadcast(); refreshTray(); } },
+    });
     listen();
     registerShortcuts();
     createToolbar();
@@ -624,6 +656,7 @@ export const internals = {
   get toolbar() { return toolbar; },
   get tooltip() { return tooltip; },
   get presenter() { return presenter; },
+  get pets() { return pets; },
   get screenshots() { return screenshots; },
   get settingsWindow() { return settingsWindow; },
   get unavailable() { return unavailable; },

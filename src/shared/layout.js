@@ -12,7 +12,7 @@ export const BARS = {
     ...COLOUR_PARTS,
     { name: 'edit', kind: 'button', items: ['undo', 'redo', 'whiteboard', 'blackboard'] },
     { name: 'shots', kind: 'button', items: ['shotArea', 'shotWindow', 'shotScreen', 'present'], always: true },
-    { name: 'more', kind: 'button', items: ['clear', 'openSettings'], always: true },
+    { name: 'more', kind: 'button', items: ['clear', 'pets', 'openSettings'], always: true },
   ],
   editor: [
     { name: 'tools', kind: 'button', items: EDITOR_TOOLS },
