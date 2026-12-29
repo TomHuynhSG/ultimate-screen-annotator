@@ -105,7 +105,7 @@
     <label class="row"><span>Size<small>You can also drag the bottom right corner of the toolbar. Double-click that corner for normal size.</small></span><span class="range"><input type="range" min="0.7" max="1.6" step="0.05" data-setting="toolbar.scale" data-unit="%"><output></output></span></label>
     <label class="row"><span>Layout</span>
       <select data-setting="toolbar.orientation"><option value="vertical">Vertical</option><option value="horizontal">Horizontal</option></select></label>
-    <label class="row"><span>Hide the toolbar from students<small>Leaves it out of screen shares and recordings. Your drawings are still shared. Recent macOS versions may show it anyway.</small></span><input type="checkbox" class="switch" data-setting="toolbar.hideFromCapture"></label>
+    <label class="row"><span>Hide the toolbar from your audience<small>Leaves it out of screen shares and recordings. Your drawings are still shared. Recent macOS versions may show it anyway.</small></span><input type="checkbox" class="switch" data-setting="toolbar.hideFromCapture"></label>
   </section>
 
   <section id="presenting" hidden>
@@ -124,12 +124,12 @@
     <h2>Performance</h2>
     <label class="row"><span>Smoothness<small>Choose Light if your computer slows down or its fan gets loud during a call. Choose Smooth for videos and animations.</small></span>
       <select data-setting="present.fps"><option value="10">Light (10 per second)</option><option value="30">Balanced (30 per second)</option><option value="60">Smooth (60 per second)</option></select></label>
-    <p class="hint">Keep at least part of the shared window in view. Browsers stop updating a page when another window covers it completely, so your students would see it freeze.</p>
+    <p class="hint">Keep at least part of the shared window in view. Browsers stop updating a page when another window covers it completely, so your audience would see it freeze.</p>
   </section>
 
   <section id="pets" hidden>
     <header><h1>Pets</h1><button id="open-pets" class="plain">Open the pet box</button></header>
-    <p>Small companions for while everyone is thinking. Drag one or more onto the screen: they live their own lives, play with each other, and you can stroke, feed, carry and throw them. While you present a window, they stay inside it and your students see them too.</p>
+    <p>Small companions for while everyone is thinking. Drag one or more onto the screen: they live their own lives, play with each other, and you can stroke, feed, carry and throw them. While you present a window, they stay inside it and your audience sees them too.</p>
     <table>
       <thead><tr><th scope="col">Action</th><th scope="col">Any app</th><th scope="col">While drawing</th></tr></thead>
       <tbody id="pet-rows"></tbody>
@@ -147,7 +147,7 @@
     <label class="row"><span>Keep the screen on for them<small>Up to an hour after you last used the mouse or keyboard. The computer does not lock itself in that time either.</small></span><input type="checkbox" class="switch" data-setting="pets.keepAwake"></label>
     <label class="row"><span>Show the care bar near a pet<small>Treats, a trick, and how it feels.</small></span><input type="checkbox" class="switch" data-setting="pets.careBar"></label>
     <label class="row"><span>Show their thoughts<small>Little clouds with what a pet is about to do, or would like.</small></span><input type="checkbox" class="switch" data-setting="pets.thoughts"></label>
-    <label class="row"><span>Students can see them<small>Turn this off to keep the pets to yourself: they are then left out of screen shares and the presentation window.</small></span><input type="checkbox" class="switch" data-setting="pets.shared"></label>
+    <label class="row"><span>Your audience can see them<small>Turn this off to keep the pets to yourself: they are then left out of screen shares and the presentation window.</small></span><input type="checkbox" class="switch" data-setting="pets.shared"></label>
     <label class="row"><span>Stand on top of the taskbar<small>When you are not presenting a window. Otherwise they walk along the very bottom of the screen, in front of the taskbar.</small></span><input type="checkbox" class="switch" data-setting="pets.aboveTaskbar"></label>
     <p class="hint">Pets are left out of screenshots. While you draw, the mouse goes to your pen, not to them, but they do chase the laser pointer.</p>
   </section>
@@ -156,8 +156,8 @@
     <header><h1>General</h1></header>
     <label class="row"><span>Clear drawings when I stop drawing</span><input type="checkbox" class="switch" data-setting="clearOnExit"></label>
     <label class="row" id="login"><span>Open when I sign in to this computer<small id="login-note" hidden>Available in the installed app.</small></span><input type="checkbox" class="switch" data-setting="launchAtLogin"></label>
-    <h2>Teaching in Microsoft Teams</h2>
-    <p>Share your <b>whole screen</b> and your students see your drawings. If you share a single window instead, Teams sends only that window, without anything drawn over it.</p>
+    <h2>Presenting in Microsoft Teams</h2>
+    <p>Share your <b>whole screen</b> and your audience sees your drawings. If you share a single window instead, Teams sends only that window, without anything drawn over it.</p>
     <p id="present-help">To share just one window <b>with</b> your drawings, use <b>Present a window</b> on the toolbar and choose it, for example Chrome. Then, in Teams, share the window called <b>Presentation window</b>. An orange outline, which only you can see, shows what is being shared. It follows the window when you move it.</p>
   </section>
 

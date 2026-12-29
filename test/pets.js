@@ -275,7 +275,7 @@ step('left alone: the screen stays on, and things happen by themselves', async (
   assert.ok(!it.pets.awake, 'nothing keeps the screen on without pets');
 });
 
-step('presenting: they move into the window, and students see them', { skip: process.platform !== 'win32' }, async () => {
+step('presenting: they move into the window, and the audience sees them', { skip: process.platform !== 'win32' }, async () => {
   const other = spawn(process.execPath, [path.join(import.meta.dirname, 'other-window.js'), path.join(profile, 'other'), String(bounds().x + 300), String(bounds().y + 150)]);
   if (!it.pets.stage) { // when run by itself
     it.runAction('pets');
