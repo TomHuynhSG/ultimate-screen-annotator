@@ -12,5 +12,5 @@ app.whenReady().then(async () => {
   win.setAlwaysOnTop(true, 'pop-up-menu');
   // Whoever is using the computer may put it away: come back until the test is over.
   win.on('minimize', () => { console.log('minimized'); setTimeout(() => win.restore(), 100); });
-  setTimeout(() => app.exit(), 120000); // in case the test run dies; normally it closes us
+  setTimeout(() => app.exit(), 300000); // in case the test run dies; normally it closes us
 });

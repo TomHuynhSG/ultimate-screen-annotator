@@ -6,9 +6,14 @@ import path from 'node:path';
 const defaultFolder = () => path.join(app.getPath('pictures'), 'Screenshots');
 export const screenshotFolder = (settings) => settings.screenshot.folder ?? defaultFolder();
 
+/** The folder that "Save as" was last used for, if that is still there and the user wants to go back to it; or null. */
+export async function lastSaveAs({ screenshot: { rememberFolder, saveAsFolder } }) {
+  if (!rememberFolder || !saveAsFolder) return null;
+  return fs.promises.stat(saveAsFolder).then((s) => (s.isDirectory() ? saveAsFolder : null), () => null);
+}
+
 /** A free name for right now, such as "Screenshot 2026-01-31 09.41.00.png"; makes the folder too. */
-export function newFile(settings, what, extension) {
-  const folder = screenshotFolder(settings);
+export function newFile(settings, what, extension, folder = screenshotFolder(settings)) {
   fs.mkdirSync(folder, { recursive: true });
   const d = new Date();
   const two = (n) => String(n).padStart(2, '0');

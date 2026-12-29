@@ -63,6 +63,8 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 
 ## What's new
 
+**1.18.1: Save as remembers your folder.** In the screenshot editor, **Save as…** opens in the folder you last chose there. To start in your usual folder instead, turn this off in **Settings > Screenshots**. [The editor](#the-editor)
+
 **1.18.0: a library of shapes, real text boxes, and drawings you can change.** All of it works both while you draw on the screen and in the screenshot editor.
 
 **More shapes.** Press **J** for a library of more than 150: popular shapes, block arrows, flowcharts, software and networks, electronics, logic gates and engineering. Search by name, then drag a shape to where you want it. [More shapes](#more-shapes)
@@ -338,7 +340,7 @@ Each screenshot opens in its own window, with the same tools and keys as the scr
 | Key | Action |
 |---|---|
 | Ctrl+S | Save as PNG in your screenshots folder; again to update the same file |
-| Ctrl+Shift+S | Save as: choose the name and place, PNG or JPEG |
+| Ctrl+Shift+S | Save as: choose the name and place, PNG or JPEG. It opens in the folder you chose last time, unless you turn that off in **Settings > Screenshots** |
 | Ctrl+C | Copy the whole picture, or only the selected drawing |
 | Ctrl+V | Paste a copied drawing, or add a picture from the clipboard |
 | Delete | Remove the selected drawing or picture |
@@ -739,7 +741,7 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 |---|---|
 | Shortcuts | Click a shortcut and press the new keys. If the keys were in use, you are told what lost them. Keys that another app already uses turn red. |
 | Auto-fade | On or off, delay, fade length, waiting until you pause, fading on boards |
-| Screenshots | Their shortcuts, automatic copying, framing every screenshot, the folder to save in, the frame rate of GIFs and videos, recording sound, and your Imgur Client ID |
+| Screenshots | Their shortcuts, automatic copying, framing every screenshot, the folder to save in, whether **Save as** remembers its last folder, the frame rate of GIFs and videos, recording sound, and your Imgur Client ID |
 | Pens and colours | Fitting the highlighter to text, the styles of numbered markers and arrows, and the 8 colours |
 | Display | Which buttons both toolbars have, and in what order |
 | Toolbar | Show, shrink, size, transparency, layout, and hiding it from screen shares |
@@ -761,7 +763,7 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 | **Pets** | |
 | ![Pets page: shortcuts, a preview, size, names and character](docs/images/settings-pets.png) | ![Pets page, further down: things happen by themselves, keep the screen on, the care bar, thoughts and who sees them](docs/images/settings-pets-alone.png) |
 | **Changelog** | |
-| ![Changelog page: what is new and better in version 1.18.0, with older versions below](docs/images/settings-changelog.png) | |
+| ![Changelog page: what is new and better in version 1.18.1, with older versions below](docs/images/settings-changelog.png) | |
 
 ## Light on your computer
 

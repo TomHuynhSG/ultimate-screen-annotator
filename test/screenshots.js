@@ -1,5 +1,5 @@
 // Screenshots and their editor. Captures only our own whiteboard and test window.
-import { app, BrowserWindow, desktopCapturer, nativeImage, screen } from 'electron';
+import { app, BrowserWindow, desktopCapturer, dialog, nativeImage, screen } from 'electron';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -140,6 +140,61 @@ step('save writes a file, and saving again updates it', async () => {
   assert.equal(fs.readdirSync(folder).length, 1);
   await key(win, 'Escape');
   await closed();
+});
+
+step('save as starts in the folder it was last used for', async () => {
+  const other = path.join(profile, 'elsewhere'), asked = [], real = dialog.showSaveDialog;
+  fs.mkdirSync(other);
+  let answer;
+  dialog.showSaveDialog = async (_win, { defaultPath }) => { asked.push(defaultPath); return answer ? { canceled: false, filePath: answer } : { canceled: true }; };
+  const saveAs = async (win, filePath) => {
+    const n = asked.length;
+    answer = filePath;
+    await js(win, `document.querySelector('#save-as').click()`);
+    await until(() => asked.length > n, 'the dialog');
+    if (filePath) await until(() => fs.existsSync(filePath), 'the file');
+    await sleep(200);
+    return path.dirname(asked.at(-1));
+  };
+  const open = async () => { it.runAction('shotScreen'); return ready(); };
+  try {
+    let win = await open();
+    assert.equal(await saveAs(win, null), folder, 'at first, the screenshots folder');
+    assert.equal(it.store.data.screenshot.saveAsFolder, null, 'cancelling changes nothing');
+    await saveAs(win, path.join(other, 'one.png'));
+    assert.equal(it.store.data.screenshot.saveAsFolder, other);
+    win.destroy(); await closed();
+
+    win = await open();
+    assert.equal(await saveAs(win, null), other, 'the next screenshot');
+    assert.match(path.basename(asked.at(-1)), /^Screenshot .*\.png$/);
+    const before = fs.readdirSync(folder).length;
+    await js(win, `document.querySelector('#save').click()`);
+    await until(() => fs.readdirSync(folder).length === before + 1, 'Save still goes to the screenshots folder');
+    await sleep(200);
+    assert.equal(await saveAs(win, null), other, 'also after Save');
+
+    win.destroy(); await closed();
+
+    // The switch in Settings.
+    it.runAction('openSettings');
+    const settings = await until(() => it.settingsWindow?.isVisible() && it.settingsWindow, 'settings');
+    await sleep(400);
+    await js(settings, `document.querySelector('[data-tab=screenshots]').click()`);
+    const flip = async (on) => { await js(settings, `document.querySelector('[data-setting="screenshot.rememberFolder"]').click()`); await until(() => it.store.data.screenshot.rememberFolder === on, 'the switch'); };
+    await js(settings, `document.querySelector('[data-setting="screenshot.rememberFolder"]').scrollIntoView({ block: 'center' })`);
+    await sleep(200);
+    await shot(settings, 'settings-save-as');
+    await flip(false);
+    win = await open();
+    assert.equal(await saveAs(win, null), folder, 'switched off');
+    await flip(true);
+    settings.close();
+    assert.equal(await saveAs(win, null), other, 'switched on again');
+    fs.rmSync(other, { recursive: true });
+    assert.equal(await saveAs(win, null), folder, 'the folder is gone');
+    win.destroy(); await closed();
+  } finally { dialog.showSaveDialog = real; it.store.update({ screenshot: { saveAsFolder: null } }); }
 });
 
 step('area: drag selects exactly that part', async () => {

@@ -1496,6 +1496,13 @@ test('undo covers the look of a drawing, and text without a box stays without on
   assert.equal(o.wrap, 0);
 });
 
+test('settings of Save as', () => {
+  const clean = (screenshot) => { const { rememberFolder, saveAsFolder } = sanitizeSettings({ screenshot }, false).screenshot; return [rememberFolder, saveAsFolder]; };
+  assert.deepEqual(clean({}), [true, null]);
+  assert.deepEqual(clean({ rememberFolder: 'x', saveAsFolder: 5 }), [true, null]);
+  assert.deepEqual(clean({ rememberFolder: false, saveAsFolder: 'D:\\Slides' }), [false, 'D:\\Slides']);
+});
+
 test('settings of text, shapes and transparency', () => {
   const clean = (raw) => { const { text, shapes, toolbar } = sanitizeSettings(raw, false); return { text, shapes, see: toolbar.transparency }; };
   const usual = { text: { font: 'system', size: null, bold: true, italic: false, underline: false, strike: false, align: 'left' }, shapes: { shape: 'heart', fill: 'none' }, see: 0 };

@@ -66,7 +66,7 @@ export function defaultSettings(isMac) {
     pets: {
       size: 1, mood: 'normal', thoughts: true, careBar: true, aboveTaskbar: false, shared: true, surprises: true, keepAwake: true, names: petNames(null),
     },
-    screenshot: { autoCopy: true, folder: null, imgurClientId: '', emoji: DEFAULT_EMOJI },
+    screenshot: { autoCopy: true, folder: null, rememberFolder: true, saveAsFolder: null, imgurClientId: '', emoji: DEFAULT_EMOJI },
     border: { match: true, color: '#ffffff' }, // around a screenshot, where drawings stick out
     frame: { always: false, wallpaper: WALLPAPERS[0].id, padding: 0.08, corners: 12, shadow: true, bar: 'none' },
     gif: { fps: 15 },
@@ -196,6 +196,8 @@ export function sanitizeSettings(raw, isMac) {
     screenshot: {
       autoCopy: bool(shot.autoCopy, d.screenshot.autoCopy),
       folder: typeof shot.folder === 'string' && shot.folder ? shot.folder : null,
+      rememberFolder: bool(shot.rememberFolder, d.screenshot.rememberFolder), // for Save as
+      saveAsFolder: typeof shot.saveAsFolder === 'string' && shot.saveAsFolder ? shot.saveAsFolder : null, // where Save as was last used
       imgurClientId: /^\w{5,64}$/.test(String(shot.imgurClientId ?? '').trim()) ? String(shot.imgurClientId).trim() : '',
       emoji: emojiIn(shot.emoji) ?? d.screenshot.emoji,
     },

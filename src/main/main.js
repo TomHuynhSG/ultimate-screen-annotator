@@ -811,6 +811,7 @@ if (!app.requestSingleInstanceLock()) {
       floatAbove,
       prepare: lockDown,
       settings: () => store.data,
+      savedAs: (folder) => store.update({ screenshot: { saveAsFolder: folder } }),
       toolbar: () => toolbar,
       showToolbar,
       hidePets: (hidden) => pets.hideForShot(hidden),

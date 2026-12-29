@@ -4,6 +4,12 @@
 
 export const CHANGELOG = [
   {
+    version: '1.18.1', date: '2026-12-29', title: 'Save as remembers your folder',
+    better: [
+      'Screenshot editor: Save as opens in the folder you last chose there, also after a restart. To start in your usual folder instead, turn this off in Settings > Screenshots.',
+    ],
+  },
+  {
     version: '1.18.0', date: '2026-12-29', title: 'A library of shapes, real text boxes, and drawings you can change',
     added: [
       'More shapes: press J for a library of more than 150, from hearts, stars and speech bubbles to flowcharts, software diagrams, electronics, logic gates and engineering. Search it, then drag a shape onto the screen or the screenshot.',

@@ -4,7 +4,7 @@ import {
 import fs from 'node:fs';
 import path from 'node:path';
 import { copyPng, copyText, heldDrawings, holdDrawings } from './copy.js';
-import { newFile } from './files.js';
+import { lastSaveAs, newFile } from './files.js';
 import { captureHdrDisplay, captureHdrWindow } from './hdr.js';
 import { REGISTER_URL, deleteFromImgur, uploadToImgur } from './imgur.js';
 import { createRecorder } from './recorder.js';
@@ -285,20 +285,22 @@ export function createScreenshots(host) {
     let file = entry.file;
     try {
       if (as || !file) {
-        const suggested = file ?? newFile(host.settings(), 'Screenshot', 'png');
         if (as) {
+          const last = await lastSaveAs(host.settings());
+          const suggested = file ? path.join(last ?? path.dirname(file), path.basename(file)) : newFile(host.settings(), 'Screenshot', 'png', last ?? undefined);
           const { canceled, filePath } = await ask(entry, () => dialog.showSaveDialog(entry.win, {
             defaultPath: suggested,
             filters: [{ name: 'PNG image', extensions: ['png'] }, { name: 'JPEG image', extensions: ['jpg', 'jpeg'] }],
           }));
           if (canceled || !filePath) return { canceled: true };
           file = filePath;
-        } else file = suggested;
+        } else file = newFile(host.settings(), 'Screenshot', 'png');
       }
       const data = Buffer.from(png);
       const jpeg = /\.jpe?g$/i.test(file);
       await fs.promises.writeFile(file, jpeg ? nativeImage.createFromBuffer(data).toJPEG(92) : data);
       entry.file = file;
+      if (as) host.savedAs(path.dirname(file));
       return { file };
     } catch (err) {
       return { error: err.message };
