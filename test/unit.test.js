@@ -13,9 +13,10 @@ import { playing } from '../src/pets/toys.js';
 import { PARTIES } from '../src/pets/parties.js';
 import { THINGS, petSprite } from '../src/pets/sprite.js';
 import { BARS, cleanLayout, hide, place, shown } from '../src/shared/layout.js';
+import { GifWriter } from '../src/shared/gif.js';
 import { findTextLine } from '../src/overlay/textline.js';
 import { comboFromEvent, comboText, isSafeGlobal, normalizeCombo } from '../src/shared/keys.js';
-import { migrate, penOf, selectPen, assignShortcut, defaultSettings, defaultShortcuts, sanitizeSettings } from '../src/shared/config.js';
+import { GIF_RATES, migrate, penOf, selectPen, assignShortcut, defaultSettings, defaultShortcuts, sanitizeSettings } from '../src/shared/config.js';
 
 const line = () => ({ type: 'line', a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, width: 4 });
 const FADE = { delay: 1000, duration: 500 };
@@ -789,4 +790,108 @@ test('toolbar layouts keep every button exactly once', () => {
   const older = structuredClone(cleanLayout('editor', null));
   older.sections.tools = older.sections.tools.filter((id) => id !== 'emoji');
   assert.deepEqual(cleanLayout('editor', older), cleanLayout('editor', null), 'a new tool appears in its usual place');
+});
+
+/** Reads a GIF back: [{ time (1/100 s), pixels (0xBBGGRR) }], each picture as it looks on the screen. */
+function readGif(file) {
+  const u16 = (i) => file[i] | (file[i + 1] << 8);
+  assert.equal(String.fromCharCode(...file.subarray(0, 6)), 'GIF89a');
+  const width = u16(6), height = u16(8), screen = new Uint32Array(width * height), pictures = [];
+  let i = 13, time = 0, clear = -1;
+  const blocks = () => {
+    const data = [];
+    while (file[i]) { data.push(...file.subarray(i + 1, i + 1 + file[i])); i += file[i] + 1; }
+    i++;
+    return data;
+  };
+  for (;;) {
+    const kind = file[i++];
+    if (kind === 0x3b) { assert.equal(i, file.length); return { width, height, pictures }; }
+    if (kind === 0x21) {
+      if (file[i] === 0xf9) { time = u16(i + 3); clear = file[i + 2] & 1 ? file[i + 5] : -1; }
+      i++;
+      blocks();
+      continue;
+    }
+    assert.equal(kind, 0x2c);
+    const [x, y, w, h] = [u16(i), u16(i + 2), u16(i + 4), u16(i + 6)], colors = 2 << (file[i + 8] & 7);
+    const table = file.subarray(i + 9, i + 9 + colors * 3);
+    i += 9 + colors * 3;
+    const depth = file[i++], data = blocks(), out = [];
+    const CLEAR = 1 << depth;
+    let bit = 0, size = depth + 1, words = [], before = null;
+    for (;;) {
+      let code = 0;
+      for (let b = 0; b < size; b++, bit++) code |= ((data[bit >> 3] >> (bit & 7)) & 1) << b;
+      if (code === CLEAR) { words = Array.from({ length: CLEAR + 2 }, (_, c) => [c]); size = depth + 1; before = null; continue; }
+      if (code === CLEAR + 1) break;
+      assert.ok(code < words.length || (before && code === words.length), 'a code that makes sense');
+      const word = words[code] ?? [...before, before[0]];
+      out.push(...word);
+      if (before && words.length < 4096) words.push([...before, word[0]]);
+      if (words.length === 1 << size && size < 12) size++;
+      before = word;
+    }
+    assert.equal(out.length, w * h);
+    out.forEach((c, n) => {
+      if (c === clear) return;
+      screen[(y + Math.floor(n / w)) * width + x + (n % w)] = table[c * 3] | (table[c * 3 + 1] << 8) | (table[c * 3 + 2] << 16);
+    });
+    pictures.push({ time, box: [x, y, w, h], pixels: screen.slice() });
+  }
+}
+const opaque = (pixels) => new Uint8Array(Uint32Array.from(pixels, (c) => c | 0xff000000).buffer);
+
+test('a GIF shows each picture as it was, for as long as it was there', () => {
+  const [w, h] = [70, 40], first = new Uint32Array(w * h).fill(0xffffff);
+  for (let i = 0; i < 200; i++) first[i * 13] = i * 991;
+  const second = first.slice();
+  second[3 * w + 5] = 0x2d32e5;
+  second[9 * w + 60] = 0x010203;
+  const gif = new GifWriter(w, h);
+  assert.ok(gif.add(opaque(first), 0));
+  assert.ok(!gif.add(opaque(first), 67), 'nothing new');
+  assert.ok(gif.add(opaque(second), 133));
+  assert.ok(gif.add(opaque(first), 200));
+  const { width, height, pictures } = readGif(gif.finish(1000));
+  assert.deepEqual([width, height], [w, h]);
+  assert.deepEqual(pictures.map((p) => p.time), [13, 7, 80]);
+  assert.deepEqual(pictures.map((p) => p.pixels), [first, second, first]);
+  assert.deepEqual(pictures[1].box, [5, 3, 56, 7], 'only the part that changed');
+});
+
+test('a GIF plays at the speed it was recorded, at every frame rate', () => {
+  for (const fps of GIF_RATES) {
+    const gif = new GifWriter(2, 1);
+    for (let i = 0; i < fps * 4; i++) gif.add(opaque([i, 0]), (i * 1000) / fps);
+    const times = readGif(gif.finish(4000)).pictures.map((p) => p.time);
+    assert.equal(times.length, fps * 4);
+    assert.equal(times.reduce((a, b) => a + b), 400, `${fps} per second`);
+    assert.ok(Math.min(...times) >= 3, 'viewers slow down anything faster than 2');
+  }
+});
+
+test('a GIF of many colours stays close, and flat colours stay exact', () => {
+  const [w, h] = [200, 120], pixels = new Uint32Array(w * h);
+  let noise = 1;
+  for (let i = 0; i < pixels.length; i++) {
+    const x = i % w, y = Math.floor(i / w);
+    noise = (noise * 1103515245 + 12345) >>> 0;
+    pixels[i] = y < 40 ? 0xffffff : y < 60 ? 0xfafafa : (x | ((y * 2) << 8) | (((noise >>> 16) & 63) << 16));
+  }
+  const gif = new GifWriter(w, h);
+  gif.add(opaque(pixels), 0);
+  const [{ pixels: got }] = readGif(gif.finish(100)).pictures;
+  assert.ok(got.subarray(0, 40 * w).every((c) => c === 0xffffff), 'white');
+  assert.ok(got.subarray(40 * w, 60 * w).every((c) => c === 0xfafafa), 'nearly white');
+  let off = 0;
+  for (let i = 60 * w; i < got.length; i++) for (const s of [0, 8, 16]) off += Math.abs(((got[i] >> s) & 255) - ((pixels[i] >> s) & 255));
+  assert.ok(off / (60 * w * 3) < 8, `off by ${off / (60 * w * 3)} on average`);
+});
+
+test('recording settings', () => {
+  const clean = (gif) => sanitizeSettings({ gif }, false).gif;
+  assert.deepEqual(clean(undefined), { fps: 15 });
+  assert.deepEqual(clean({ fps: '30' }), { fps: 30 }, 'as a menu sends it');
+  assert.deepEqual(clean({ fps: 1000 }), { fps: 15 });
 });

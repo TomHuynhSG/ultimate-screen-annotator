@@ -78,6 +78,7 @@ api.onState((s) => {
     scopes: ['draw', 'global'],
     isOn: (id) => (id === 'toggleDraw' && s.drawing)
       || (id === 'present' && s.presenting)
+      || (id === 'gifArea' && s.recordingGif)
       || (id === 'pets' && s.pets.box)
       || (id === 'toggleFade' && fade.enabled)
       || (id === 'whiteboard' && s.board === 'white')
@@ -87,6 +88,7 @@ api.onState((s) => {
       tips.set(id, {
         label: id === 'toggleDraw' ? (s.drawing ? 'Back to the mouse' : 'Start drawing')
           : id === 'present' && s.presenting ? 'Stop presenting'
+          : id === 'gifArea' && s.recordingGif ? 'Stop recording'
           : id === 'pets' ? 'Pets: open the pet box'
           : id === 'step' && s.drawing && s.tool === 'step' ? 'Numbered marker: next style'
           : id === 'toggleFade' ? `Auto-fade: ${fade.enabled ? `after ${fade.delay} s` : 'off'}` : actionLabel(id),

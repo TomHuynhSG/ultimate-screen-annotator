@@ -24,6 +24,7 @@ export const ACTIONS = [
   A('shotArea', 'Screenshot an area', 'Screenshots', 'Alt+Shift+1', 'S'),
   A('shotWindow', 'Screenshot a window', 'Screenshots', 'Alt+Shift+2', null),
   A('shotScreen', 'Screenshot the whole screen', 'Screenshots', 'Alt+Shift+3', null),
+  A('gifArea', 'Record an area as a GIF', 'Screenshots', 'Alt+Shift+4', null),
 
   A('present', 'Present a window with drawings', 'Presenting', 'Alt+Shift+P', null),
 

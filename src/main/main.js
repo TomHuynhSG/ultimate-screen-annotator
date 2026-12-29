@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { Store } from './store.js';
 import { PRESENTER_TITLE, createPresenter } from './presenter.js';
 import { createPets } from './pets.js';
-import { createScreenshots, screenshotFolder } from './screenshots.js';
+import { screenshotFolder } from './files.js';
+import { createScreenshots } from './screenshots.js';
 import { ACTION_IDS, EDITOR_ONLY, TOOLS, WINDOWS_ONLY } from '../shared/actions.js';
 import { assignShortcut, defaultShortcuts, penOf, selectPen } from '../shared/config.js';
 import { nextStepStyle } from '../shared/steps.js';
@@ -48,6 +49,7 @@ function stateFor(displayId = null) {
   return {
     ...session,
     presenting: Boolean(presenter?.active),
+    recordingGif: Boolean(screenshots?.recorder.active),
     pets: pets?.state ?? { box: false, out: 0 },
     displayId,
     ...penOf(s),
@@ -66,7 +68,7 @@ function broadcast() {
   for (const [id, win] of overlays) send(win, 'state', stateFor(id));
   send(toolbar, 'state', stateFor());
   send(settingsWindow, 'state', stateFor());
-  for (const win of screenshots?.windows() ?? []) send(win, 'state', stateFor());
+  for (const win of [...screenshots?.windows() ?? [], ...screenshots?.picker?.windows ?? []]) send(win, 'state', stateFor());
   pets?.refresh();
 }
 
@@ -176,9 +178,10 @@ function raiseToolbar() {
   if (toolbar?.isVisible()) toolbar.moveTop();
 }
 
-/** The pets are in front of the drawings, and the toolbar in front of them. */
+/** The pets are in front of the drawings, and the toolbar and recording bar in front of them. */
 function raiseAll() {
   if (pets) pets.raise(); else raiseToolbar();
+  screenshots?.recorder.raise();
 }
 
 function showTip(tip) {
@@ -242,7 +245,7 @@ function placeToolbar() {
 
 function showToolbar() {
   if (!toolbar || !toolbarSize) return;
-  toolbar.setContentProtection(store.data.toolbar.hideFromCapture);
+  toolbar.setContentProtection(store.data.toolbar.hideFromCapture || Boolean(screenshots?.recorder.active));
   if (store.data.toolbar.visible) { toolbar.showInactive(); raiseToolbar(); } else toolbar.hide();
 }
 
@@ -362,6 +365,7 @@ function runAction(id, source = 'window') {
     case 'shotArea': screenshots.start('area'); break;
     case 'shotWindow': screenshots.start('window'); break;
     case 'shotScreen': screenshots.start('screen'); break;
+    case 'gifArea': screenshots.start('gif'); break;
     case 'present': presenter.toggle(); break;
     case 'pets': pets.toggleBox(); break;
     case 'clearPets': pets.clear(); break;
@@ -432,6 +436,7 @@ function refreshTray() {
     item('shotArea', 'Screenshot an area'),
     item('shotWindow', 'Screenshot a window'),
     item('shotScreen', 'Screenshot the whole screen'),
+    item('gifArea', screenshots?.recorder.active ? 'Stop recording' : 'Record an area as a GIF'),
     { type: 'separator' },
     ...(isMac ? [] : [item('present', presenter?.active ? 'Stop presenting' : 'Present a window…')]),
     item('pets', 'Pets…'),
@@ -596,6 +601,9 @@ if (!app.requestSingleInstanceLock()) {
       showToolbar,
       hidePets: (hidden) => pets.hideForShot(hidden),
       stopDrawing: () => setDrawing(false),
+      /** The keyboard goes back to the drawing layer, if that is in use. */
+      resumeDrawing() { if (session.drawing) overlays.get(displayUnderCursor())?.focus(); },
+      changed() { if (!quitting) { showToolbar(); broadcast(); refreshTray(); } },
       setCovered(covered) {
         if (session.covered === covered || quitting) return;
         session.covered = covered;

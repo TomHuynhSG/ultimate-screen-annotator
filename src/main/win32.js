@@ -1,10 +1,50 @@
-// The few Windows calls needed to follow another app's window. Positions are in physical pixels.
+// The few Windows calls needed to follow another app's window, and to copy a file.
+// Positions are in physical pixels.
 import { createRequire } from 'node:module';
 
 const DWMWA_EXTENDED_FRAME_BOUNDS = 9; // without the invisible border GetWindowRect includes
 const [GW_HWNDNEXT, GW_HWNDPREV] = [2, 3];
 const HWND_BOTTOM = 1;
 const [SWP_NOSIZE, SWP_NOMOVE, SWP_NOACTIVATE] = [0x1, 0x2, 0x10];
+
+const CF_HDROP = 15;
+const GMEM_MOVEABLE = 0x2;
+
+/** Put a file on the clipboard, as Ctrl+C in Explorer does. */
+export function copyFileWin32(file, win) {
+  const koffi = createRequire(import.meta.url)('koffi');
+  const user32 = koffi.load('user32.dll'), kernel32 = koffi.load('kernel32.dll');
+  const open = user32.func('__stdcall', 'OpenClipboard', 'bool', ['intptr']);
+  const empty = user32.func('__stdcall', 'EmptyClipboard', 'bool', []);
+  const setData = user32.func('__stdcall', 'SetClipboardData', 'intptr', ['uint', 'intptr']);
+  const close = user32.func('__stdcall', 'CloseClipboard', 'bool', []);
+  const alloc = kernel32.func('__stdcall', 'GlobalAlloc', 'intptr', ['uint', 'size_t']);
+  const lock = kernel32.func('__stdcall', 'GlobalLock', 'intptr', ['intptr']);
+  const unlock = kernel32.func('__stdcall', 'GlobalUnlock', 'bool', ['intptr']);
+  const free = kernel32.func('__stdcall', 'GlobalFree', 'intptr', ['intptr']);
+  const move = kernel32.func('__stdcall', 'RtlMoveMemory', 'void', ['intptr', 'void *', 'size_t']);
+
+  // DROPFILES: where the list starts, a point and a flag that do not matter, "wide characters";
+  // then the names, each ending in a zero, with one more zero at the end.
+  const header = Buffer.alloc(20);
+  header.writeUInt32LE(20, 0);
+  header.writeUInt32LE(1, 16);
+  const data = Buffer.concat([header, Buffer.from(`${file}\0\0`, 'utf16le')]);
+
+  if (!open(win.getNativeWindowHandle().readBigInt64LE())) throw new Error('Another app is using the clipboard.');
+  try {
+    empty();
+    const memory = alloc(GMEM_MOVEABLE, data.length);
+    move(lock(memory), data, data.length);
+    unlock(memory);
+    if (!setData(CF_HDROP, memory)) { // otherwise the memory now belongs to the clipboard
+      free(memory);
+      throw new Error('The clipboard did not accept the file.');
+    }
+  } finally {
+    close();
+  }
+}
 
 export function loadWin32() {
   const koffi = createRequire(import.meta.url)('koffi');

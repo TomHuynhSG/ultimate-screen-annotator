@@ -11,7 +11,7 @@ export const BARS = {
     { name: 'tools', kind: 'button', items: [...TOOLS, 'toggleFade'] },
     ...COLOUR_PARTS,
     { name: 'edit', kind: 'button', items: ['undo', 'redo', 'whiteboard', 'blackboard'] },
-    { name: 'shots', kind: 'button', items: ['shotArea', 'shotWindow', 'shotScreen', 'present'], always: true },
+    { name: 'shots', kind: 'button', items: ['shotArea', 'shotWindow', 'shotScreen', 'gifArea', 'present'], always: true },
     { name: 'more', kind: 'button', items: ['clear', 'pets', 'openSettings'], always: true },
   ],
   editor: [

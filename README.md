@@ -5,7 +5,8 @@
 # Ultimate Screen Annotator
 
 Draw on top of anything on your screen while you teach,<br>
-and take screenshots you can mark up, censor and paste anywhere.
+take screenshots you can mark up, censor and paste anywhere,<br>
+and record short GIFs.
 
 ![Platforms: Windows and macOS](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-1d6b4d)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-1d6b4d)](LICENSE)
@@ -20,6 +21,7 @@ and take screenshots you can mark up, censor and paste anywhere.
 - **Quick to reach:** every tool has a shortcut, and you can change all of them.
 - **Cleans up after itself:** drawings can fade away after a few seconds.
 - **Screenshots** of an area, a window or the whole screen, copied automatically and ready to annotate, blur, black out or decorate with emoji. Add more pictures to compare them side by side.
+- **Record an area as a GIF** to show how something is done, at the frame rate you choose.
 - **Share a link:** upload a screenshot to Imgur with one click, and its link is copied for you.
 - **Share one window in Teams, drawings included**, without sharing your whole screen (Windows).
 - **Whiteboard and blackboard** one key away.
@@ -28,7 +30,15 @@ and take screenshots you can mark up, censor and paste anywhere.
 
 ## See it in use
 
-**New: pixel pets for the quiet minutes.** Let them out while students work on a question, and see what they get up to. [Meet them](#pets)
+**New: record an area as a GIF.** Show how something is done, and draw on it while you do. This one was recorded with the app itself. [How it works](#recording-a-gif)
+
+![A lesson slide looks for 23 in a list by halving it; the answer is then circled in red, with an arrow and the words Found it!](docs/images/record.gif)
+
+| Choose the frame rate, then drag over an area | Stop when you are done |
+|---|---|
+| ![Selecting part of a slide, with 5, 10, 15, 20 and 30 frames per second to choose from at the top](docs/images/record-pick.png) | ![A red outline around the recorded area, and a bar with the time, the file size, Stop and Discard](docs/images/record-bar.png) |
+
+**Pixel pets for the quiet minutes.** Let them out while students work on a question, and see what they get up to. [Meet them](#pets)
 
 | Twelve friends, no plan | Light a firework |
 |---|---|
@@ -57,6 +67,7 @@ and take screenshots you can mark up, censor and paste anywhere.
 - [Quick start](#quick-start)
 - [Drawing on the screen](#drawing-on-the-screen)
 - [Screenshots](#screenshots)
+  - [Recording a GIF](#recording-a-gif)
 - [Teaching in Microsoft Teams](#teaching-in-microsoft-teams)
 - [Pets](#pets)
 - [All shortcuts](#all-shortcuts)
@@ -87,6 +98,8 @@ Shortcuts below are the defaults, and every one can be changed. On macOS, **Ctrl
 3. Press **Esc** to get your mouse back. Drawings stay on screen until you clear them with **Ctrl+Alt+C**.
 
 To take a screenshot, press **Alt+Shift+1** and drag over an area. It is copied at once, and opens in an editor where you can draw on it.
+
+To record a moving GIF instead, press **Alt+Shift+4**, drag over an area, and press it again when you are done.
 
 The app runs in the background. Its icon in the system tray (menu bar on macOS) has a menu with the main commands, Settings and Quit. On Windows, clicking the icon starts or stops drawing.
 
@@ -195,6 +208,23 @@ With **Copy automatically** on (the default), the clipboard always holds the lat
 
 > [!WARNING]
 > **Hiding something private?** The first copy is made before you blur anything. If Windows clipboard history (Win+V) or a clipboard manager is on, that earlier version stays in it. Turn off Copy automatically before taking sensitive screenshots.
+
+### Recording a GIF
+
+Show how something is done instead of describing it.
+
+1. Press **Alt+Shift+4**, or click the record button on the toolbar.
+2. Choose the **frames per second** at the top of the screen: 5, 10, 15, 20 or 30. Your choice is remembered. More frames look smoother, but make a bigger file.
+3. **Drag over the area.** Recording starts straight away. A red outline shows the area, and a small bar shows the time and the size of the file so far.
+4. Press **Alt+Shift+4** again, or click **Stop**. **Discard** throws the recording away.
+
+The GIF is saved in your screenshots folder and, with **Copy automatically** on, copied as a file. It then opens in a window where you can copy it, drag it into another app, save it elsewhere or delete it.
+
+![The finished recording, with its size and length, and buttons to delete it, show the file, save it elsewhere or copy it](docs/images/record-result.png)
+
+- You can draw while recording, also on the whiteboard. Your drawings, the mouse pointer and pets are in the GIF; the toolbar, the outline and the recording bar are not. Recent macOS versions may show them anyway.
+- A recording stops by itself after 2 minutes.
+- A large area full of movement, such as a video, may get fewer frames than you chose. It still plays at the right speed. Such recordings also get large: a smaller area or a lower frame rate helps most.
 
 ### Uploading to Imgur
 
@@ -346,6 +376,7 @@ Their size, names and character, and whether students can see them, are in **Set
 | Screenshot an area | Alt+Shift+1 | S |
 | Screenshot a window | Alt+Shift+2 | |
 | Screenshot the whole screen | Alt+Shift+3 | |
+| Record an area as a GIF: start / stop | Alt+Shift+4 | |
 | Present a window with drawings (Windows) | Alt+Shift+P | |
 | Open / close the pet box | Alt+Shift+K | |
 | Pen | Ctrl+Alt+P | P |
@@ -380,7 +411,7 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 |---|---|
 | Shortcuts | Click a shortcut and press the new keys. If the keys were in use, you are told what lost them. Keys that another app already uses turn red. |
 | Auto-fade | On or off, delay, fade length, waiting until you pause, fading on boards |
-| Screenshots | Their shortcuts, automatic copying, the folder to save in, and your Imgur Client ID |
+| Screenshots | Their shortcuts, automatic copying, the folder to save in, the frame rate of GIFs, and your Imgur Client ID |
 | Pens and colours | Fitting the highlighter to text, the style of numbered markers, and the 8 colours |
 | Display | Which buttons both toolbars have, and in what order |
 | Toolbar | Show, shrink, size, layout, and hiding it from screen shares |
@@ -391,7 +422,7 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 
 | Screenshots | Auto-fade |
 |---|---|
-| ![Screenshots page: shortcuts for area, window and whole screen, then copying and saving](docs/images/settings-screenshots.png) | ![Auto-fade page: switch, delay, fade length and waiting until you pause](docs/images/settings-fade.png) |
+| ![Screenshots page: shortcuts for area, window, whole screen and recording a GIF, then those of the editor](docs/images/settings-screenshots.png) | ![Auto-fade page: switch, delay, fade length and waiting until you pause](docs/images/settings-fade.png) |
 | **Pens and colours** | **Toolbar** |
 | ![Pens and colours page: text-fitting highlighter switch, marker styles and eight colours](docs/images/settings-colours.png) | ![Toolbar page: show, shrink, size, layout and hiding it from students](docs/images/settings-toolbar.png) |
 | **Presentation window** | **General** |
@@ -409,7 +440,7 @@ Built with [Electron](https://www.electronjs.org), plus [Koffi](https://koffi.de
 npm install
 npm start                  # run it
 npm test                   # logic tests
-npm run test:app           # drive the real app, a few minutes (or test:drawing / test:screenshots / test:pets)
+npm run test:app           # drive the real app, a few minutes (or test:drawing / test:screenshots / test:recording / test:pets)
 npm run icons              # redraw the icons
 npm run dist:win           # Windows installer and portable app, in dist/
 npm run dist:mac           # macOS .dmg, in dist/ (must be run on a Mac)
@@ -424,6 +455,7 @@ No Mac to build on? Run the **Build** workflow from the [Actions tab](https://gi
 | `src/main` | Windows, system-wide shortcuts, tray, saved settings, screen capture |
 | `src/overlay` | The drawing engine, also used by the editor: `surface.js` (input and rendering), `scene.js` (history, fading, geometry), `draw.js` (shapes, blur), `textline.js` (finding lines of text) |
 | `src/editor` | The screenshot editor |
+| `src/gif` | Recording a GIF: the recording bar, the worker that takes the pictures, and the result. `src/shared/gif.js` writes the file |
 | `src/picker` | Choosing an area or a window |
 | `src/pets` | The pets: `world.js` (gravity and the user's hand), `mind.js` (what they want and do), `friends.js` and `parties.js` (games for two and for all), `specials.js` (what only the special four can do), `toys.js` and `outdoors.js`, `body.js` (smooth movement), `sprite.js` and `creatures.js` (the pixel art), and their windows |
 | `src/toolbar`, `src/settings` | The toolbar and the settings window |

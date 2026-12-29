@@ -13,6 +13,9 @@ export const LIMITS = { fadeDelay: [0.5, 60], fadeDuration: [0.1, 5], toolbarSca
 /** Pictures per second of the presentation window. */
 export const FRAME_RATES = [10, 30, 60];
 
+/** Pictures per second of a GIF. Most viewers slow down anything above 50. */
+export const GIF_RATES = [5, 10, 15, 20, 30];
+
 export function defaultShortcuts(isMac) {
   return Object.fromEntries(ACTIONS.map((a) => [a.id, {
     global: normalizeCombo(a.global, isMac),
@@ -48,6 +51,7 @@ export function defaultSettings(isMac) {
       size: 1, mood: 'normal', thoughts: true, careBar: true, aboveTaskbar: false, shared: true, names: petNames(null),
     },
     screenshot: { autoCopy: true, folder: null, imgurClientId: '', emoji: DEFAULT_EMOJI },
+    gif: { fps: 15 },
     clearOnExit: false,
     launchAtLogin: false,
     welcomed: false,
@@ -162,6 +166,7 @@ export function sanitizeSettings(raw, isMac) {
       imgurClientId: /^\w{5,64}$/.test(String(shot.imgurClientId ?? '').trim()) ? String(shot.imgurClientId).trim() : '',
       emoji: emojiIn(shot.emoji) ?? d.screenshot.emoji,
     },
+    gif: { fps: GIF_RATES.includes(Number(obj(s.gif).fps)) ? Number(s.gif.fps) : d.gif.fps },
     clearOnExit: bool(s.clearOnExit, false),
     launchAtLogin: bool(s.launchAtLogin, false),
     welcomed: bool(s.welcomed, false),

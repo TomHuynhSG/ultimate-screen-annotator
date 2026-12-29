@@ -39,6 +39,7 @@ export const ICONS = {
   shotArea: svg('<path d="M3 7V4a1 1 0 011-1h3M13 3h3a1 1 0 011 1v3M17 13v3a1 1 0 01-1 1h-3M7 17H4a1 1 0 01-1-1v-3"/><path d="M10 7.500v5M7.500 10h5"/>'),
   shotWindow: svg('<rect x="3" y="4" width="14" height="12" rx="1.500"/><path d="M3 7.500h14M5.500 5.800h.01M7.500 5.800h.01"/>'),
   shotScreen: svg('<rect x="2.500" y="4" width="15" height="10" rx="1"/><path d="M7 17h6M10 14v3"/>'),
+  gifArea: svg('<path d="M3 7V4a1 1 0 011-1h3M13 3h3a1 1 0 011 1v3M17 13v3a1 1 0 01-1 1h-3M7 17H4a1 1 0 01-1-1v-3"/><circle cx="10" cy="10" r="3" fill="currentColor"/>'),
   fade: svg('<circle cx="10" cy="10.500" r="6.500"/><path d="M10 7v3.500l2.300 1.500M8 2.500h4"/>'),
   settings: svg('<path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/>'),
   pets: svg('<path d="M10 9.500c-2.300 0-4.500 2.400-4.500 4.500 0 1.500 1 2.300 2.300 2.300.9 0 1.400-.5 2.200-.5s1.300.5 2.200.5c1.300 0 2.300-.8 2.300-2.300 0-2.100-2.200-4.500-4.500-4.500z" fill="currentColor"/><path d="M3.700 9.300v.4M7.600 5.300v.5M12.400 5.300v.5M16.300 9.300v.4" stroke-width="3"/>'),

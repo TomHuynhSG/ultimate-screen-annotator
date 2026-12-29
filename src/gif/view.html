@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src blob:">
+<title>Recording</title>
+<link rel="stylesheet" href="view.css">
+</head>
+<body>
+<main><img id="picture" alt="Your recording" title="Drag it into another app" draggable="true"></main>
+<footer>
+  <span id="info"></span>
+  <p id="status" role="status"></p>
+  <span class="spacer"></span>
+  <button id="delete">Delete</button>
+  <button id="reveal">Show file</button>
+  <button id="save-as">Save as…</button>
+  <button id="copy" class="primary">Copy</button>
+</footer>
+<script type="module" src="view.js"></script>
+</body>
+</html>

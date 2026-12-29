@@ -1,8 +1,26 @@
-const { picker } = window.annotator;
+import { GIF_RATES } from '../shared/config.js';
+
+const { picker, onState, ready, updateSettings } = window.annotator;
 const $ = (id) => document.getElementById(id);
 const canvas = $('picture'), box = $('box'), size = $('size');
+const recording = new URLSearchParams(location.search).get('for') === 'gif';
 let start = null;
 let rect = null;
+
+if (recording) {
+  const rates = $('rates');
+  $('help').textContent = 'Drag over the area to record. Esc to cancel.';
+  rates.innerHTML = `${GIF_RATES.map((fps) => `<button data-fps="${fps}">${fps}</button>`).join('')}<span>frames per second</span>`;
+  rates.hidden = false;
+  rates.addEventListener('click', (e) => {
+    const { fps } = e.target.dataset;
+    if (fps) updateSettings({ gif: { fps: Number(fps) } }); // comes back below, on every screen
+  });
+  onState(({ settings }) => {
+    for (const b of rates.querySelectorAll('button')) b.setAttribute('aria-pressed', Number(b.dataset.fps) === settings.gif.fps);
+  });
+  ready();
+}
 
 const bitmap = await createImageBitmap(new Blob([await picker.image()]));
 canvas.width = bitmap.width;
@@ -32,7 +50,7 @@ function reset() {
 
 window.addEventListener('pointerdown', (e) => {
   if (e.button === 2) { picker.cancel(); return; }
-  if (e.button !== 0) return;
+  if (e.button !== 0 || e.target.closest('#rates')) return;
   document.documentElement.setPointerCapture(e.pointerId);
   start = { x: e.clientX, y: e.clientY };
   box.hidden = false;

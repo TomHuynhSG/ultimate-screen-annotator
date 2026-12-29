@@ -7,5 +7,12 @@ body.dragging #shade { display: none; }
 #size, #hint { font: 600 13px/1 "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif; color: #fff; background: #20262a; border-radius: 6px; padding: 7px 10px; white-space: nowrap; }
 #size { position: absolute; left: 0; top: calc(100% + 8px); font-variant-numeric: tabular-nums; }
 #size.inside { top: auto; bottom: 8px; left: 8px; }
-#hint { position: absolute; top: 40px; left: 50%; transform: translateX(-50%); margin: 0; padding: 11px 16px; pointer-events: none; }
+#hint { position: absolute; top: 40px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 11px 16px; pointer-events: none; }
+#rates { display: flex; align-items: center; gap: 3px; margin: -5px -10px -5px 0; padding-left: 16px; border-left: 1px solid #56626b; pointer-events: auto; cursor: default; }
+#rates[hidden] { display: none; }
+#rates button { all: unset; box-sizing: border-box; min-width: 34px; padding: 8px 7px; border-radius: 6px; text-align: center; }
+#rates button:hover { background: #3a434a; }
+#rates button[aria-pressed="true"] { background: #6cc79f; color: #0e2119; }
+#rates button:focus-visible { outline: 2px solid #fff; }
+#rates span { margin-left: 6px; padding-right: 6px; }
 body.dragging #hint { display: none; }

@@ -1,4 +1,5 @@
 import { ACTIONS, EDITOR_ONLY, WINDOWS_ONLY, actionLabel } from '../shared/actions.js';
+import { GIF_RATES } from '../shared/config.js';
 import { stepPreview } from '../overlay/draw.js';
 import { STEP_STYLES } from '../shared/steps.js';
 import { createDisplay } from './display.js';
@@ -141,6 +142,8 @@ for (const button of document.querySelectorAll('[data-link]')) {
 }
 
 // ---------------------------------------------------------- other settings
+
+$('[data-setting="gif.fps"]').append(...GIF_RATES.map((fps) => new Option(`${fps} per second`, fps)));
 
 const fields = [...document.querySelectorAll('[data-setting]')];
 const amount = (field, v) => ({ '%': `${Math.round(v * 100)}%`, px: `${v} px` })[field.dataset.unit] ?? `${Number(v)} s`;

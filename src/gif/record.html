@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+<title>Recording</title>
+<link rel="stylesheet" href="record.css">
+</head>
+<body>
+<div id="bar" role="toolbar" aria-label="Recording">
+  <i></i><span id="time">0:00</span><span id="size"></span>
+  <button id="stop" class="primary" disabled>Stop</button>
+  <button id="discard">Discard</button>
+</div>
+<script type="module" src="record.js"></script>
+</body>
+</html>

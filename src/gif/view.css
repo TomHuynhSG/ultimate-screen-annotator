@@ -1,0 +1,14 @@
+* { box-sizing: border-box; }
+body { margin: 0; height: 100vh; overflow: hidden; display: grid; grid-template-rows: 1fr auto; background: #161a1d; color: #dfe5e2; font: 14px/1.4 "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif; }
+main { min-height: 0; display: grid; place-items: center; padding: 24px; }
+img { min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; object-fit: contain; outline: 1px solid #3a434a; cursor: grab; }
+footer { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #20262a; border-top: 1px solid #3a434a; min-width: 0; }
+#info { flex: none; margin-right: 8px; font-variant-numeric: tabular-nums; }
+#status { margin: 0; color: #a9b6b0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#status.problem { color: #f3a27c; }
+.spacer { flex: 1; }
+button { font: inherit; color: inherit; flex: none; padding: 6px 14px; border-radius: 6px; border: 1px solid #56626b; background: none; cursor: pointer; }
+button:hover { background: #343d43; }
+button:focus-visible { outline: 2px solid #6cc79f; outline-offset: 2px; }
+.primary { background: #6cc79f; border-color: #6cc79f; color: #0e2119; font-weight: 600; }
+.primary:hover { background: #82d3b0; }

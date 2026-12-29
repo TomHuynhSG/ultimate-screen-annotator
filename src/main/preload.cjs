@@ -44,6 +44,24 @@ contextBridge.exposeInMainWorld('annotator', {
     onSaveAndClose: on('shot:save-and-close'),
   },
 
+  gif: {
+    // the bar shown while recording
+    job: () => ipcRenderer.invoke('gif:job'),
+    stop: () => ipcRenderer.send('gif:stop'),
+    discard: () => ipcRenderer.send('gif:discard'),
+    onStop: on('gif:stop'),
+    done: (gif) => ipcRenderer.send('gif:done', gif),
+    failed: (message) => ipcRenderer.send('gif:failed', message),
+    // the finished recording
+    get: () => ipcRenderer.invoke('gif:get'),
+    copy: () => ipcRenderer.invoke('gif:copy'),
+    saveAs: () => ipcRenderer.invoke('gif:save-as'),
+    remove: () => ipcRenderer.invoke('gif:delete'),
+    showFile: () => ipcRenderer.send('gif:show-file'),
+    drag: () => ipcRenderer.send('gif:drag'),
+    close: () => ipcRenderer.send('gif:close'),
+  },
+
   present: {
     source: () => ipcRenderer.invoke('present:source'),
     playing: () => ipcRenderer.send('present:playing'),

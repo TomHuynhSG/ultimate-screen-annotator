@@ -1,6 +1,6 @@
 // Starts the real app with throwaway settings and runs steps against it.
 // Screenshots of the app's own windows go to $SHOTS, if set.
-import { app, BrowserWindow, clipboard, nativeImage, net } from 'electron';
+import { app, BrowserWindow, clipboard, nativeImage, net, shell } from 'electron';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -35,6 +35,12 @@ net.fetch = async (url, options) => {
   web.requests.push({ url, ...options });
   return web.answer(url, options);
 };
+
+/** Stand-ins for copying files and for the recycle bin. */
+export const copiedFiles = [];
+const { fileClipboard } = await import('../src/main/copy.js');
+fileClipboard.write = async (file) => { copiedFiles.push(file); };
+shell.trashItem = async (file) => { fs.rmSync(file); };
 
 const main = await import('../src/main/main.js');
 export const it = main.internals;

@@ -1,42 +1,16 @@
 import {
-  app, BrowserWindow, clipboard, ClipboardItem, desktopCapturer, dialog, ipcMain, nativeImage, screen, shell, systemPreferences,
+  app, BrowserWindow, desktopCapturer, dialog, ipcMain, nativeImage, screen, shell, systemPreferences,
 } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
+import { copyPng, copyText } from './copy.js';
+import { newFile } from './files.js';
 import { REGISTER_URL, deleteFromImgur, uploadToImgur } from './imgur.js';
+import { createRecorder } from './recorder.js';
 
 const isMac = process.platform === 'darwin';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
-
-const defaultFolder = () => path.join(app.getPath('pictures'), 'Screenshots');
-export const screenshotFolder = (settings) => settings.screenshot.folder ?? defaultFolder();
-
-let lastCopy = Promise.resolve();
-
-/** Copies happen in order, so the newest always wins. */
-function inOrder(write) {
-  lastCopy = lastCopy.catch(() => {}).then(write);
-  return lastCopy;
-}
-
-function copyPng(png) {
-  return inOrder(() => clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })]));
-}
-
-function timestampName() {
-  const d = new Date();
-  const two = (n) => String(n).padStart(2, '0');
-  return `Screenshot ${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} `
-    + `${two(d.getHours())}.${two(d.getMinutes())}.${two(d.getSeconds())}`;
-}
-
-function unusedFile(folder, name) {
-  for (let i = 1; ; i++) {
-    const file = path.join(folder, `${name}${i > 1 ? ` (${i})` : ''}.png`);
-    if (!fs.existsSync(file)) return file;
-  }
-}
 
 /**
  * Taking screenshots, choosing what to capture, and the editor windows.
@@ -44,12 +18,13 @@ function unusedFile(folder, name) {
  */
 export function createScreenshots(host) {
   let busy = false;
-  let picker = null;          // { windows, finish(result), shots } while choosing
+  let picker = null;          // { windows, finish(result), shots, purpose } while choosing
   const editors = new Map();  // webContents id -> { win, png, file, dirty, focused, asking, closing }
+  const recorder = createRecorder({ ...host, reveal, updateCover });
 
   /** Screen drawings would float over our own windows, so hide them meanwhile. */
   function updateCover() {
-    host.setCovered(Boolean(picker) || [...editors.values()].some((e) => e.focused || e.asking));
+    host.setCovered(Boolean(picker) || [...editors.values()].some((e) => e.focused || e.asking) || recorder.covering);
   }
 
   // --------------------------------------------------------------- capture
@@ -90,7 +65,7 @@ export function createScreenshots(host) {
         for (const display of group) {
           const source = sources.find((s) => s.display_id === String(display.id))
             ?? (sources.length === 1 ? sources[0] : null);
-          if (source && !source.thumbnail.isEmpty()) shots.push({ display, image: source.thumbnail });
+          if (source && !source.thumbnail.isEmpty()) shots.push({ display, image: source.thumbnail, source: source.id });
         }
       }
       if (!shots.length) throw new Error('The system did not return a picture of the screen.');
@@ -120,7 +95,9 @@ export function createScreenshots(host) {
     return { data, width, height: rows, top, scale };
   }
 
+  /** Screenshot an 'area', 'window' or 'screen', or record a 'gif'. */
   async function start(mode) {
+    if (mode === 'gif' && recorder.active) { recorder.stop(); return; }
     if (picker) { picker.finish(null); return; } // pressing the shortcut again cancels
     if (busy) return;
     busy = true;
@@ -131,6 +108,12 @@ export function createScreenshots(host) {
       if (mode === 'window') {
         host.stopDrawing();
         result = await pickWindow(here);
+      } else if (mode === 'gif') {
+        // Drawing goes on: explaining something with a pen is worth recording.
+        const area = await pickArea(await captureDisplays(screen.getAllDisplays()), here, 'gif');
+        host.resumeDrawing();
+        if (area) recorder.start(area);
+        return;
       } else {
         // Capture before leaving drawing mode, which would close a whiteboard.
         const shots = await captureDisplays(mode === 'area' ? screen.getAllDisplays() : [here]);
@@ -140,7 +123,7 @@ export function createScreenshots(host) {
       if (result) openEditor(result.image, result.display);
     } catch (err) {
       console.error('Screenshot failed:', err);
-      dialog.showErrorBox('The screenshot could not be taken', err.message);
+      dialog.showErrorBox(mode === 'gif' ? 'The recording could not be started' : 'The screenshot could not be taken', err.message);
     } finally {
       busy = false;
     }
@@ -179,7 +162,7 @@ export function createScreenshots(host) {
   }
 
   /** Freeze every display and let the user drag a rectangle on one of them. */
-  function pickArea(shots, here) {
+  function pickArea(shots, here, purpose = 'shot') {
     const windows = shots.map(({ display }) => {
       const win = new BrowserWindow({
         ...host.floating,
@@ -192,10 +175,10 @@ export function createScreenshots(host) {
       host.prepare(win);
       host.floatAbove(win, 2);
       win.setBounds(display.bounds);
-      win.loadFile(path.join(host.src, 'picker', 'area.html'));
+      win.loadFile(path.join(host.src, 'picker', 'area.html'), { query: { for: purpose } });
       return win;
     });
-    return choose(windows, { shots, here });
+    return choose(windows, { shots, here, purpose });
   }
 
   function pickWindow(here, purpose = 'shot') {
@@ -298,9 +281,7 @@ export function createScreenshots(host) {
     let file = entry.file;
     try {
       if (as || !file) {
-        const folder = screenshotFolder(host.settings());
-        fs.mkdirSync(folder, { recursive: true });
-        const suggested = file ?? unusedFile(folder, timestampName());
+        const suggested = file ?? newFile(host.settings(), 'Screenshot', 'png');
         if (as) {
           const { canceled, filePath } = await ask(entry, () => dialog.showSaveDialog(entry.win, {
             defaultPath: suggested,
@@ -357,7 +338,8 @@ export function createScreenshots(host) {
   ipcMain.on('picker:area', (e, box) => {
     const win = pickerWindow(e);
     if (!win) return;
-    const { image, display } = picker.shots[picker.windows.indexOf(win)];
+    const { image, display, source } = picker.shots[picker.windows.indexOf(win)];
+    if (picker.purpose === 'gif') { picker.finish({ display, source, box }); return; }
     const { width, height } = image.getSize();
     const x = clamp(Math.round(box.x * width), 0, width - 1);
     const y = clamp(Math.round(box.y * height), 0, height - 1);
@@ -402,7 +384,7 @@ export function createScreenshots(host) {
     try {
       entry.imgur = await uploadToImgur(Buffer.from(png), imgurClientId);
       const { page, image } = entry.imgur;
-      const copied = await inOrder(() => clipboard.writeText(image)).then(() => true, () => false);
+      const copied = await copyText(image).then(() => true, () => false);
       return { page, image, copied };
     } catch (err) {
       return { error: err.message };
@@ -421,7 +403,7 @@ export function createScreenshots(host) {
   });
   ipcMain.handle('imgur:copy', (e, which) => {
     const link = editorOf(e)?.imgur?.[which === 'page' ? 'page' : 'image'];
-    return link ? inOrder(() => clipboard.writeText(link)) : undefined;
+    return link ? copyText(link) : undefined;
   });
   ipcMain.on('imgur:open', (e, which) => {
     const link = which === 'register' ? REGISTER_URL : editorOf(e)?.imgur?.[which === 'page' ? 'page' : 'image'];
@@ -439,12 +421,14 @@ export function createScreenshots(host) {
     chooseWindow,
     strip,
     editors,
+    recorder,
     get picker() { return picker; },
     windows: () => [...editors.values()].map((e) => e.win),
     hasUnsaved: () => [...editors.values()].some((e) => e.dirty),
     /** Close everything without asking; used when quitting. */
     dispose() {
       picker?.finish(null);
+      recorder.dispose();
       for (const e of editors.values()) e.win.destroy();
     },
   };

@@ -49,7 +49,7 @@
 
   <section id="screenshots" hidden>
     <header><h1>Screenshots</h1></header>
-    <p>Capture an area, a window or the whole screen. The picture opens in its own window, where you can draw on it and save it.</p>
+    <p>Capture an area, a window or the whole screen. The picture opens in its own window, where you can draw on it and save it. You can also record an area as a moving GIF.</p>
     <h2>Shortcuts</h2>
     <p>Click a shortcut, then press the new keys.</p>
     <table>
@@ -59,7 +59,11 @@
     <h2>Copying and saving</h2>
     <label class="row"><span>Copy automatically<small>Puts the screenshot on the clipboard straight away, then replaces it after every change you draw, so you can paste at any moment. Turn this off for private material: a version from before you blurred it could stay in your clipboard history.</small></span><input type="checkbox" class="switch" data-setting="screenshot.autoCopy"></label>
     <label class="row"><span>Imgur Client ID<small>Needed for "Upload to Imgur" in the screenshot editor. Nothing is uploaded until you click that button.</small></span><input type="text" class="text" spellcheck="false" autocomplete="off" placeholder="Not set" data-setting="screenshot.imgurClientId"></label>
-    <div class="row"><span>Save to<small id="folder"></small></span><button id="choose-folder" class="plain">Change…</button></div>
+    <div class="row"><span>Save to<small>Recordings are saved here by themselves, screenshots when you choose Save.</small><small id="folder"></small></span><button id="choose-folder" class="plain">Change…</button></div>
+    <h2>Recording a GIF</h2>
+    <p>Drag over an area, do what you want to show, then press the shortcut again or click <b>Stop</b>. A recording can take up to 2 minutes.</p>
+    <label class="row"><span>Frame rate<small>More frames per second look smoother, but make bigger files. You can also change this each time, before you drag.</small></span>
+      <select data-setting="gif.fps"></select></label>
   </section>
 
   <section id="colours" hidden>
