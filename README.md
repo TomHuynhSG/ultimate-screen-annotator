@@ -57,7 +57,7 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 
 ## What's new
 
-**1.14.0: the pets have big plans.** With three or more pets out, they can take on one of seven big projects. For three to four minutes everyone works on the same thing, and you watch it grow part by part. [All seven projects](#big-projects)
+**1.14.0: the pets have big plans.** With three or more pets out, they can take on one of seven big projects. For three to four minutes everyone works on the same thing, and you watch it grow part by part. [All the projects](#big-projects)
 
 | A giant robot in a hangar | A spaceship |
 |---|---|
@@ -373,6 +373,11 @@ A faint outline shows what it is going to be, and fills in as they carry, lift, 
 | Sea voyage | They build a ship and sail along the line on the map | Dolphins, a storm, a hungry octopus with eight arms, and a treasure |
 | Portrait | One sits still, the others sketch and paint square by square, with a short paint fight | They sign with their paws, and the cloth comes off |
 | Machine | Dominoes, a marble run, a seesaw, a bell and more, all along the screen. Then somebody sneezes | One push, and everything goes off in a row. Well, nearly |
+| Mansion | Footing, twelve rooms brick by brick, a roof with two towers, then all the furniture and a garden | Night falls, everyone moves into a room of their own, and the lights go on |
+| Time machine | Coils, rings within rings, a clock and a lever. The first try only gives a bang | Off to the dinosaurs, to the knights and to a city of the future, with something to bring home from each |
+| Light vs dark | Two bases, a great four-legged walker and a little fighter. Then robes, helmets, light sabers and blasters | Capture the flag in three rounds, a cable round the walker's legs, a last duel, and they make up |
+| Hero quest | They forge their gear, fight slimes in the forest, build a bridge plank by plank and open a chest that bites | A dragon that only has toothache. All pull together, and there is a feast |
+| Roller coaster | A station, posts, and the track rail by rail through a loop. A rubber duck goes first, and finds the loose piece | Everybody rides it, there and back, three times |
 
 | A pyramid | A sea voyage |
 |---|---|

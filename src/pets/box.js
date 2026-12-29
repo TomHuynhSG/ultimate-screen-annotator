@@ -61,7 +61,7 @@ function build() {
         make('div', 'label', 'Play together'),
         make('div', 'games', ...games(PARTY_LIST.filter((g) => !g.long))),
         make('div', 'label', 'Big projects, 3 to 4 minutes each'),
-        make('div', 'games', ...games(PARTY_LIST.filter((g) => g.long)))),
+        make('div', 'games big', ...games(PARTY_LIST.filter((g) => g.long)))),
       button('clear', 'Clear all pets', { order: 'clear' }, 'Clear all pets'),
     );
     return;

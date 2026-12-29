@@ -162,6 +162,11 @@ export const PARTY_LIST = [
   { id: 'portrait', label: 'Portrait', icon: 'easel', min: 3, long: true },
   { id: 'machine', label: 'Machine', icon: 'gadget', min: 3, long: true },
   { id: 'mecha', label: 'Giant robot', icon: 'mecha', min: 3, long: true },
+  { id: 'mansion', label: 'Mansion', icon: 'mansion', min: 3, long: true },
+  { id: 'timemachine', label: 'Time machine', icon: 'timemachine', min: 3, long: true },
+  { id: 'sabers', label: 'Light vs dark', icon: 'sabers', min: 3, long: true },
+  { id: 'quest', label: 'Hero quest', icon: 'quest', min: 3, long: true },
+  { id: 'coaster', label: 'Roller coaster', icon: 'coaster', min: 3, long: true },
 ];
 
 export const petById = (id) => PETS.find((p) => p.id === id);

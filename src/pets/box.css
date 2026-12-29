@@ -12,6 +12,7 @@ html, body { margin: 0; overflow: hidden; background: transparent; }
 .things + .things { margin-top: 2px; }
 .head .friend { flex: none; max-width: 96px; font-size: 11px; color: #ff9db3; }
 .games { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-top: 4px; }
+.big { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .games button { padding: 5px 0 4px; font-size: 11px; line-height: 14px; grid-template-rows: 27px auto; background: rgba(255, 255, 255, .05); }
 .games button:hover { background: rgba(255, 255, 255, .13); }
 .games button:disabled { opacity: .35; pointer-events: none; }

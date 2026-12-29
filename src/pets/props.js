@@ -3,6 +3,7 @@
 import { INK, bar, box, flat, oval, poly, range, render, spot, within } from './shapes.js';
 import { PAINTED, WORKS } from './projects/works.js';
 import { ARMOUR, HANGAR } from './projects/armour.js';
+import { BACKLOT } from './projects/backlot.js';
 
 const RAINBOW = ['#e8425a', '#ff9838', '#ffd84a', '#58b95a', '#5aa9ee', '#b98cf0'];
 
@@ -129,7 +130,7 @@ const beam = (i, color, stripe) => { const top = 7 + i * 2.2; return [Math.ceil(
 export const BEAMS = 9;
 for (let i = 0; i < BEAMS; i++) { DRAWINGS[`beam${i}`] = beam(i, '#c9ff9a', '#ffffff'); DRAWINGS[`light${i}`] = beam(i, '#fff0a8', '#fff0a8'); }
 
-Object.assign(DRAWINGS, WORKS, HANGAR);
+Object.assign(DRAWINGS, WORKS, HANGAR, BACKLOT);
 
 export const PROPS = [...Object.keys(DRAWINGS), ...Object.keys(PAINTED), ...Object.keys(ARMOUR)];
 export const propSprite = (name) => (DRAWINGS[name] ? render(DRAWINGS[name]) : (PAINTED[name] ?? ARMOUR[name])?.() ?? null);

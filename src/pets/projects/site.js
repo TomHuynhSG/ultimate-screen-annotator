@@ -158,8 +158,8 @@ export function* work(p, w, g) {
 
 /** Its own place beside the work. */
 export function corner(p, w, g) {
-  const i = g.crew.indexOf(p), side = i % 2 ? 1 : -1, near = (g.what.near ?? g.what.wide / 2 - 30) * g.z * w.scale;
-  const x = g.x + side * (near + Math.floor(i / 2) * 21 * w.scale);
+  const i = g.crew.indexOf(p), side = g.side ?? (i % 2 ? 1 : -1), near = (g.what.near ?? g.what.wide / 2 - 30) * g.z * w.scale;
+  const x = g.side ? g.x + side * near * (0.6 + ((i * 0.618) % 1) * 0.6) : g.x + side * (near + Math.floor(i / 2) * 21 * w.scale); // g.side: all of them on this one
   return x < w.left || x > w.right ? w.left + (((i * 0.618) % 1) * (w.right - w.left)) : x;
 }
 
@@ -300,3 +300,57 @@ export function rope(g, w, ax, ay, bx, by, sag = 0) {
   const u = w.scale, n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / (3.4 * u)));
   return Array.from({ length: Math.min(n, 70) + 1 }, (_, k, all = Math.min(n, 70)) => { const s = k / all; return { name: 'cord', x: ax + (bx - ax) * s, y: ay + (by - ay) * s + Math.sin(s * Math.PI) * sag * u }; });
 }
+
+// ---------------------------------------------------------------- scenes and parts
+
+/** A scene, moment by moment: `world` moves what belongs to nobody, `act` says what each of them does. */
+export const scene = (act, world = null) => function* (p, w, g, job) {
+  for (let dt = 0; !job.done;) {
+    const t = clockOf(g, job);
+    if (g.members[0] === p) world?.(w, g, t, dt, job);
+    const { hat } = g.what, name = typeof hat === 'function' ? hat(g, p) : hat; // it may change on the way
+    if (name !== p.wears?.name) p.wears = name ? { name, until: w.time + 12 } : null;
+    Object.assign(p, { gear: null, angle: 0, stretchTo: 0 });
+    act(p, w, g, t, dt, job);
+    dt = yield;
+  }
+};
+/** Something that happens once in a scene. */
+export const once = (g, name, when, make) => { if (when && !g.here[name]) { g.here[name] = true; make(); } };
+
+/** One step towards a place in a scene; true once it is there. `high` is how high one stands there. */
+export function toward(p, w, g, dx, dt, { speed = 64, high = 0, gap = 2, pose = {}, face: way = 0 } = {}) {
+  const u = w.scale, d = X(g, w, dx) - p.x, there = Math.abs(d) <= gap * u, beat = (w.time * speed) / 21, goal = high * g.z * u;
+  if (!there) { p.dir = Math.sign(d); p.x += Math.sign(d) * Math.min(Math.abs(d), speed * u * clamp(Math.abs(d) / (150 * u), 1, 4) * dt); } else if (way) p.dir = way;
+  const hop = there ? 0 : p.info.gait === 'hop' ? Math.abs(Math.sin(beat * Math.PI)) * 6 * u : wave(beat, 4) * 0.8 * u;
+  p.lift = Math.max(0, p.lift + clamp(goal + hop - p.lift, -170 * u * dt, 170 * u * dt));
+  p.pose = { body: 'stand', eyes: 'open', mouth: there ? 'smile' : 'open', ...(there ? {} : p.info.gait === 'hop' ? { run: hop > 2 * u ? 2 : 0 } : { run: 1 + wave(beat, 6, 6) }), ...pose };
+  return there;
+}
+
+/** Something long in the paw, held at its lower end and turned about it. */
+export const wield = (name, angle, { x = 10, y = -9, reach = 11, size = 1 } = {}) => ({ name, x: x + Math.sin(angle) * reach * size, y: y - Math.cos(angle) * reach * size, angle, size });
+
+/** A part of something: where its foot belongs, and how big it is. */
+export const part = (name, dx, dy, wide, tall, extra = {}) => ({ name, dx, dy, wide, tall, on: false, at: null, ...extra });
+/** How it looks now: in its place, on its way, or only an outline of what it is going to be. */
+export const seen = (g, o, extra = {}) => g.dot(o.name, o.at?.dx ?? o.dx, o.at?.dy ?? o.dy, { flip: Boolean(o.flip), ...(o.on || o.at ? {} : { alpha: 0.13 }), ...extra });
+/** Somebody fetches a part from the side, holds it in its place, by balloon if need be, and fixes it. */
+export const bring = (o, { seconds = 1.6, from = 92, tool = 'hammer', then = null } = {}) => function* (p, w, g) {
+  const u = w.scale, z = u * g.z, side = o.dx < -3 ? -1 : o.dx > 3 ? 1 : p.x < g.x ? -1 : 1, high = o.dy + o.tall / 2 > 34 / g.z;
+  const dx = o.dx + side * (o.wide * 0.4 + 9 / g.z), dy = high ? Math.max(0, o.dy + o.tall / 2 - 14 / g.z) : 0;
+  yield* trek(p, w, g, side * Math.max(from, Math.abs(dx) + 10), { run: true, patience: 6 });
+  p.squash = 0.4;
+  const held = () => { o.at = { dx: (p.x - g.x) / z - side * (8 / g.z + o.wide * 0.25), dy: p.lift / z + 7 / g.z }; };
+  const way = high ? float(p, w, g, dx, dy) : trek(p, w, g, dx, { patience: 7, pose: { paw: 'up' } });
+  try {
+    for (let s = way.next(); !s.done;) { held(); s = way.next(yield); }
+    p.dir = -side;
+    const at = { ...(o.at ?? o) };
+    for (let k = 0; k < 1;) { k = Math.min(1, k + (yield) * 2.6); o.at = { dx: at.dx + (o.dx - at.dx) * ease(k), dy: at.dy + (o.dy - at.dy) * ease(k) }; }
+  } finally { o.at = null; }
+  o.on = true; then?.(p, w, g);
+  w.puff(X(g, w, o.dx), w.floor - o.dy * z, 3);
+  yield* labour(p, w, g, seconds, { tool, aloft: high, each: () => w.bit(w.random() < 0.4 ? 'star' : 'spark', p.x - side * 13 * u, p.y - p.lift - 9 * u, { vx: w.between(-20, 20), vy: -22, gravity: 110, life: 0.45 }) });
+  if (high) yield* float(p, w, g, side * w.between(from - 14, from + 10), 0, { pace: 1.3 });
+};
