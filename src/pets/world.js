@@ -75,7 +75,7 @@ export class Pet {
     if (this.script && this.script !== this.running) this.script.return(); // lets it tidy up
     if (this.lift > 12 * this.world.scale && this.mode === 'ground') Object.assign(this, { y: this.y - this.lift, mode: 'air', vx: 0, vy: 0, hardest: 0 }); // was flying
     Object.assign(this, {
-      script: null, task: '', doing: '', firm: false, pastime: false, duo: null, asleep: false, holds: null, lift: 0, angle: 0, stretchTo: 0, leaping: false, fade: 1, guise: '', size: 1, clones: null, front: false,
+      script: null, task: '', doing: '', firm: false, pastime: false, duo: null, asleep: false, holds: null, lift: 0, angle: 0, stretchTo: 0, leaping: false, fade: 1, guise: '', size: 1, front: false, clones: null, front: false,
     });
   }
 
@@ -92,7 +92,7 @@ export class Pet {
 }
 
 /** With ears that stick out far above. */
-const TALL = new Set(['bunny', 'kangaroo']);
+const TALL = new Set(['bunny', 'kangaroo', 'spider']);
 
 export class World {
   constructor({ random = Math.random } = {}) {
@@ -603,7 +603,8 @@ export class World {
   extras(p) {
     const list = [], { pose } = p.shown, kind = anatomy(pose.as || p.id), [hx, hy] = HEADS[kind][pose.body ?? 'stand'];
     const x = hx + (pose.headX ?? 0), y = hy + (pose.headY ?? 0) - (pose.bob ?? 0);
-    if (p.wears) list.push(p.wears.name === 'shades' ? { name: 'shades', x: x + 1.5, y: y + 0.5 } : { name: p.wears.name, x: x + 0.5, y: y - hatOf(pose.as || p.id) });
+    const straight = kind === 'spider' || kind === 'book'; // looks right at you; and who has glasses already, wears the others on the hat
+    if (p.wears) list.push(p.wears.name === 'shades' ? { name: 'shades', x: x + (straight ? 0.5 : 1.5), y: y + (kind === 'book' ? -10.5 : straight ? 0 : 0.5) } : { name: p.wears.name, x: x + 0.5, y: y - hatOf(pose.as || p.id) });
     if (typeof p.holds === 'string') list.push(pose.paw === 'up' ? { name: p.holds, x, y: y - (TALL.has(p.id) ? 24 : 16) } : { name: p.holds, x: x + 10, y: y + 9 });
     else if (p.holds) list.push(p.holds); // knows its own place
     return list;

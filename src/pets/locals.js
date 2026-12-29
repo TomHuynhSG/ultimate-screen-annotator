@@ -5,8 +5,8 @@ import { alive, clamp, down, during, ease, face, goTo, headroom, hearts, leap, m
 
 const still = { watch: false, tail: 4 };
 const JOY = { body: 'sit', eyes: 'happy', mouth: 'open' };
-const LETTERS = ['lettera', 'letterb', 'letterc'];
-const TALES = ['planet', 'rocket', 'crown', 'heart', 'earth', 'gem'];
+/** How a gentleman greets: the hat goes up, and he bows a little. */
+const greeting = (t) => ({ body: 'stand', paw: 'hat', headY: t > 0.35 && t < 0.9 ? 2 : 0, eyes: t > 0.35 && t < 0.9 ? 'shut' : 'happy', mouth: 'smile' });
 
 /** Something in the scene that lasts as long as its owner is busy with it. */
 function own(w, p, what) {
@@ -17,8 +17,6 @@ function own(w, p, what) {
 }
 /** A thread from one place to another. */
 const thread = (w, from, to) => () => { const a = from(), b = to(), n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (2 * w.scale))); return Array.from({ length: n + 1 }, (_, k) => ({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n })); };
-const letters = (w, p, chance) => { if (w.random() < chance) w.bit(w.pick(LETTERS), p.x + w.between(-12, 12) * w.scale, p.y - p.lift - w.between(4, 20) * w.scale, { vx: w.between(-14, 14), vy: w.between(-16, 2), gravity: 26, wave: 7, life: 1.8 }); };
-const flap = (t) => 1 + wave(t, 7);
 
 export const LOCALS = {
   bound: {
@@ -69,7 +67,7 @@ export const LOCALS = {
     * run(p, w) {
       const u = w.scale, r = 17 * u, high = Math.min(62, headroom(w)) * u;
       yield* goTo(p, w, clamp(p.x, w.left + 30 * u, w.right - 30 * u));
-      const x = p.x, y = p.y - high - 12 * u, up = () => ({ x: p.x, y: p.y - p.lift - 14 * u });
+      const x = p.x, y = p.y - high - 12 * u, up = () => ({ x: p.x, y: p.y - p.lift - 24 * u });
       own(w, p, { name: 'silk', back: true, x, y, dots: thread(w, () => ({ x, y: w.area.y }), () => (p.lift > 0 ? up() : { x, y: w.floor - 12 * u })) });
       yield* rest(p, w, 0.6, { body: 'stand', eyes: 'open', lookY: -1, paw: 'up' }, still);
       yield* during(2.4, (t) => { p.lift = high * ease(t / 2.4); p.pose = { body: 'hang', step: wave(t, 7), eyes: 'open', lookY: -1 }; });
@@ -90,29 +88,51 @@ export const LOCALS = {
       p.feel('fun', 0.3);
     },
   },
-  fable: {
-    doing: 'telling a story, with pictures', want: (p) => (p.id === 'book' ? 0.4 : 0),
+  tea: {
+    doing: 'having afternoon tea', want: (p) => (p.id === 'book' ? 0.4 : 0),
     * run(p, w) {
-      const u = w.scale, high = Math.min(34, headroom(w)) * u;
-      yield* during(0.7, (t) => { p.pose = { body: 'stand', paw: 'lick', eyes: 'shut', mouth: wave(t, 5) ? 'open' : 'flat' }; }); // ahem
-      const from = p.x, to = clamp(p.x + (p.x > (w.left + w.right) / 2 ? -1 : 1) * 110 * u, w.left, w.right);
-      p.dir = Math.sign(to - from) || 1;
-      yield* during(4, (t) => { // flies there. It is a light novel
-        p.x = from + (to - from) * ease(t / 4); p.lift = high * Math.min(ease(t), ease(4 - t)) + Math.sin(t * 9) * u * Math.min(1, 4 - t);
-        p.angle = p.dir * 0.12 * Math.sin((t / 4) * Math.PI);
-        p.pose = { body: 'stand', wings: flap(t), eyes: 'happy', mouth: 'open', step: 1 + wave(t, 5, 4) };
-        letters(w, p, 0.09);
-      });
-      Object.assign(p, { lift: 0, angle: 0, squash: 0.5 });
-      const tales = TALES.map((name) => [w.random(), name]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(([, name]) => name);
-      for (const name of tales) {
-        const picture = own(w, p, { name, front: true, x: p.x, y: p.y - 12 * u, step(s) { s.y = p.y - (14 + 24 * ease(s.age / 0.5) + Math.sin(s.age * 4) * 1.5) * u; s.angle = Math.sin(s.age * 3) * 0.12; } });
-        for (let i = 0; i < 4; i++) w.above(p, 'spark', { vx: w.between(-22, 22), vy: -w.between(8, 24) });
-        yield* during(1.9, (t) => { p.pose = { body: 'back', eyes: wave(t, 1) ? 'happy' : 'wide', mouth: wave(t, 6) ? 'open' : 'smile', step: wave(t, 3) }; });
-        picture.gone = true;
+      const u = w.scale, room = 54 * u;
+      if (p.dir > 0 ? p.x + room > w.right : p.x - room < w.left) p.dir *= -1;
+      const table = own(w, p, { name: 'teatable1', rooted: true, front: true, flip: p.dir > 0, x: p.x + p.dir * 36 * u, y: w.floor }), steam = (much) => { if (w.random() < much) w.bit('steam', table.x + p.dir * 4.5 * u, w.floor - 26 * u, { vy: -9, wave: 3, life: 1.1 }); };
+      w.puff(table.x, w.floor, 4);
+      yield* during(1.2, (t) => { p.pose = greeting(t); steam(0.04); });
+      yield* during(1.6, (t) => { p.pose = { body: 'sit', paw: 'lick', eyes: 'half', tail: wave(t, 4) }; steam(0.06); }); // it has to draw. Meanwhile, the moustache
+      table.name = 'teatable2';
+      for (let sip = 0; sip < 3; sip++) {
+        yield* during(1.1, (t) => { p.holds = { name: 'teacup', x: 20, y: -21 + Math.sin(t * 3) * 0.5, angle: 0 }; p.pose = { body: 'sit', paw: 'wave2', eyes: 'happy', bob: wave(t, 1.3) }; steam(0.03); });
+        yield* during(1.2, (t) => { p.holds = { name: 'teacup', x: 6, y: -10, angle: -0.35 * ease(t * 2) }; p.pose = { body: 'sit', paw: 'lick', eyes: 'shut', mouth: wave(t, 5) ? 'chew' : 'smile' }; });
+        yield* during(0.9, () => { p.holds = { name: 'teacup', x: 20, y: -21, angle: 0 }; p.pose = { body: 'sit', paw: 'wave2', eyes: sip === 1 ? 'love' : 'happy', mouth: 'open' }; }); // splendid
+        w.above(p, sip === 1 ? 'heart' : 'steam', { vy: -9, wave: 4 });
       }
-      p.squash = -0.5;
-      yield* during(1.4, (t) => { p.pose = { body: 'stand', headY: Math.round(Math.sin((t / 1.4) * Math.PI) * 4), eyes: 'shut', mouth: 'smile', paw: 'lick' }; }); // the end. A bow
+      p.holds = null;
+      table.name = 'teatable1';
+      p.feel('food', 0.15);
+      yield* during(1.4, (t) => { p.pose = { body: 'sit', paw: 'lick', eyes: 'shut', tail: wave(t, 6) }; }); // dabs his moustache
+      yield* rest(p, w, 0.9, JOY, still);
+      p.feel('fun', 0.3);
+    },
+  },
+  stroll: {
+    doing: 'out for a stroll', want: (p) => (p.id === 'book' ? 0.34 : 0),
+    * run(p, w) {
+      const u = w.scale, cane = (t) => { p.holds = { name: 'cane', x: 20, y: -11 - Math.abs(Math.sin(t * 4)) * 2, angle: Math.sin(t * 4) * 0.16 }; };
+      for (let turn = 0; turn < 2; turn++) {
+        const way = p.x + 95 * u > w.right ? -1 : p.x - 95 * u < w.left ? 1 : p.dir, from = p.x, to = clamp(from + way * 90 * u, w.left, w.right);
+        p.dir = way;
+        yield* during(Math.max(0.5, Math.abs(to - from) / (20 * u)), (t) => { // in no hurry at all
+          p.x = from + way * Math.min(Math.abs(to - from), t * 20 * u);
+          cane(t);
+          p.pose = { body: 'stand', paw: 'wave2', walk: 1 + wave(t, 10, 8), bob: wave(t, 2.5), eyes: wave(t, 0.5) ? 'happy' : 'open' };
+          if (w.random() < 0.02) w.above(p, 'note');
+        });
+        p.holds = null;
+        const near = w.pets.filter((o) => o !== p).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+        if (near) face(p, near.x);
+        yield* during(1.3, (t) => { p.pose = greeting(t); }); // good day to you
+        yield* during(1.2, (t) => { p.holds = { name: 'cane', x: 20, y: -23, angle: ease(t / 1.1) * 4 * Math.PI }; p.pose = { body: 'stand', paw: 'wave2', eyes: 'happy', mouth: 'open' }; }); // still has it
+        p.holds = null;
+      }
+      yield* rest(p, w, 0.8, { body: 'stand', eyes: 'happy' }, still);
       p.feel('fun', 0.3);
     },
   },
@@ -217,31 +237,39 @@ export const LOCAL_ACTS = {
       yield* rest(p, w, 1.5, { ...JOY, paw: 'up' }, still);
     },
   },
-  lecture: {
-    by: 'book', doing: 'explaining everything', other: 'learning something', want: (p) => 0.48 + (1 - p.needs.company) * 0.4,
+  waltz: {
+    by: 'book', doing: 'leading a waltz', other: 'dancing a waltz', want: (p) => 0.48 + (1 - p.needs.company) * 0.4,
     * run(p, o, w, duo, first) {
-      const u = w.scale;
+      const u = w.scale, seconds = 7.6;
       if (!(yield* meet(p, o, w, duo, first ? duo.side : -duo.side))) return;
+      const side = Math.sign(p.x - o.x) || (first ? 1 : -1), mid = duo.mid ??= clamp((p.x + o.x) / 2, w.left + 17 * u, w.right - 17 * u);
       if (first) {
-        for (const name of ['lettera', 'letterb', 'letterc', 'earth']) {
-          duo.lesson = name;
-          prop(w, duo, { name, front: true, x: p.x, y: p.y, step(s) { s.x = p.x + (o.x - p.x) * 0.5; s.y = p.y - (16 + 22 * ease(s.age / 0.5) + Math.sin(s.age * 4) * 1.5) * u; s.gone = s.age > 1.5; } });
-          yield* during(1.6, (t) => { p.pose = { body: 'back', eyes: 'happy', mouth: wave(t, 6) ? 'open' : 'smile', step: wave(t, 3) }; });
-        }
-        duo.over = true;
-        yield* during(2.6, (t) => { p.pose = { body: 'stand', paw: wave(t, 2) ? 'wave2' : 'lick', eyes: 'shut', mouth: wave(t, 7) ? 'open' : 'flat' }; letters(w, p, 0.05); }); // furthermore…
-        yield* rest(p, w, 1, { body: 'stand', eyes: 'wide', mouth: 'flat' }, still);
-        duo.end = true;
-        yield* leap(p, w, { up: 80, pose: { eyes: 'half', mouth: 'open' } });
-        yield* rest(p, w, 1.6, { ...JOY, paw: 'wave' }, still);
-        p.feel('company', 0.45); p.feel('fun', 0.25);
-        return;
+        yield* during(1.3, (t) => { p.pose = greeting(t); });
+        const rose = prop(w, duo, { name: 'rose', front: true, x: p.x, y: p.y, step(s) { s.x = p.x + (o.x - p.x) * (0.45 + 0.4 * ease(s.age - 0.5)); s.y = p.y - (22 + 5 * Math.sin(Math.min(1, s.age) * Math.PI)) * u; } });
+        yield* during(1.5, () => { p.pose = { body: 'stand', paw: 'wave2', eyes: 'happy', headY: 2 }; }); // may I have this dance?
+        rose.gone = true;
+        duo.dance = true;
+      } else {
+        for (let t = 0; !duo.dance && t < 6;) { p.pose = t < 1.4 ? { body: 'sit', eyes: 'wide', mouth: 'wow' } : { body: 'stand', eyes: 'love', mouth: 'open', paw: 'lick', bob: wave(t, 4) }; t += yield; }
+        if (!duo.dance) return;
+        hearts(w, p, 2);
       }
-      for (let t = 0; !duo.over && t < 8;) { p.pose = { body: 'sit', eyes: duo.lesson === 'earth' ? 'love' : wave(t, 0.6) ? 'wide' : 'open', lookY: -1, mouth: duo.lesson === 'earth' ? 'wow' : wave(t, 4) ? 'open' : 'smile', headY: -1 }; t += yield; }
-      for (let t = 0; !duo.end && t < 5;) { p.pose = t < 1.4 ? { body: 'sit', eyes: 'half', headY: wave(t, 2) * 2, mouth: 'flat' } : { body: 'lie', eyes: 'shut', headY: 2, mouth: 'flat' }; if (t > 1.4 && w.random() < 0.03) w.above(p, 'zzz', { vy: -9, wave: 5, life: 1.4 }); t += yield; }
-      w.above(p, 'bulb', { vy: -6 });
-      yield* leap(p, w, { up: 70, pose: { eyes: 'wide', mouth: 'wow' } }); // was listening the whole time!
-      yield* answer(p, w, o);
+      const from = p.x;
+      yield* during(seconds, (t) => { // one two three, one two three, twice around each other
+        const a = ease(t / seconds) * 4 * Math.PI, beat = (t * 2.4) % 3, near = Math.cos(a) * side;
+        p.x = from + (mid + near * 15 * u - from) * ease(t * 1.5);
+        if (Math.abs(near) > 0.15) p.dir = -Math.sign(near);
+        p.front = Math.sin(a) * side > 0;
+        p.lift = Math.sin((beat / 3) * Math.PI) * 3 * u; p.angle = Math.sin(t * 2.4 * Math.PI / 3) * 0.1 * side;
+        p.pose = { body: 'stand', paw: 'wave2', walk: 1 + wave(t, 8, 8), eyes: beat < 1.5 ? 'happy' : first ? 'shut' : 'love', mouth: first ? 'smile' : 'open' };
+        if (w.random() < 0.025) w.above(p, 'note');
+      });
+      Object.assign(p, { lift: 0, angle: 0, front: false });
+      face(p, o.x);
+      p.feel('fun', 0.3); p.feel('company', 0.45);
+      if (!first) { yield* answer(p, w, o); return; }
+      yield* during(1.4, (t) => { p.pose = greeting(t); }); // the pleasure was all his
+      yield* rest(p, w, 1.2, JOY, still);
     },
   },
   cricket: {
@@ -315,13 +343,13 @@ export const localPokes = {
     yield* during(1.5, (t) => { p.pose = { body: 'sit', paw: 'wave', eyes: t < 0.5 ? 'open' : 'happy', mouth: 'open' }; });
     hearts(w, p, 1);
   },
-  * book(p, w) { // lost its page
-    p.squash = 0.8;
-    for (let i = 0; i < 7; i++) letters(w, p, 1);
-    yield* during(1, (t) => { p.pose = { body: 'stand', wings: 1 + wave(t, 12), eyes: 'dizzy', mouth: 'wow' }; });
-    yield* during(0.9, () => { p.pose = { body: 'stand', paw: 'lick', eyes: 'half', mouth: 'flat' }; }); // straightens its bow tie
+  * book(p, w) { // I say! Oh, it is you. How do you do?
+    p.squash = -0.4;
+    yield* during(0.5, () => { p.pose = { body: 'stand', paw: 'up', eyes: 'wide', mouth: 'wow' }; });
+    yield* during(1.3, (t) => { p.pose = greeting(t); });
+    w.bit('rose', p.x + p.dir * 18 * w.scale, p.y - 26 * w.scale, { vy: -5, wave: 3, life: 1.8 });
+    yield* during(1.2, () => { p.pose = { body: 'stand', paw: 'wave2', eyes: 'happy', mouth: 'open' }; });
     hearts(w, p, 1);
-    yield* rest(p, w, 0.6, JOY, still);
   },
 };
 
@@ -343,9 +371,11 @@ export const localAnswers = {
   * spider(p, w) { // applause, from all sides
     yield* during(1.8, (t) => { p.pose = { body: 'stand', paw: wave(t, 7) ? 'up' : 'lick', step: 1 + wave(t, 10, 4), eyes: 'happy', mouth: 'open' }; if (w.random() < 0.05) w.above(p, 'wattle', { vy: -14 }); });
   },
-  * book(p, w) { // takes a note of it
-    w.above(p, 'bulb', { vy: -6 });
-    yield* during(1.3, (t) => { p.pose = { body: 'back', eyes: 'open', lookY: 1, mouth: 'smile', step: wave(t, 6) }; letters(w, p, 0.05); });
-    yield* during(1, (t) => { p.pose = { body: 'stand', headY: Math.round(Math.sin(t * Math.PI) * 4), paw: 'lick', eyes: 'shut' }; }); // most kind
+  * book(p, w, o) { // composes himself, and thanks them kindly
+    yield* during(0.8, (t) => { p.pose = { body: 'stand', eyes: 'wide', mouth: 'wow', bob: wave(t, 10) }; });
+    yield* during(1.3, (t) => { p.pose = { body: 'stand', paw: 'lick', eyes: 'half', tail: wave(t, 6) }; }); // straightens his moustache
+    face(p, o.x);
+    yield* during(1.3, (t) => { p.pose = greeting(t); });
+    hearts(w, p, 1);
   },
 };

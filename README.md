@@ -43,7 +43,13 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 
 **Pixel pets for the quiet minutes.** Let them out during a break, while people arrive or while they work on a question, and see what they get up to. [Meet them](#pets)
 
-**New:** leave them alone for an hour, and there is still always something going on. [See how](#while-you-are-busy)
+**New: Ruby has a new look, and Sir Stache has moved in.** Ruby the redback spider now wears a red, white and black shirt and a very wide grin. Sir Stache is a gentleman of the old school: he takes tea, goes for a stroll and never forgets to tip his hat. [More about them](#four-from-australia)
+
+| Time for tea | May I have this dance? |
+|---|---|
+| ![A red gentleman with a top hat, thick glasses and a moustache sips tea at a small table](docs/images/pets-tea.gif) | ![The gentleman offers a bunny a rose, and they waltz around each other](docs/images/pets-waltz.gif) |
+
+Leave them alone for an hour, and there is still always something going on. [See how](#while-you-are-busy)
 
 | Sixteen friends, no plan | Light a firework |
 |---|---|
@@ -334,7 +340,7 @@ Every pet has its own idea of fun, and every friend takes it differently. The mo
 | Tilly the kangaroo | Takes them along in her pouch | Boxes with the air |
 | Banjo the koala | Hugs them, falls asleep and won't let go | Notices a little later |
 | Ruby the redback spider | Spins a swing and pushes them | Applauds with many legs |
-| Folio the book | Teaches them the alphabet, at length | Makes a note of it |
+| Sir Stache the gentleman | Offers a rose and leads a waltz | Straightens his moustache and tips his hat |
 
 Some pairs have something special: the cat and the dog argue and make up, the dragon and the fox make fireworks, the penguin and the axolotl slide in figures, the ninja and the robot fight a very serious duel, and the kangaroo and the koala play cricket.
 
@@ -344,7 +350,10 @@ Some pairs have something special: the cat and the dog argue and make up, the dr
 
 ### Four from Australia
 
-Tilly crosses the screen in huge leaps, with a joey in her pouch. Banjo grows a gum tree, climbs it, eats a few leaves and sleeps until he falls out. Ruby comes down on a thread and spins a web. Folio is a walking book with a monocle: he flies with his pages and tells stories with pictures.
+- **Tilly** the kangaroo crosses the screen in huge leaps, with a joey in her pouch.
+- **Banjo** the koala grows a gum tree, climbs it, eats a few leaves and sleeps until he falls out.
+- **Ruby** the redback spider walks on two legs and has six arms to wave with. She climbs a thread and spins a web, or a swing for a friend.
+- **Sir Stache** is a gentleman with a top hat, thick glasses and a moustache. He has tea in the afternoon, strolls about with a cane and leads a waltz. Poke him and he says how do you do; when it rains he puts up an umbrella, and to music he tap-dances.
 
 | Travelling by pouch | Cricket, with a sleepy batter |
 |---|---|
@@ -352,9 +361,11 @@ Tilly crosses the screen in huge leaps, with a joey in her pouch. Banjo grows a 
 
 | A swing made of silk | Up a gum tree |
 |---|---|
-| ![A redback spider with yellow flowers pushes a bunny on a swing](docs/images/pets-swing.gif) | ![A koala climbs a gum tree, falls asleep and drops to the ground](docs/images/pets-gumtree.gif) |
+| ![A redback spider in a sports shirt pushes a bunny on a swing](docs/images/pets-swing.gif) | ![A koala climbs a gum tree, falls asleep and drops to the ground](docs/images/pets-gumtree.gif) |
 
-![A green book with a monocle flies by flapping its pages and then shows pictures](docs/images/pets-fable.gif)
+| Spinning a web | Out for a stroll |
+|---|---|
+| ![A redback spider in a sports shirt hangs on a thread and spins a web around itself](docs/images/pets-web.gif) | ![A red gentleman walks with a cane, tips his hat to a koala and twirls the cane](docs/images/pets-stroll.gif) |
 
 ### The special four
 

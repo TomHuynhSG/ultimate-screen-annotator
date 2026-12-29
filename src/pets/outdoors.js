@@ -153,7 +153,8 @@ function* bask(p, w, item) {
       case 'penguin': yield* during(seconds, (t) => { p.pose = { body: 'sit', paw: wave(t, 6) ? 'wave' : 'wave2', eyes: 'half', mouth: 'tongue' }; if (w.random() < 0.04) w.above(p, 'drop', { gravity: 60 }); }); break; // so hot
       case 'ninja': yield* during(seconds, (t) => { p.lift = (5 + Math.sin(t * 2.4) * 1.5) * u * Math.min(ease(t), ease(seconds - t)); p.pose = { body: 'sit', eyes: 'shut', mouth: 'flat', paw: 'lick' }; }); p.lift = 0; break; // meditates
       case 'dog': case 'dragon': case 'kangaroo': yield* during(seconds, (t) => { p.pose = { body: 'back', eyes: 'happy', mouth: 'open', step: wave(t, 2) }; }); break;
-      case 'bunny': case 'lamb': case 'book': yield* during(seconds, (t) => { p.pose = { ...JOY, headY: wave(t, 2) * 2, tail: wave(t, 3) }; if (w.random() < 0.01) w.above(p, 'heart'); }); break;
+      case 'book': yield* during(seconds, (t) => { p.pose = { body: 'sit', paw: wave(t, 3) ? 'hat' : 'lick', eyes: 'half' }; if (w.random() < 0.01) w.above(p, 'drop', { gravity: 60 }); }); break; // fans himself with his hat
+      case 'bunny': case 'lamb': yield* during(seconds, (t) => { p.pose = { ...JOY, headY: wave(t, 2) * 2, tail: wave(t, 3) }; if (w.random() < 0.01) w.above(p, 'heart'); }); break;
       default: yield* during(seconds, (t) => { p.pose = { body: 'lie', eyes: 'shut', headY: 1, tail: wave(t, 1) * 2, bob: wave(t, 0.6) }; });
     }
     p.fade = 1;
@@ -165,7 +166,7 @@ function* bask(p, w, item) {
 /** Some cannot get enough of the rain, some hold an umbrella, and the cat… */
 function* wet(p, w, item) {
   const u = w.scale, there = () => w.items.includes(item) && w.carry?.item !== item;
-  const loves = ['axolotl', 'penguin', 'dog', 'slime', 'ghost'].includes(p.id), hates = ['cat', 'robot', 'book'].includes(p.id); // paper!
+  const loves = ['axolotl', 'penguin', 'dog', 'slime', 'ghost'].includes(p.id), hates = ['cat', 'robot'].includes(p.id);
   while (there()) {
     if (w.scenery.some((s) => s.name === 'rainbow2') && w.random() < 0.4) { p.holds = null; yield* rest(p, w, 2, { body: 'sit', lookY: -1, eyes: 'love', mouth: 'open' }, still); continue; }
     if (hates) {
@@ -198,7 +199,7 @@ function* wet(p, w, item) {
       w.above(p, 'steam', { vy: -20 });
       yield* rest(p, w, 1.2, { body: 'sit', eyes: 'half', mouth: 'flat' }, still);
     } else {
-      const top = ['bunny', 'kangaroo'].includes(p.id) ? -37 : -30;
+      const top = ['bunny', 'kangaroo', 'spider', 'book'].includes(p.id) ? -37 : -30;
       yield* during(3, (t) => { p.holds = { name: p.id === 'bunny' ? 'leaf' : 'umbrella', x: 12, y: top + wave(t, 1) * 0.5, angle: Math.sin(t * 2) * 0.05 }; p.pose = { body: 'sit', paw: 'wave2', eyes: t % 2 < 1.2 ? 'happy' : 'open', lookY: -1 }; });
     }
   }

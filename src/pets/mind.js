@@ -16,7 +16,7 @@ const BORED = 110; // seconds until something is as attractive as before
 
 // What a calm pet does less, and a lively one more; and the other way round.
 const WILD = new Set(['zoomies', 'chaseTail', 'dance', 'butterfly', 'climb', 'slide', 'handstand', 'ball', 'tag', 'race', 'leapfrog', 'duet', 'pass', 'dig', 'fly', 'fire', 'rocket', 'clones', 'split', 'bound']);
-const QUIET = new Set(['look', 'loaf', 'groom', 'nap', 'snuggle', 'study', 'stargaze', 'wash', 'gumtree', 'fable', 'web']);
+const QUIET = new Set(['look', 'loaf', 'groom', 'nap', 'snuggle', 'study', 'stargaze', 'wash', 'gumtree', 'tea', 'web']);
 /** One starts, and those nearby cannot help joining in. */
 const CATCHING = new Set(['dance', 'sing', 'stretch', 'stargaze', 'bubbles', 'zoomies']);
 /** Everything one pet can do to another in its own way. */

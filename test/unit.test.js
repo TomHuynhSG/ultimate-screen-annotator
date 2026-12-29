@@ -735,17 +735,26 @@ test('the four from Australia do what no other can', () => {
   const see = (id, what, each, seconds) => {
     const w = petWorld(6), [p] = settled(w, [id]);
     begin(p, w, what, PASTIMES[what]);
-    live(w, seconds, () => { if (p.task === what) each(p, w); sound(w, what); });
-    assert.ok(p.task !== what && p.fade === 1 && p.size === 1 && !w.scenery.some((s) => /gumtree|web|silk/.test(s.name)), `${what} is over`);
+    let tidy = null; // when it is over; after that it may well start something else
+    live(w, seconds, () => { if (p.task === what) each(p, w); else tidy ??= p.fade === 1 && p.size === 1 && !w.scenery.some((s) => /gumtree|web|silk|teatable/.test(s.name)); sound(w, what); });
+    assert.equal(tidy, true, `${what} is over`);
   };
-  const seen = new Set(), note = (p, w) => { for (const s of w.scenery) seen.add(s.name); };
-  let high = 0, flown = 0;
+  const seen = new Set(), note = (p, w) => { for (const s of w.scenery) seen.add(s.name); if (p.holds) seen.add(p.holds.name); if (p.pose.paw === 'hat') seen.add('greeting'); };
+  let high = 0;
   see('kangaroo', 'bound', (p, w) => { high = Math.max(high, w.floor - p.y); }, 16);
   assert.ok(high > 100, `jumps ${high}`);
   see('koala', 'gumtree', note, 26);
   see('spider', 'web', note, 24);
-  see('book', 'fable', (p) => { if (p.pose.wings) flown = Math.max(flown, p.lift); }, 18);
-  assert.ok(['gumtree3', 'web3', 'silk'].every((n) => seen.has(n)) && flown > 40, `${[...seen]} ${flown}`);
+  see('book', 'tea', note, 16);
+  see('book', 'stroll', note, 16);
+  assert.ok(['gumtree3', 'web3', 'silk', 'teatable2', 'teacup', 'cane', 'greeting'].every((n) => seen.has(n)), `${[...seen]}`);
+  // Two circles around each other, and nobody stays in front or in the air.
+  const ball = petWorld(5), [sir, partner] = settled(ball, ['book', 'bunny']);
+  begin(sir, ball, 'waltz', ACTS.waltz, partner);
+  let swaps = 0, side = 0;
+  live(ball, 24, () => { sound(ball, 'waltz'); if (sir.task !== 'waltz') return; const now = Math.sign(sir.x - partner.x); if (side && now && now !== side) swaps++; side = now || side; });
+  assert.ok(swaps >= 4 && [sir, partner].every((p) => !p.front && !p.angle), `${swaps}`);
+  assert.equal(petSprite('book', { as: 'cat', paw: 'hat' }).width, 48, 'a greeting without a hat');
   // A friend travels in the pouch, small and in front, and comes out as it was.
   const w = petWorld(5), [roo, cat] = settled(w, ['kangaroo', 'cat']);
   begin(roo, w, 'pouch', ACTS.pouch, cat);
@@ -757,6 +766,22 @@ test('the four from Australia do what no other can', () => {
     x.poke(p);
     live(x, 6, () => sound(x, id));
     assert.ok(p.task !== 'boop', id);
+  }
+});
+
+test('the spider and the gentleman fit their picture in every posture, and show what they feel', () => {
+  const text = ({ data }) => Buffer.from(data.buffer).toString('base64');
+  for (const id of ['spider', 'book']) {
+    for (const body of ['stand', 'sit', 'lie', 'back', 'hang', 'climb']) {
+      for (const pose of [{ body }, { body, paw: 'up' }, { body, paw: 'wave' }, { body, paw: 'wave2' }, { body, step: 1 }, { body, bob: 1 }]) {
+        const { width, height, data } = petSprite(id, pose), solid = (x, y) => data[(y * width + x) * 4 + 3] > 0;
+        assert.deepEqual([width, height], [48, 48], 'pixels as large as those of the others');
+        for (let i = 0; i < width; i++) assert.ok(![[i, 0], [0, i], [width - 1, i]].some(([x, y]) => solid(x, y)), `${id} is cut off: ${JSON.stringify(pose)}`);
+      }
+    }
+    const eyes = ['open', 'shut', 'happy', 'wide', 'half', 'sad', 'dizzy', 'love'].map((kind) => text(petSprite(id, { eyes: kind })));
+    const mouths = ['smile', 'open', 'wow', 'tongue', 'chew', 'flat'].map((kind) => text(petSprite(id, { mouth: kind })));
+    assert.deepEqual([new Set(eyes).size, new Set(mouths).size], [8, 6], id);
   }
 });
 

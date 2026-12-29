@@ -252,7 +252,7 @@ step('the four from Australia', async () => {
   for (const id of wanted) await lands(id);
   await js(it.pets.stage, `Promise.all([import('./stage.js'), import('./mind.js')]).then(([{ world: w }, m]) => {
     for (const p of w.pets) { p.stop(); p.met = true; }
-    for (const [id, what] of [['koala', 'gumtree'], ['spider', 'web'], ['kangaroo', 'bound'], ['book', 'fable']]) m.begin(w.pet(id), w, what, m.PASTIMES[what]);
+    for (const [id, what] of [['koala', 'gumtree'], ['spider', 'web'], ['kangaroo', 'bound'], ['book', 'tea']]) m.begin(w.pet(id), w, what, m.PASTIMES[what]);
   })`);
   await until(() => js(it.pets.stage, `import('./stage.js').then((m) => ['gumtree3', 'silk'].every((n) => m.world.scenery.some((s) => s.name === n)))`), 'a tree and a thread');
   await sleep(2500);

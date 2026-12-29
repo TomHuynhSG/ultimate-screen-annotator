@@ -222,7 +222,7 @@ export function groove(p, w) {
     case 'kangaroo': p.lift = hop * 15 * u; p.pose = { body: 'stand', eyes: 'happy', mouth: 'open', run: hop > 0.4 ? 2 : 0, paw: s > 0 ? 'wave' : 'wave2', ears: hop > 0.7 ? 1 : 0, tail: s * 2 }; break;
     case 'koala': p.angle = Math.sin(beat * Math.PI / 2) * 0.2; p.pose = { body: 'stand', eyes: wave(beat, 0.25) ? 'shut' : 'half', mouth: 'smile', paw: wave(beat, 0.5) ? 'up' : '', headX: Math.round(Math.sin(beat * Math.PI / 2) * 2) }; break; // at half speed
     case 'spider': p.dir = wave(beat, 0.25) ? 1 : -1; p.stretchTo = s * 0.08; p.pose = { body: 'stand', eyes: 'happy', mouth: 'open', step: 1 + wave(beat, 4, 4), paw: s > 0 ? 'up' : 'wave2', bob: hop > 0.5 ? 1 : 0, tail: s * 2 }; break; // tap dance, times eight
-    case 'book': p.angle = s * 0.08; p.pose = { body: 'stand', eyes: 'shut', mouth: 'smile', wings: hop > 0.75 ? 1 : 0, paw: hop > 0.75 ? '' : s > 0 ? 'wave2' : 'lick', walk: 1 + wave(beat, 4, 8), tail: s * 2 }; break;
+    case 'book': p.angle = s * 0.07; p.pose = { body: 'stand', eyes: hop > 0.5 ? 'happy' : 'shut', mouth: 'smile', step: 1 + wave(beat, 4, 4), paw: s > 0 ? 'hat' : 'wave2', bob: hop > 0.5 ? 1 : 0, tail: s * 2 }; break; // top hat and tap shoes
     default: p.stretchTo = -hop * 0.16 + 0.06; p.lift = 0; p.pose = { body: 'stand', eyes: 'happy', mouth: 'smile', bob: hop > 0.5 ? 0 : 1, headY: wave(beat, 1) ? -1 : 1, step: 1 + wave(beat, 2, 4) };
   }
 }

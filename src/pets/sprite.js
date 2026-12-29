@@ -2,7 +2,9 @@
 // for every pet. No DOM in here: a sprite is { width, height, data } with RGBA bytes.
 
 import { ghost, ninja, robot, slime, topping } from './creatures.js';
-import { book as folio, kangaroo, koala, spider } from './australians.js';
+import { kangaroo, koala } from './australians.js';
+import { gentleman } from './gentleman.js';
+import { redback } from './redback.js';
 import { PROPS, propSprite } from './props.js';
 
 export const GRID = 48;            // sprites are square
@@ -58,12 +60,14 @@ Object.assign(LOOKS, {
     base: '#b4bccb', dark: '#929cb0', pale: '#f6f7fb', mark: '#7f8aa0', inner: '#f6c3cb', soft: '#717b92', line: '#343a4d', blush: '#ffa3ad', nose: '#3a3a4a', shine: '#8f93a8',
   },
   spider: {
-    base: '#5a4b6b', dark: '#43374f', pale: '#fff6c8', mark: '#f0424e', inner: '#ff9aa0', soft: '#3c3048', face: '#dccfe8', line: '#1a131f', blush: '#ff8f9c', nose: '#ff9aa0', iris: '#ff7a8a',
-    joint: '#b79fc9', shine: '#a694b8', wattle: '#ffd23f', leaf: '#6fb36a',
+    base: '#2a2a31', dark: '#19191e', pale: '#f6f6fa', mark: '#e5222d', inner: '#ff9aa0', soft: '#19191e', line: '#0b0b0e', blush: '#ff6f7a', nose: '#ff9aa0', iris: '#ff5a66',
+    lit: '#4a4a55', edge: '#0f0f13', shirt: '#3a3640', hem: '#b01822', tash: '#50505c', grey: '#a5a5b0', sole: '#8d8d98',
+    // Black on black would be hard to see when she is dressed up as somebody else.
+    coat: { base: '#5c5c68', dark: '#45454f', soft: '#2c2c33', line: '#1a1a1e', mark: '#e5222d' },
   },
   book: {
-    base: '#4fa67c', dark: '#357a5b', pale: '#fff8e6', mark: '#e8b84a', inner: '#fff8e6', soft: '#2a6249', line: '#1d3d31', blush: '#ff9d8c', nose: '#c98a4a', iris: '#4f8fe0',
-    light: '#a9e0bd', page: '#fff8e6', edge: '#dccfae', gold: '#f2c14e', bow: '#8a5cf0', bow2: '#5f3bc0', ribbon: '#b98cf0', shoe: '#5b3a2a',
+    base: '#e51e2a', dark: '#bd1622', pale: '#ffffff', mark: '#e51e2a', inner: '#ffc9c4', soft: '#8e0f1a', line: '#000051', blush: '#ff9d8c', nose: '#000051', iris: '#4f7fe0',
+    limb: '#2b3590', shoe: '#1b2270', tear: '#7cc8f5', tongue: '#ff8f98',
   },
 });
 /** What can be seen through, and how much of it is there. */
@@ -221,11 +225,11 @@ export const HEADS = {
   ninja: { stand: [1, -19], sit: [1, -17], lie: [6, -9], hang: [1, -20], climb: [1, -20], back: [6, -9] },
   kangaroo: { stand: [5, -23], sit: [4, -21], lie: [8, -9], hang: [3, -23], climb: [2, -21], back: [8, -8] },
   koala: { stand: [1, -19], sit: [1, -17], lie: [6, -9], hang: [1, -20], climb: [1, -20], back: [6, -9] },
-  spider: { stand: [4, -12], sit: [3, -10], lie: [4, -8], hang: [2, -13], climb: [1, -14], back: [5, -8] },
-  book: { stand: [0, -17], sit: [0, -13], lie: [1, -7], hang: [0, -17], climb: [0, -17], back: [5, -9] },
+  spider: { stand: [0, -30], sit: [0, -22], lie: [11, -7], hang: [0, -30], climb: [-2, -30], back: [11, -7] },
+  book: { stand: [0, -21], sit: [0, -17], lie: [0, -17], hang: [0, -21], climb: [-4, -21], back: [0, -17] },
 };
 /** From the middle of the head up to where a hat sits. */
-const HATS = { lamb: 11.5, slime: 12, ghost: 11, robot: 10, ninja: 10, koala: 10, book: 8 };
+const HATS = { lamb: 11.5, slime: 12, ghost: 11, robot: 10, ninja: 10, koala: 10, book: 17 };
 export const hatOf = (id) => HATS[id] ?? 9;
 /** Which of the tables above is for this pet. */
 export const anatomy = (id) => (HEADS[id] ? id : 'other');
@@ -238,8 +242,8 @@ export const PAWS = {
   ninja: { rest: [7, 13], wave: [12, -5], wave2: [12, 0], lick: [5, 7], up: [11, -5] },
   kangaroo: { rest: [4, 12], wave: [11, -3], wave2: [11, 2], lick: [5, 6], up: [11, -4] },
   koala: { rest: [7, 13], wave: [13, 0], wave2: [13, 4], lick: [5, 6], up: [13, 1] },
-  spider: { rest: [8, 6], wave: [14, -9], wave2: [15, -4], lick: [6, 5], up: [14, -9] },
-  book: { rest: [12, 9], wave: [15, -5], wave2: [15, 0], lick: [6, 6], up: [14, -6] },
+  spider: { rest: [18, 14], wave: [16, -6], wave2: [19, 0], lick: [3, 6], up: [15, -7] },
+  book: { rest: [17, 10], wave: [18, -7], wave2: [19, -1], lick: [6, 8], up: [18, -8], hat: [8, -11] },
 };
 
 function tail(c, look, pose, kind, x, y) {
@@ -565,14 +569,15 @@ export const poseKey = (kind, pose) => `${kind}|${poseKeys.map((k) => pose[k] ??
 
 /** The shape of another pet in this one's own colours. Nobody is fooled for long. */
 function disguise(kind, shape) {
-  const own = LOOKS[kind], tones = { base: own.base, dark: own.dark, pale: own.pale, mark: own.soft, inner: own.pale, soft: own.soft, line: own.line };
-  return { ...LOOKS[shape], ...tones, blush: own.blush, light: own.pale, ribbon: own.soft, shoe: own.dark, pouch: own.dark, joint: own.pale, iris: own.iris, fur: own.pale, face: own.pale, thin: own.dark, scarf: own.soft, scarf2: own.dark, metal: own.soft, red: own.soft, red2: own.dark, cream: own.pale };
+  const own = { ...LOOKS[kind], ...LOOKS[kind].coat }, tones = { base: own.base, dark: own.dark, pale: own.pale, mark: LOOKS[kind].coat?.mark ?? own.soft, inner: own.pale, soft: own.soft, line: own.line };
+  return { ...LOOKS[shape], ...tones, blush: own.blush, light: own.pale, limb: own.dark, shoe: own.soft, pouch: own.dark, lit: own.base, edge: own.soft, shirt: own.dark, hem: own.soft, tash: own.dark, sole: own.pale, iris: own.iris, fur: own.pale, thin: own.dark, scarf: own.soft, scarf2: own.dark, metal: own.soft, red: own.soft, red2: own.dark, cream: own.pale };
 }
 
 export function petSprite(kind, given = {}) {
   const pose = { ...NEUTRAL, ...given }, shape = pose.as || kind, c = new Canvas();
+  if (pose.paw && !PAWS[anatomy(shape)][pose.paw]) pose.paw = 'wave'; // has no hat to take off
   const look = shape === kind ? LOOKS[kind] : disguise(kind, shape);
-  const make = { slime, ghost, robot, ninja, kangaroo, koala, spider, book: folio }[shape];
+  const make = { slime, ghost, robot, ninja, kangaroo, koala, spider: redback, book: gentleman }[shape];
   if (make) make(c, look, pose, { at: HEADS[shape][pose.body] ?? HEADS[shape].stand, paws: PAWS[shape], face: (x, y, how) => face(c, look, pose, x, y, how) });
   else if (shape === 'penguin') penguin(c, look, pose);
   else quadruped(c, look, pose, shape);

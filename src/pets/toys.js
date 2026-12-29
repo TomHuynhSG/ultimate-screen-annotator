@@ -213,9 +213,9 @@ function* amazed(p, w) {
     case 'spider':
       yield* during(1.6, (t) => { p.pose = { body: 'stand', paw: wave(t, 6) ? 'up' : 'lick', lookY: -1, eyes: 'love', mouth: 'open', step: 1 + wave(t, 8, 4) }; });
       break;
-    case 'book': // paper and fire…
-      yield* during(0.8, (t) => { p.pose = { body: 'lie', eyes: 'shut', bob: wave(t, 14) }; });
-      yield* rest(p, w, 1, { body: 'sit', lookY: -1, eyes: 'love', mouth: 'wow' }, still);
+    case 'book': // jolly good show
+      yield* during(1.4, (t) => { p.pose = { body: 'stand', paw: wave(t, 5) ? 'lick' : 'wave2', eyes: 'happy', headY: -1 }; });
+      yield* during(0.9, () => { p.pose = { body: 'stand', paw: 'hat', eyes: 'love' }; });
       break;
     default: // the lamb: into the wool, then one eye, then the other
       yield* during(0.9, (t) => { p.stretchTo = -0.14; p.pose = { body: 'lie', eyes: 'shut', headY: 3, headX: -2, bob: wave(t, 14) }; });

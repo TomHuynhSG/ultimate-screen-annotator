@@ -104,7 +104,13 @@ const web = (rings) => {
   const line = '#b9c4dc', at = (i, r) => [22 + Math.cos((i / 8) * 2 * Math.PI + 0.2) * r, 22 + Math.sin((i / 8) * 2 * Math.PI + 0.2) * r];
   return [44, 44, ...range(8, (i) => flat(bar, 22, 22, ...at(i, 20), 1, line)), ...range(rings * 2, (k) => range(8, (i) => flat(bar, ...at(i, 3 + k * 3.1), ...at(i + 1, 3 + k * 3.1), 1, line))).flat()];
 };
-const glyph = (rows, color) => [11, 13, ...rows.flatMap((row, y) => [...row].map((c, x) => (c === 'x' ? { ...box(1 + x * 2 - 0.1, 1 + y * 2 - 0.1, 2.2, 2.2, color), line: null } : null))).filter(Boolean)];
+
+const cup = (x, y) => [oval(x + 4.4, y, 1.9, 1.9, '#ffffff'), poly([[x - 4, y - 3], [x + 4, y - 3], [x + 2.4, y + 3], [x - 2.4, y + 3]], '#ffffff', INK, '#dfe7ee'), flat(box, x - 3, y - 3, 6, 1, '#a8692f'), flat(box, x - 2, y, 4, 1, '#ff9db3')];
+/** With a cloth, a pot of tea and a biscuit. His cup is on it, or in his hand. */
+const teatable = (full) => [34, 30,
+  bar(17, 20, 17, 28, 2.6, '#a8692f'), bar(11, 28.4, 23, 28.4, 1.8, '#a8692f'), poly([[3, 16], [31, 16], [29, 22], [24, 20], [17, 23], [10, 20], [5, 22]], '#ffffff', INK, '#dfe7ee'), flat(bar, 5, 17.6, 29, 17.6, 1, '#ff9db3'),
+  bar(17, 11, 21, 7, 1.8, '#9ddcff'), oval(7, 10.5, 2.6, 2.8, '#9ddcff'), flat(oval, 7, 10.5, 1.2, 1.4, '#ffffff'), oval(12.5, 11, 5, 4.4, '#9ddcff', '#5aa9ee'), oval(12.5, 5.8, 1.3, 1.3, '#ffd84a'),
+  ...(full ? cup(26, 12) : [oval(26, 14.6, 4, 1, '#ffffff')])];
 
 const DRAWINGS = {
   // toys
@@ -151,7 +157,9 @@ const DRAWINGS = {
   bat: [8, 26, bar(4, 2, 4, 8, 2.4, '#5aa9ee'), box(1, 8, 6, 17, '#f0d29a', '#d9b06c')],
   wicket: [14, 24, ...[2.5, 7, 11.5].map((x) => bar(x, 3, x, 23, 1.8, '#f0d29a')), bar(2, 1.8, 12, 1.8, 1.4, '#d9b06c')],
   cricketball: [9, 9, oval(4.5, 4.5, 3.4, 3.4, '#e8425a', '#b62843'), flat(bar, 3, 3, 6, 6, 0.9, '#ffffff')],
-  lettera: glyph(['.xx.', 'x..x', 'xxxx', 'x..x', 'x..x'], '#ff6f91'), letterb: glyph(['xxx.', 'x..x', 'xxx.', 'x..x', 'xxx.'], '#4f8fe0'), letterc: glyph(['.xxx', 'x...', 'x...', 'x...', '.xxx'], '#58b95a'),
+  teatable1: teatable(true), teatable2: teatable(false), teacup: [13, 10, ...cup(5.5, 5)],
+  cane: [8, 24, bar(4, 4, 4, 22, 2, '#4b3a34'), oval(4, 3, 2.4, 2.4, '#ffd84a', '#e5ac25'), flat(box, 3, 20, 2, 3, '#dfe7ee')],
+  rose: [9, 16, flat(bar, 4.5, 15, 4.5, 7, 1.4, '#58b95a'), flat(oval, 6.5, 11, 1.8, 1, '#58b95a'), oval(4.5, 4.4, 3.4, 3.4, '#e8425a', '#b62843'), flat(bar, 3.6, 4.4, 5.6, 3.6, 1, '#ff9db3')],
   spot1: glow('#ff6f91', 34, 8), spot2: glow('#ffd84a', 34, 8), spot3: glow('#5aa9ee', 34, 8), spot4: glow('#a8e86a', 34, 8),
 };
 
