@@ -6,7 +6,7 @@
 
 Draw on top of anything on your screen while you present, teach or explain,<br>
 take screenshots you can mark up, censor and paste anywhere,<br>
-and record short GIFs.
+and record videos and GIFs.
 
 ![Platforms: Windows and macOS](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-1d6b4d)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-1d6b4d)](LICENSE)
@@ -19,11 +19,12 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 
 ![A slide with a highlighted sentence, numbered markers, a circle and an arrow drawn over it, and the floating toolbar on the left](docs/images/drawing.png)
 
-- **Draw over any app** with a pen, highlighter, laser pointer, shapes, text and numbered markers, without leaving your slides or video call.
+- **Draw over any app** with a pen, highlighter, laser pointer, arrows, shapes, text, numbered markers, emoji and your own pictures, without leaving your slides or video call.
 - **Quick to reach:** every tool has a shortcut, and you can change all of them.
+- **The mouse is one key away:** click and scroll in your app, then go on drawing. Everything stays where it is.
 - **Cleans up after itself:** drawings can fade away after a few seconds.
-- **Screenshots** of an area, a window or the whole screen, copied automatically and ready to annotate, blur, black out or decorate with emoji. Add more pictures to compare them side by side.
-- **Record an area as a GIF** to show how something is done, at the frame rate you choose.
+- **Screenshots** of an area, a window or the whole screen, copied automatically and ready to annotate, blur, black out or decorate with emoji. Move, copy and paste what you have drawn. Put it on a wallpaper with one click. Add more pictures to compare them side by side.
+- **Record an area as a video**, with or without the sound of your computer (sound on Windows), or as a **GIF**, to show how something is done.
 - **Share a link:** upload a screenshot to Imgur with one click, and its link is copied for you.
 - **Share one window in Teams, drawings included**, without sharing your whole screen (Windows).
 - **Whiteboard and blackboard** one key away.
@@ -41,8 +42,9 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
   - [Quick start](#quick-start)
   - [Run at startup](#run-at-startup)
 - **Using it**
-  - [Drawing on the screen](#drawing-on-the-screen): tools, highlighter, auto-fade, boards, toolbar
+  - [Drawing on the screen](#drawing-on-the-screen): tools, emoji, pictures, highlighter, auto-fade, boards, toolbar
   - [Screenshots](#screenshots): the editor, comparing pictures, copying, Imgur
+  - [Recording a video](#recording-a-video): with or without sound
   - [Recording a GIF](#recording-a-gif)
   - [Presenting in Microsoft Teams](#presenting-in-microsoft-teams)
   - [Pets](#pets): needs, games, big projects, who is who, treats and toys
@@ -59,23 +61,43 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 
 ## What's new
 
+**1.17.0: record videos with sound, frame your screenshots, and much more to draw with.**
+
+**Record an area as a video.** Press **Alt+Shift+5**, choose the frame rate and whether you want sound, and drag over an area. You get an MP4 file that plays nearly everywhere, for up to 3 hours at a time. [Recording a video](#recording-a-video)
+
+| Choose the frame rate and the sound, then drag | Play the result, copy it or save it elsewhere |
+|---|---|
+| ![Selecting part of a slide, with 15, 30 and 60 frames per second and a With sound button at the top](docs/images/video-pick.png) | ![The finished video in a player, with its size and length, and buttons to delete it, show the file, save it elsewhere or copy it](docs/images/video-result.png) |
+
+**Frame your screenshots.** Click **Frame** in the screenshot editor to put the picture on a wallpaper in the style of a Mac or of Windows, with round corners, a shadow and, if you like, a window bar. [Framing a screenshot](#framing-a-screenshot)
+
+![The editor with a screenshot on a colourful wallpaper, with round corners, a shadow and the bar of a Mac window, and the panel with all wallpapers](docs/images/frame.png)
+
+**Emoji on the screen, and six kinds of arrows.** The emoji that you know from the screenshot editor now also work while you draw on the screen. [Emoji](#emoji) · [Tools](#tools)
+
+| Emoji while you draw | Arrows for every purpose |
+|---|---|
+| ![A slide with 23 circled in red, a blue arrow and a party popper, and the list of emoji next to it](docs/images/emoji-screen.png) | ![Six arrows in the editor: open, solid, tapered, with two heads, with a dot and dashed, and the bar to choose between them](docs/images/arrows.png) |
+
+**Pictures on the screen and the boards.** Press **I** while drawing to add a photo, diagram or map, or paste one with **Ctrl+V**. Move it, resize it and draw on it. [Pictures](#pictures)
+
+![A blackboard with a picture of mountains, sea and clouds, with arrows and words in chalk that explain the water cycle; the picture is selected and has a handle at each corner](docs/images/picture-board.png)
+
+**And also:**
+
+- **Use the mouse while you draw:** press **O** or click the pointer on the toolbar to click and scroll in your app. Your drawings and tools stay ready. [Toolbar](#toolbar)
+- **Move, copy and paste drawings** in the screenshot editor, also from one screenshot to another. [Moving and copying drawings](#moving-and-copying-drawings)
+- **Borders that match:** the border that makes room for drawings takes the colour of the picture next to it, or is always a colour you choose.
+- **Changelog in Settings:** read what changed in every version so far.
+- **A clean screen when you stop:** in new installations, **Esc** also clears your drawings, and undo brings them back. If you already use the app, your own choice stays as it is.
+
 **1.16.0: lighter on your computer.** What you do not use now costs next to nothing, and what you close gives its memory back. On Windows the app needs about a third less memory while it waits. The pet box also has a new button, **Clear treats and toys**, which leaves the pets where they are. [How it stays light](#light-on-your-computer)
 
 **1.15.2: right colours on HDR monitors (Windows).** With HDR turned on, a browser showing anything HDR, such as some YouTube videos, came out much too bright, with light parts turned white. Screenshots, GIFs and the presentation window now have the right colours. [More about HDR](#hdr-monitors)
 
-**1.15.0: five more big projects.** The pets can now build a mansion with twelve rooms, travel in a time machine, play light side against dark side with light sabers and a great walker, go on a quest to a dragon, and lay a roller coaster rail by rail and ride it. That makes twelve. [All the projects](#big-projects)
+**1.14.0 and 1.15.0: the pets have big plans.** Together they build a giant robot, a spaceship, a mansion or a roller coaster, part by part. There are twelve such projects. [All the projects](#big-projects)
 
-| Light vs dark | A hero quest |
-|---|---|
-| ![Pets build two bases and a four-legged walker, dress up, duel with light sabers, capture each other's flag, trip the walker with a cable and make up](docs/images/project-sabers.gif) | ![Pets forge their gear, fight slimes, build a bridge, open a chest that bites, and pull the bad tooth of a dragon](docs/images/project-quest.gif) |
-
-**1.14.0: the pets have big plans.** With three or more pets out, they can take on big projects. For three to four minutes everyone works on the same thing, and you watch it grow part by part.
-
-| A giant robot in a hangar | A spaceship |
-|---|---|
-| ![Pets put up a hangar, lift the bones of a giant robot with a crane, cover it with armour and dance with it](docs/images/project-robot.gif) | ![Pets stack steel rings with a crane, add flaps, windows and black tiles, and launch the ship, which lands on its tail](docs/images/project-starship.gif) |
-
-For earlier versions, see the [Releases page](https://github.com/TomHuynhSG/ultimate-screen-annotator/releases).
+For earlier versions, open **Settings > Changelog** or see the [Releases page](https://github.com/TomHuynhSG/ultimate-screen-annotator/releases).
 
 ## See it in use
 
@@ -83,7 +105,7 @@ For earlier versions, see the [Releases page](https://github.com/TomHuynhSG/ulti
 
 ![Quiz results with names blacked out, email addresses blurred and a comment highlighted](docs/images/editor.png)
 
-**Record an area as a GIF.** Show how something is done, and draw on it while you do. This one was recorded with the app itself. [Recording a GIF](#recording-a-gif)
+**Record an area as a video or a GIF.** Show how something is done, and draw on it while you do. This GIF was recorded with the app itself. [Recording a video](#recording-a-video) · [Recording a GIF](#recording-a-gif)
 
 ![A slide looks for 23 in a list by halving it; the answer is then circled in red, with an arrow and the words Found it!](docs/images/record.gif)
 
@@ -108,7 +130,7 @@ Get the latest version from the [Releases page](https://github.com/TomHuynhSG/ul
 **macOS 13 or later:** download the `arm64` `.dmg` for Apple silicon (M1 or later) or the `x64` one for Intel. Open it and drag the app to Applications. Try to open it once, then allow it in **System Settings > Privacy & Security > Open Anyway**. Screenshots and the text-fitting highlighter need the **Screen Recording** permission, which macOS asks for at your first screenshot. Reopen the app after allowing it.
 
 > [!NOTE]
-> The macOS version is built from the same code. Drawing has been tested on a Mac with Apple silicon, but screenshots and GIF recording have not yet. Reports are welcome.
+> The macOS version is built from the same code. Drawing has been tested on a Mac with Apple silicon, but screenshots and recording have not yet. Videos have no sound on macOS. Reports are welcome.
 
 ## Quick start
 
@@ -116,11 +138,11 @@ Shortcuts below are the defaults, and every one can be changed. On macOS, **Ctrl
 
 1. Press **Ctrl+Alt+D** in any app. Your mouse is now a pen.
 2. Press a single key to switch tool (**A** for arrow, **R** for rectangle), or use the floating toolbar.
-3. Press **Esc** to get your mouse back. Drawings stay on screen until you clear them with **Ctrl+Alt+C**.
+3. Press **Esc** to stop. This clears your drawings, and **Ctrl+Alt+Z** brings them back. To use the mouse and keep them on screen, press **O** instead. To keep them every time, turn off **Clear drawings when I stop drawing** in **Settings > General**.
 
 To take a screenshot, press **Alt+Shift+1** and drag over an area. It is copied at once, and opens in an editor where you can draw on it.
 
-To record a moving GIF instead, press **Alt+Shift+4**, drag over an area, and press it again when you are done.
+To record a video instead, press **Alt+Shift+5**, drag over an area, and press it again when you are done. **Alt+Shift+4** does the same for a moving GIF.
 
 The app runs in the background. Its icon in the system tray (menu bar on macOS) has a menu with the main commands, Settings and Quit. On Windows, clicking the icon starts or stops drawing.
 
@@ -147,9 +169,12 @@ Both always show what your system will really do, also if you change it in Task 
 | Pen | Smooth freehand lines |
 | Highlighter | See-through marker that fits itself to lines of text |
 | Laser pointer | Glowing dot with a short trail while you press; leaves nothing behind |
-| Arrow, line, rectangle, ellipse, triangle | Drag to draw |
+| Arrow | Drag to draw. Six styles; choose the tool again for the next one |
+| Line, rectangle, ellipse, triangle | Drag to draw |
 | Text | Click and type. **Enter** finishes, **Shift+Enter** starts a new line |
 | Numbered marker | Each click places the next number: 1, 2, 3… or A, B, C… Six styles; choose the tool again for the next one |
+| Emoji | Choose one from the list, then click to place it, or drag to make it bigger |
+| Picture | Add one from a file, or paste it, then move, resize and draw on it |
 | Eraser | Drag over drawings to remove them whole |
 
 - Hold **Shift** for straight lines, squares and circles.
@@ -161,6 +186,31 @@ Both always show what your system will really do, also if you change it in Task 
 **Number the steps in your own style.** Choose the numbered marker again to go through its six styles, or pick one from the small bar.
 
 ![Numbered markers as outlined circles, a filled square, a plain number and an outlined square, with the style bar above](docs/images/markers.png)
+
+**Arrows come in six styles too:** with an open or a solid head, tapered, pointing both ways, starting with a dot, or dashed. Choose the arrow again for the next one.
+
+![Six arrows in the editor: open, solid, tapered, with two heads, with a dot and dashed, and the bar to choose between them](docs/images/arrows.png)
+
+### Emoji
+
+Press **M** while drawing, or click the smiley on the toolbar. Pick an emoji from the list, or just start typing to search about 1,800 by name (**Enter** picks the first). You can also paste any emoji into the search box. Then click to place it, as often as you like. Choose the tool again for another one.
+
+The list is never in screen shares, screenshots or recordings, so your audience only sees the emoji that you place.
+
+![A slide with 23 circled in red, a blue arrow and a party popper, and the list of emoji next to it](docs/images/emoji-screen.png)
+
+### Pictures
+
+Put a diagram, a map or a photo on the screen, or on the whiteboard or blackboard, and explain it with your pen.
+
+![A blackboard with a picture of mountains, sea and clouds, with arrows and words in chalk that explain the water cycle; the picture is selected and has a handle at each corner](docs/images/picture-board.png)
+
+- **Add one:** press **I** while drawing, or click the picture button on the toolbar, and choose one or more files. Or press **Ctrl+V** with any tool to paste what you have copied, such as a screenshot.
+- **Drag** it to move it, or drag a corner to resize it. What you have drawn on it comes along. Pictures snap into line with each other; hold **Alt** to place them freely.
+- **Then choose a pen** and draw on it. Press **I** to take hold of your pictures again, and once more to add another one.
+- **Remove** the selected picture with **Delete** or the ✕ above it. **Esc** lets go of it.
+
+The eraser and auto-fade leave pictures alone. Your audience sees them wherever your drawings are seen, also in the [presentation window](#share-one-window-with-its-drawings).
 
 ### Highlighter that fits the text
 
@@ -186,7 +236,9 @@ Turn it on with **F** while drawing (**Ctrl+Alt+F** from any app), and new drawi
 
 The floating toolbar has every tool, and shrinks to a few buttons when you are not drawing.
 
-- **Draw** starts drawing, and **Stop** gives you the mouse back.
+- **Draw** starts drawing, and **Stop** ends it.
+- **Use the mouse in between:** click the mouse pointer (or press **O**) to click, scroll and type in your apps as usual. Your drawings and the toolbar stay as they are. Choose any tool, click the pointer again or press **Ctrl+Alt+D** to go on drawing. A whiteboard is put aside meanwhile, and comes back.
+- **Clear everything** with the bin, right after auto-fade. It is also there when you are not drawing.
 - **Point at any button** to see its name and shortcut.
 - **Move it** by the handle at its end.
 - **Resize it** by dragging its bottom right corner, from 70% to 160%. Double-click the corner for normal size.
@@ -215,28 +267,49 @@ Area and whole-screen captures include your drawings. Window captures do not, an
 
 ### HDR monitors
 
-On Windows, screenshots, GIFs and the [presentation window](#share-one-window-with-its-drawings) have the same colours as an ordinary monitor would show, also of a browser with HDR pictures or videos on the page. There is nothing to set up: the app checks each monitor by itself, and notices when you turn HDR on or off.
+On Windows, screenshots, videos, GIFs and the [presentation window](#share-one-window-with-its-drawings) have the same colours as an ordinary monitor would show, also of a browser with HDR pictures or videos on the page. There is nothing to set up: the app checks each monitor by itself, and notices when you turn HDR on or off.
 
-- Parts of an HDR picture or video that are brighter than ordinary white become white, because PNG and GIF files made here are not HDR.
+- Parts of an HDR picture or video that are brighter than ordinary white become white, because the files made here are not HDR.
 - The small previews in the list of windows may still look too bright. The screenshot itself does not.
 
 ### The editor
 
 Each screenshot opens in its own window, with the same tools and keys as the screen (except the laser pointer), plus:
 
+- **Select and move** (**D**): drag anything you have drawn to another place, copy it or delete it. See [Moving and copying drawings](#moving-and-copying-drawings).
 - **Marker styles:** while the numbered marker (**N**) is chosen, a small bar offers its six styles, and numbers or letters.
+- **Arrow styles:** the arrow (**A**) has the same kind of bar, with its six styles.
 - **Pictures** (**I**): add more pictures and compare them in one image. See [Comparing pictures](#comparing-pictures).
 - **Emoji** (**M**): choose one from the list, or just start typing to search about 1,800 by name (Enter picks the first). Click the picture to place it, or drag to make it bigger. You can also paste any emoji into the search box.
 - **Blur** (**U**): averages an area until the detail is really gone, not just softened.
 - **Black out** (**K**): covers an area with solid black. The safest choice for passwords and names.
-- **A border that adjusts itself:** draw or type past the edge and a border appears to make room, so nothing is cut off. It shrinks back when nothing is out there.
+- **A border that adjusts itself:** draw or type past the edge and a border appears to make room, so nothing is cut off. It takes the colour of the picture next to it, unless your drawing would not show on that, or always one colour that you choose. It shrinks back when nothing is out there.
+- **A frame:** put the screenshot on a wallpaper in the style of a Mac or of Windows. See [Framing a screenshot](#framing-a-screenshot).
 
 | Key | Action |
 |---|---|
 | Ctrl+S | Save as PNG in your screenshots folder; again to update the same file |
 | Ctrl+Shift+S | Save as: choose the name and place, PNG or JPEG |
-| Ctrl+C | Copy |
-| Esc | Close. Asks first if you have changes that were neither saved nor copied |
+| Ctrl+C | Copy the whole picture, or only the selected drawing |
+| Ctrl+V | Paste a copied drawing, or add a picture from the clipboard |
+| Delete | Remove the selected drawing or picture |
+| Esc | Let go of what is selected. Otherwise close; asks first if you have changes that were neither saved nor copied |
+
+#### Moving and copying drawings
+
+Press **D**, or click the four arrows on the toolbar. Then:
+
+- **Drag** any drawing to move it: a line, shape, text, marker, emoji, highlight, blur or black-out. Take hold of an empty shape by its outline; once it is selected, anywhere inside will do.
+- **Ctrl+C** copies the selected drawing and **Ctrl+V** pastes it, as often as you like, also in the editor of another screenshot.
+- **Delete** removes it, and **Ctrl+Z** undoes any of this.
+- Added pictures can be moved, copied and resized this way too, together with the drawings on them.
+
+![The editor with a circled number, an arrow and the words Found it!, which are selected and can be dragged](docs/images/move.png)
+
+A copied drawing can only be pasted in this app. For other apps, the clipboard still holds the whole picture. To copy that yourself, press **Esc** first or click **Copy**. Once you copy something else, such as a picture in another app, **Ctrl+V** pastes that instead.
+
+> [!NOTE]
+> Moving a blur or black-out uncovers what was under it.
 
 #### Emoji
 
@@ -247,6 +320,18 @@ Each screenshot opens in its own window, with the same tools and keys as the scr
 **Find any emoji by name**, here with a search for *happy*:
 
 ![Searching for happy in the emoji list](docs/images/emoji-search.png)
+
+### Framing a screenshot
+
+Click **Frame** at the bottom of the editor and choose a wallpaper: eight in the style of a Mac, five in the style of Windows, and two plain ones. They were all made for this app.
+
+![The editor with a screenshot on a colourful wallpaper, with round corners, a shadow and the bar of a Mac window, and the panel with all wallpapers](docs/images/frame.png)
+
+- **Padding**, **Corners** and **Shadow** set how the screenshot sits on the wallpaper.
+- **Window bar** adds a title bar on top, with the coloured buttons of a Mac or the thin ones of Windows. It takes the colour of the top of your picture. Leave it off if the picture already shows a title bar.
+- **Border** is in the same panel: **Match the picture**, or turn that off and choose a colour.
+
+The app remembers your choices, but each new screenshot starts without a frame. To frame all of them, turn on **Settings > Screenshots > Frame every screenshot**.
 
 ### Comparing pictures
 
@@ -276,9 +361,35 @@ The first time, you are asked for a Client ID, which Imgur gives to each app or 
 > [!WARNING]
 > Anyone with the link can see an uploaded picture. Check it for names, grades and other private details first.
 
+## Recording a video
+
+Show how something is done instead of describing it, for as long as it takes.
+
+1. Press **Alt+Shift+5**, or click the camera on the toolbar.
+2. At the top of the screen, choose the **frames per second** (15, 30 or 60) and **With sound** or **No sound**. Your choices are remembered.
+3. **Drag over the area.** Recording starts straight away. A red outline shows the area, and a small bar shows the time, the size of the file so far and whether sound is recorded.
+4. Press **Alt+Shift+5** again, or click **Stop**. **Discard** throws the recording away.
+
+| Choose the frame rate and the sound, then drag over an area | Stop when you are done |
+|---|---|
+| ![Selecting part of a slide, with 15, 30 and 60 frames per second and a With sound button at the top](docs/images/video-pick.png) | ![A red outline around the recorded area, and a bar with the time, the file size, a speaker, Stop and Discard](docs/images/video-bar.png) |
+
+The video is saved as an MP4 file (H.264 and AAC) in your screenshots folder, and plays in browsers, PowerPoint, Teams and nearly everything else. With **Copy automatically** on, it is also copied as a file. It then opens in a window where you can play it, copy it, save it elsewhere or delete it. To drag it into another app, take hold of its size and length at the bottom left.
+
+![The finished video in a player, with its size and length, and buttons to delete it, show the file, save it elsewhere or copy it](docs/images/video-result.png)
+
+- **Sound** is everything your computer plays, such as a video or a call. It is **not your microphone**. Recording sound works on Windows only.
+- Plug in your headphones or choose other speakers before you start, not while recording.
+- You can draw while recording, also on the whiteboard. Your drawings, the mouse pointer and pets are in the video; the toolbar, the outline and the recording bar are not. Recent macOS versions may show them anyway.
+- The screen stays on while you record. A recording stops and saves itself after 3 hours.
+- A very large area full of movement may get fewer frames than you chose. It still plays at the right speed, and in step with the sound. On our test computer, 1600 x 900 reached 58 frames per second, and a whole 5120 x 1440 screen about 19.
+- Areas larger than about 9 million pixels, such as a whole 5K screen, are made a little smaller to fit the format.
+
+**Video or GIF?** A video is smoother, sharper in colour and much smaller for its length. A GIF plays by itself in documents, chats and web pages, without sound.
+
 ## Recording a GIF
 
-Show how something is done instead of describing it.
+For short clips that play by themselves.
 
 1. Press **Alt+Shift+4**, or click the record button on the toolbar.
 2. Choose the **frames per second** at the top of the screen: 5, 10, 15, 20 or 30. Your choice is remembered. More frames look smoother, but make a bigger file.
@@ -327,7 +438,7 @@ The copy hides right behind the real window and follows it when you move, resize
 ### Good to know in both cases
 
 - Your audience does not see the toolbar. Recent macOS versions may show it anyway; if so, hide it with **Ctrl+Alt+T** and use shortcuts.
-- Videos and slides keep running underneath while you draw. To click or scroll them, press **Esc** first; your drawings stay.
+- Videos and slides keep running underneath while you draw. To click or scroll them, press **O** first; your drawings stay.
 
 ## Pets
 
@@ -397,6 +508,12 @@ A faint outline shows what it is going to be, and fills in as they carry, lift, 
 | Light vs dark | Two bases, a great four-legged walker and a little fighter. Then robes, helmets, light sabers and blasters | Capture the flag in three rounds, a cable round the walker's legs, a last duel, and they make up |
 | Hero quest | They forge their gear, fight slimes in the forest, build a bridge plank by plank and open a chest that bites | A dragon that only has toothache. All pull together, and there is a feast |
 | Roller coaster | A station, posts, and the track rail by rail through a loop. A rubber duck goes first, and finds the loose piece | Everybody rides it, there and back, three times |
+
+| A giant robot in a hangar | A spaceship |
+|---|---|
+| ![Pets put up a hangar, lift the bones of a giant robot with a crane, cover it with armour and dance with it](docs/images/project-robot.gif) | ![Pets stack steel rings with a crane, add flaps, windows and black tiles, and launch the ship, which lands on its tail](docs/images/project-starship.gif) |
+| **Light vs dark** | **A hero quest** |
+| ![Pets build two bases and a four-legged walker, dress up, duel with light sabers, capture each other's flag, trip the walker with a cable and make up](docs/images/project-sabers.gif) | ![Pets forge their gear, fight slimes, build a bridge, open a chest that bites, and pull the bad tooth of a dragon](docs/images/project-quest.gif) |
 
 | A pyramid | A sea voyage |
 |---|---|
@@ -526,6 +643,7 @@ Their size, names and character, and whether your audience can see them, are in 
 |---|---|---|
 | Start / stop drawing | Ctrl+Alt+D | |
 | Stop drawing | | Esc |
+| Use the mouse, and keep the tools ready | | O |
 | Clear everything | Ctrl+Alt+C | C |
 | Undo | Ctrl+Alt+Z | Ctrl+Z |
 | Redo | | Ctrl+Shift+Z |
@@ -535,6 +653,7 @@ Their size, names and character, and whether your audience can see them, are in 
 | Screenshot a window | Alt+Shift+2 | |
 | Screenshot the whole screen | Alt+Shift+3 | |
 | Record an area as a GIF: start / stop | Alt+Shift+4 | |
+| Record an area as a video: start / stop | Alt+Shift+5 | |
 | Present a window with drawings (Windows) | Alt+Shift+P | |
 | Open / close the pet box | Alt+Shift+K | |
 | Pen | Ctrl+Alt+P | P |
@@ -547,11 +666,12 @@ Their size, names and character, and whether your audience can see them, are in 
 | Triangle | | G |
 | Text | | T |
 | Numbered marker | | N |
+| Emoji | | M |
+| Add or move a picture | | I |
 | Eraser | | X |
+| Select and move (editor only) | | D |
 | Blur (editor only) | | U |
 | Black out (editor only) | | K |
-| Emoji (editor only) | | M |
-| Add or move a picture (editor only) | | I |
 | Thinner / thicker | | [ and ] |
 | Colours 1 to 8 | | 1 to 8 |
 | Whiteboard | Ctrl+Alt+W | W |
@@ -569,18 +689,19 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 |---|---|
 | Shortcuts | Click a shortcut and press the new keys. If the keys were in use, you are told what lost them. Keys that another app already uses turn red. |
 | Auto-fade | On or off, delay, fade length, waiting until you pause, fading on boards |
-| Screenshots | Their shortcuts, automatic copying, the folder to save in, the frame rate of GIFs, and your Imgur Client ID |
-| Pens and colours | Fitting the highlighter to text, the style of numbered markers, and the 8 colours |
+| Screenshots | Their shortcuts, automatic copying, framing every screenshot, the folder to save in, the frame rate of GIFs and videos, recording sound, and your Imgur Client ID |
+| Pens and colours | Fitting the highlighter to text, the styles of numbered markers and arrows, and the 8 colours |
 | Display | Which buttons both toolbars have, and in what order |
 | Toolbar | Show, shrink, size, layout, and hiding it from screen shares |
 | Presentation window (Windows) | Its shortcut, the outline's colour and thickness, and how smooth the picture is |
 | Pets | Their size, names and character, what happens by itself, keeping the screen on, thoughts, the care bar, and whether your audience sees them |
 | General | Running at startup, and clearing when you stop drawing |
+| Changelog | What is new in each version, from the newest to the first |
 | About me | Who makes the app, and how to support it |
 
 | Screenshots | Auto-fade |
 |---|---|
-| ![Screenshots page: shortcuts for area, window, whole screen and recording a GIF, then those of the editor](docs/images/settings-screenshots.png) | ![Auto-fade page: switch, delay, fade length and waiting until you pause](docs/images/settings-fade.png) |
+| ![Screenshots page: shortcuts for area, window, whole screen and recording a GIF or a video, then those of the editor](docs/images/settings-screenshots.png) | ![Auto-fade page: switch, delay, fade length and waiting until you pause](docs/images/settings-fade.png) |
 | **Pens and colours** | **Toolbar** |
 | ![Pens and colours page: text-fitting highlighter switch, marker styles and eight colours](docs/images/settings-colours.png) | ![Toolbar page: show, shrink, size, layout and hiding it from your audience](docs/images/settings-toolbar.png) |
 | **Presentation window** | **General** |
@@ -589,12 +710,14 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 | ![About me page: a greeting from Tom Huynh with Ko-fi and GitHub buttons](docs/images/settings-about.png) | ![Display page: both toolbars, with three buttons hidden from the floating one](docs/images/settings-display.png) |
 | **Pets** | |
 | ![Pets page: shortcuts, a preview, size, names and character](docs/images/settings-pets.png) | ![Pets page, further down: things happen by themselves, keep the screen on, the care bar, thoughts and who sees them](docs/images/settings-pets-alone.png) |
+| **Changelog** | |
+| ![Changelog page: what is new, better and fixed in version 1.17.0, with older versions below](docs/images/settings-changelog.png) | |
 
 ## Light on your computer
 
 The app is made to wait in the background all day.
 
-- **Nothing runs while you are not using it.** The pets, the screenshot editor, the GIF recorder, the presentation window and Settings are only loaded when you open them.
+- **Nothing runs while you are not using it.** The pets, the screenshot editor, the recorder, the presentation window and Settings are only loaded when you open them.
 - **Closing gives memory back.** A few seconds after you close something big, or clear the pets, the app returns the graphics memory it used. With every pet and a pile of toys out, it goes back to about where it was before.
 - **An empty screen costs less** (Windows). With nothing drawn, the see-through layer that you draw on goes to sleep. It wakes up in about a hundredth of a second when you pick a tool.
 - **HDR screenshots** (Windows) need a helper that uses a lot of memory. It stops ten seconds after the last picture.
@@ -609,7 +732,7 @@ Built with [Electron](https://www.electronjs.org), plus [Koffi](https://koffi.de
 npm install
 npm start                  # run it
 npm test                   # logic tests
-npm run test:app           # drive the real app, a few minutes (or test:drawing / test:screenshots / test:recording / test:hdr / test:pets)
+npm run test:app           # drive the real app, a few minutes (or test:drawing / test:screenshots / test:recording / test:video / test:hdr / test:pets)
 npm run icons              # redraw the icons
 npm run dist:win           # Windows installer and portable app, in dist/
 npm run dist:mac           # macOS .dmg, in dist/ (must be run on a Mac)
@@ -617,16 +740,18 @@ npm run dist:mac           # macOS .dmg, in dist/ (must be run on a Mac)
 
 `test:hdr` needs a monitor with HDR turned on. There, set `NO_HDR=1` to run the other app tests the way they work without HDR.
 
-The app tests open windows on your screen but ignore your mouse, and use throwaway settings and a stand-in clipboard.
+The app tests open windows on your screen but ignore your mouse, `test:video` plays a very soft tone, and use throwaway settings and a stand-in clipboard.
 
 No Mac to build on? Run the **Build** workflow from the [Actions tab](https://github.com/TomHuynhSG/ultimate-screen-annotator/actions). It produces both versions as downloads.
 
 | Folder | Contents |
 |---|---|
 | `src/main` | Windows, system-wide shortcuts, tray, saved settings, screen capture (`hdr.js` and `hdr-worker.js` for HDR monitors), giving memory back (`memory.js`) |
-| `src/overlay` | The drawing engine, also used by the editor: `surface.js` (input and rendering), `scene.js` (history, fading, geometry), `draw.js` (shapes, blur), `textline.js` (finding lines of text) |
+| `src/overlay` | The drawing engine, also used by the editor: `surface.js` (input and rendering), `scene.js` (history, fading, geometry), `draw.js` (shapes, blur), `textline.js` (finding lines of text). `pictures.js` is for pictures on the screen |
 | `src/editor` | The screenshot editor |
-| `src/gif` | Recording a GIF: the recording bar, the worker that takes the pictures, and the result. `src/shared/gif.js` writes the file |
+| `src/gif` | Recording: the recording bar and the result, for GIFs and videos, and the worker that takes the pictures of a GIF. `src/shared/gif.js` writes the file |
+| `src/video` | The worker that records a video: pictures and sound, packed by the system. `src/shared/mp4.js` writes the file |
+| `src/emoji` | The list of emoji while drawing on the screen. `src/shared/emoji-panel.js` is the list itself, also used by the editor |
 | `src/picker` | Choosing an area or a window |
 | `src/pets` | The pets: `world.js` (gravity and the user's hand), `mind.js` (what they want and do), `agenda.js` (what happens by itself), `friends.js` (games for two), `parties.js`, `games.js` and `group.js` (games for all), `specials.js` and `locals.js` (what only the special four and the Australians can do), `projects` (the big projects: `site.js` runs the work, the others say what is built), `toys.js`, `outdoors.js` and `playthings.js`, `body.js` (smooth movement), `sprite.js`, `creatures.js`, `australians.js`, `shapes.js` and `props.js` (the pixel art), and their windows |
 | `src/toolbar`, `src/settings` | The toolbar and the settings window |
@@ -636,7 +761,7 @@ No Mac to build on? Run the **Build** workflow from the [Actions tab](https://gi
 
 Bug reports and ideas are welcome in [Issues](https://github.com/TomHuynhSG/ultimate-screen-annotator/issues). For a bug, please include your operating system, the number of monitors, their scaling and whether HDR is on, and what you did.
 
-For a pull request, run `npm test` and `npm run test:app` first. To add a command, start in `src/shared/actions.js`: shortcuts and the settings page pick it up from there.
+For a pull request, run `npm test` and `npm run test:app` first. To add a command, start in `src/shared/actions.js`: shortcuts and the settings page pick it up from there. For a new version, describe it in `src/shared/changelog.js`.
 
 ## Licence
 

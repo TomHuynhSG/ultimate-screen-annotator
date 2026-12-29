@@ -8,8 +8,6 @@ export const STEP_STYLES = [
   { id: 'plain', label: 'Number only' },
 ];
 
-export const nextStepStyle = (style) => STEP_STYLES[(STEP_STYLES.findIndex((s) => s.id === style) + 1) % STEP_STYLES.length].id;
-
 /** 1, 2, 3… or A, B … Z, AA, AB… */
 export function stepLabel(number, letters = false) {
   if (!letters) return String(number);

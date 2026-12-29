@@ -1,0 +1,5 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+body { color: #dfe5e2; font: 14px/1.4 "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif; user-select: none; }
+#emoji { height: 100%; }
+#emoji-list { flex: 1; max-height: none; }

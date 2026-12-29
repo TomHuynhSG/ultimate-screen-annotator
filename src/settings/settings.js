@@ -1,7 +1,7 @@
 import { ACTIONS, EDITOR_ONLY, WINDOWS_ONLY, actionLabel } from '../shared/actions.js';
-import { GIF_RATES } from '../shared/config.js';
-import { stepPreview } from '../overlay/draw.js';
-import { STEP_STYLES } from '../shared/steps.js';
+import { GIF_RATES, VIDEO_RATES } from '../shared/config.js';
+import { brightness, lookPreview } from '../overlay/draw.js';
+import { LOOKS } from '../shared/looks.js';
 import { createDisplay } from './display.js';
 import { comboFromEvent, comboLabels, comboText } from '../shared/keys.js';
 
@@ -23,6 +23,7 @@ function openTab(name) {
   }
   $('main').scrollTop = 0;
   showPets(name === 'pets');
+  if (name === 'changelog' && !$('#versions').children.length) import('./changelog.js').then((page) => page.showChangelog($('#versions')));
 }
 for (const tab of tabs) tab.addEventListener('click', () => openTab(tab.dataset.tab));
 
@@ -150,7 +151,10 @@ for (const button of document.querySelectorAll('[data-link]')) {
 
 // ---------------------------------------------------------- other settings
 
-$('[data-setting="gif.fps"]').append(...GIF_RATES.map((fps) => new Option(`${fps} per second`, fps)));
+for (const [name, rates] of [['gif', GIF_RATES], ['video', VIDEO_RATES]]) {
+  $(`[data-setting="${name}.fps"]`).append(...rates.map((fps) => new Option(`${fps} per second`, fps)));
+}
+if (api.isMac) $('#video-sound').remove(); // see recorder.js
 
 const fields = [...document.querySelectorAll('[data-setting]')];
 const amount = (field, v) => ({ '%': `${Math.round(v * 100)}%`, px: `${v} px` })[field.dataset.unit] ?? `${Number(v)} s`;
@@ -188,6 +192,7 @@ $('#choose-folder').addEventListener('click', () => api.chooseFolder());
 
 function renderScreenshots() {
   $('#folder').textContent = state.screenshotFolder;
+  $('#border-color').hidden = state.settings.border.match;
 }
 
 const display = createDisplay({ isMac: api.isMac, update: api.updateSettings });
@@ -204,23 +209,26 @@ async function showPets(open) {
   petSettings?.play(petsOpen);
 }
 
-function renderSteps() {
-  const { style, letters } = state.settings.steps, color = state.settings.palette[state.settings.last.color];
-  const key = JSON.stringify([style, letters, color]);
-  if ($('#steps').dataset.key === key) return;
-  $('#steps').dataset.key = key;
-  const focused = document.activeElement?.dataset.style;
-  $('#steps').replaceChildren(...STEP_STYLES.map((s) => {
+/** The styles of a tool to choose from: numbered markers or arrows. */
+function renderLooks(tool) {
+  const { setting, styles } = LOOKS[tool], list = $(`#${setting}`);
+  const look = state.settings[setting], color = state.settings.palette[state.settings.last.color];
+  const key = JSON.stringify([look, color]);
+  if (list.dataset.key === key) return;
+  list.dataset.key = key;
+  list.classList.toggle('dark', tool === 'arrow' && brightness(color) > 150); // or a white arrow would not show
+  const focused = list.contains(document.activeElement) && document.activeElement.dataset.style;
+  list.replaceChildren(...styles.map((s) => {
     const el = document.createElement('button');
     el.dataset.style = s.id;
     el.title = s.label;
     el.setAttribute('aria-label', s.label);
-    el.setAttribute('aria-pressed', s.id === style);
-    el.append(stepPreview(s.id, letters, color, 36));
-    el.addEventListener('click', () => api.updateSettings({ steps: { style: s.id } }));
+    el.setAttribute('aria-pressed', s.id === look.style);
+    el.append(lookPreview(tool, { ...look, style: s.id }, color, 36));
+    el.addEventListener('click', () => api.updateSettings({ [setting]: { style: s.id } }));
     return el;
   }));
-  if (focused) $(`#steps [data-style="${focused}"]`)?.focus();
+  if (focused) list.querySelector(`[data-style="${focused}"]`)?.focus();
 }
 
 const palette = $('#palette');
@@ -247,7 +255,7 @@ api.onState((next) => {
   renderFields();
   renderScreenshots();
   renderPalette();
-  renderSteps();
+  Object.keys(LOOKS).forEach(renderLooks);
   display.render(state);
   petSettings?.render(state.settings.pets);
 });

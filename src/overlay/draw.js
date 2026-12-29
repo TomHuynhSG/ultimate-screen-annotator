@@ -1,4 +1,4 @@
-import { arrowWings, trianglePoints, stepRadius } from './scene.js';
+import { arrowDot, arrowHead, arrowWings, trianglePoints, stepRadius } from './scene.js';
 import { stepLabel } from '../shared/steps.js';
 
 export const FONT = '"Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
@@ -19,13 +19,59 @@ function smoothPath(ctx, pts) {
   ctx.lineTo(end.x, end.y);
 }
 
-function arrowPath(ctx, o) {
-  const [left, right] = arrowWings(o);
-  ctx.moveTo(o.a.x, o.a.y);
-  ctx.lineTo(o.b.x, o.b.y);
-  ctx.moveTo(left.x, left.y);
-  ctx.lineTo(o.b.x, o.b.y);
-  ctx.lineTo(right.x, right.y);
+/** A closed shape with rounded corners, each { x, y, r }. It starts halfway its last side. */
+function roundedPath(ctx, corners) {
+  const first = corners[0], last = corners.at(-1);
+  ctx.moveTo((first.x + last.x) / 2, (first.y + last.y) / 2);
+  corners.forEach(({ x, y, r }, i) => { const to = corners[(i + 1) % corners.length]; ctx.arcTo(x, y, to.x, to.y, r); });
+  ctx.closePath();
+}
+
+/** Dashes from the head to the very start, so that both ends of the line are always clear. */
+function dashes(ctx, { a, b, width, k = 1 }, head) {
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
+  const count = Math.round((length - head) / (7 * k + width * 3.5));
+  const at = (d) => [b.x + ((a.x - b.x) * d) / length, b.y + ((a.y - b.y) * d) / length];
+  if (!count) { ctx.moveTo(b.x, b.y); ctx.lineTo(a.x, a.y); return; }
+  const every = (length - head) / count;
+  ctx.moveTo(b.x, b.y);
+  ctx.lineTo(...at(head));
+  for (let i = 1; i <= count; i++) {
+    ctx.moveTo(...at(head + every * (i - 0.42)));
+    ctx.lineTo(...at(head + every * i));
+  }
+}
+
+/** One path for the whole arrow, as parts that overlap would show while it fades. */
+function drawArrow(ctx, o) {
+  const { a, b, width, k = 1, style = 'open' } = o;
+  const [left, right, ...start] = arrowWings(o), head = arrowHead(o);
+  if (style === 'open' || style === 'double' || style === 'dashed') {
+    if (style === 'dashed') dashes(ctx, o, head);
+    else { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+    for (const [from, tip, to] of [[left, b, right], ...(start.length ? [[start[0], a, start[1]]] : [])]) {
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(tip.x, tip.y);
+      ctx.lineTo(to.x, to.y);
+    }
+    ctx.stroke();
+    return;
+  }
+  const angle = Math.atan2(b.y - a.y, b.x - a.x), cos = Math.cos(angle), sin = Math.sin(angle);
+  /** A corner this far from the middle line, at a point on it. */
+  const beside = (p, out, r) => ({ x: p.x + out * sin, y: p.y - out * cos, r });
+  const back = (d) => ({ x: b.x - d * cos, y: b.y - d * sin });
+  const wide = head * Math.sin(0.5), r = Math.min(width * 0.35, head * 0.1); // half the head's width
+  const tapered = style === 'tapered';
+  const neck = tapered ? Math.min(width * 0.5 + 1.5 * k, wide * 0.5) : Math.min(width / 2, wide * 0.6);
+  const tail = tapered ? Math.min(width * 0.15 + 0.3 * k, neck) : neck;
+  const joint = back(head * (tapered ? 0.74 : Math.cos(0.5)));
+  roundedPath(ctx, [
+    beside(a, tail, tail), beside(joint, neck, 0), { ...left, r }, { ...b, r }, { ...right, r }, beside(joint, -neck, 0), beside(a, -tail, tail),
+  ]);
+  const dot = arrowDot(o); // the same way round as the arrow, or it would cut a hole
+  if (dot) { ctx.moveTo(a.x + dot, a.y); ctx.arc(a.x, a.y, dot, 0, Math.PI * 2); }
+  ctx.fill();
 }
 
 /** The part of a blur or black-out that lies on the picture, in whole pixels. */
@@ -61,10 +107,12 @@ function drawBlur(ctx, area, picture, block) {
   ctx.drawImage(from, area.x, area.y, area.width, area.height);
 }
 
-export function readableOn(hex) {
+/** From 0 to 255. */
+export function brightness(hex) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  return r * 0.299 + g * 0.587 + b * 0.114 > 150 ? '#111111' : '#ffffff';
+  return r * 0.299 + g * 0.587 + b * 0.114;
 }
+export const readableOn = (hex) => (brightness(hex) > 150 ? '#111111' : '#ffffff');
 
 function drawStep(ctx, o) {
   const r = stepRadius(o), { style = 'filled' } = o;
@@ -93,14 +141,17 @@ function drawStep(ctx, o) {
   ctx.fillText(label, o.a.x, o.a.y + r * 0.06);
 }
 
-/** A picture of a marker, for choosing one. */
-export function stepPreview(style, letters, color, size = 30) {
+/** A picture of a marker or an arrow, for choosing one. `look` is its style, and for markers `letters`. */
+export function lookPreview(tool, look, color, size = 30) {
   const canvas = document.createElement('canvas'), ratio = window.devicePixelRatio || 1;
   canvas.width = canvas.height = Math.round(size * ratio);
   canvas.style.width = canvas.style.height = `${size}px`;
   const ctx = canvas.getContext('2d');
   ctx.scale(ratio, ratio);
-  drawObject(ctx, { type: 'step', a: { x: size / 2, y: size / 2 }, k: (size / 2 - 1) / 13, width: 0, number: 1, color, style, letters });
+  const middle = { x: size / 2, y: size / 2 }, low = size * 0.15, high = size - low;
+  drawObject(ctx, tool === 'arrow'
+    ? { type: 'arrow', a: { x: low, y: high }, b: { x: high, y: low }, k: size / 60, width: size / 13, color, ...look }
+    : { type: 'step', a: middle, k: (size / 2 - 1) / 13, width: 0, number: 1, color, ...look });
   return canvas;
 }
 
@@ -133,7 +184,7 @@ export function drawObject(ctx, o, opacity = 1, getPicture = null) {
       ctx.fill();
       break;
     case 'line': ctx.moveTo(o.a.x, o.a.y); ctx.lineTo(o.b.x, o.b.y); ctx.stroke(); break;
-    case 'arrow': arrowPath(ctx, o); ctx.stroke(); break;
+    case 'arrow': drawArrow(ctx, o); break;
     case 'rectangle': {
       const { a, b } = o;
       ctx.rect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));

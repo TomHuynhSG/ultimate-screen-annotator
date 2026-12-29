@@ -1,6 +1,7 @@
 import { ICONS } from '../shared/icons.js';
 import { WINDOWS_ONLY, actionLabel } from '../shared/actions.js';
 import { LIMITS } from '../shared/config.js';
+import { LOOKS } from '../shared/looks.js';
 import { comboLabels } from '../shared/keys.js';
 import { button, refresh, sections } from '../shared/toolbox.js';
 
@@ -8,6 +9,7 @@ const api = window.annotator;
 const bar = document.getElementById('bar');
 const frame = document.getElementById('frame');
 const corner = document.getElementById('corner');
+let drawing = false;
 let layout = null; // rebuilt only when it changes
 const tips = new Map(); // action -> { label, keys }
 
@@ -66,6 +68,7 @@ corner.addEventListener('dblclick', () => api.updateSettings({ toolbar: { scale:
 
 api.onState((s) => {
   const { toolbar, fade } = s.settings;
+  drawing = s.drawing;
   const full = s.drawing || !toolbar.collapse;
   const wanted = JSON.stringify([full, s.settings.layout.toolbar]);
   if (layout !== wanted) { build(full, s.settings.layout.toolbar); layout = wanted; }
@@ -74,11 +77,13 @@ api.onState((s) => {
 
   refresh(bar, s, {
     isMac: api.isMac,
-    tool: s.drawing ? s.tool : null,
+    tool: s.drawing && !s.pointing ? s.tool : null,
     scopes: ['draw', 'global'],
     isOn: (id) => (id === 'toggleDraw' && s.drawing)
+      || (id === 'mouse' && (s.pointing || !s.drawing))
       || (id === 'present' && s.presenting)
-      || (id === 'gifArea' && s.recordingGif)
+      || (id === 'gifArea' && s.recordingAs === 'gif')
+      || (id === 'videoArea' && s.recordingAs === 'video')
       || (id === 'pets' && s.pets.box)
       || (id === 'toggleFade' && fade.enabled)
       || (id === 'whiteboard' && s.board === 'white')
@@ -86,18 +91,20 @@ api.onState((s) => {
     tip: (el, combos) => {
       const id = el.dataset.action;
       tips.set(id, {
-        label: id === 'toggleDraw' ? (s.drawing ? 'Back to the mouse' : 'Start drawing')
+        label: id === 'toggleDraw' ? (s.drawing ? 'Stop drawing' : 'Start drawing')
+          : id === 'mouse' && s.pointing ? 'Back to drawing'
           : id === 'present' && s.presenting ? 'Stop presenting'
-          : id === 'gifArea' && s.recordingGif ? 'Stop recording'
+          : (id === 'gifArea' || id === 'videoArea') && s.recordingAs ? 'Stop recording'
+          : id === 'image' && s.drawing && !s.pointing && s.tool === id ? 'Add another picture'
           : id === 'pets' ? 'Pets: open the pet box'
-          : id === 'step' && s.drawing && s.tool === 'step' ? 'Numbered marker: next style'
+          : LOOKS[id] && s.drawing && !s.pointing && s.tool === id ? `${actionLabel(id)}: next style`
           : id === 'toggleFade' ? `Auto-fade: ${fade.enabled ? `after ${fade.delay} s` : 'off'}` : actionLabel(id),
         keys: combos.map((c) => comboLabels(c, api.isMac)),
       });
     },
   });
   bar.querySelector('[data-action=toggleDraw]').innerHTML = s.drawing
-    ? `${ICONS.mouse}<span>Stop</span>` : `${ICONS.pen}<span>Draw</span>`;
+    ? `${ICONS.stop}<span>Stop</span>` : `${ICONS.pen}<span>Draw</span>`;
   const fadeButton = bar.querySelector('[data-action=toggleFade]');
   if (fadeButton) fadeButton.innerHTML = fade.enabled ? `${fade.delay}s` : ICONS.fade;
   if (!resizing) scale = toolbar.scale;
@@ -139,7 +146,10 @@ bar.addEventListener('pointerdown', () => { clearTimeout(tipTimer); api.tip.show
 
 bar.addEventListener('click', (e) => {
   const el = e.target.closest('[data-action]');
-  if (el) api.action(el.dataset.action);
+  if (!el) return;
+  const { action } = el.dataset;
+  // With the mouse in use, the shortcut goes back to drawing, but this button still says Stop.
+  api.action(action === 'toggleDraw' && drawing ? 'exitDraw' : action);
 });
 window.addEventListener('contextmenu', (e) => e.preventDefault());
 

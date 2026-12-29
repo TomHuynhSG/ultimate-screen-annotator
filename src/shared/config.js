@@ -2,19 +2,27 @@ import { ACTIONS, TOOLS, EDITOR_ONLY, EDITOR_TOOLS, COLOR_COUNT } from './action
 import { DEFAULT_EMOJI, emojiIn } from './emoji.js';
 import { cleanLayout } from './layout.js';
 import { PETS } from './pets.js';
+import { ARROW_STYLES } from './looks.js';
 import { STEP_STYLES } from './steps.js';
+import { WALLPAPERS } from './wallpapers.js';
 import { normalizeCombo, isSafeGlobal } from './keys.js';
 
 /** Stroke widths in pixels, thinnest to thickest. */
 export const SIZES = [3, 5, 8, 12, 18];
 
-export const LIMITS = { fadeDelay: [0.5, 60], fadeDuration: [0.1, 5], toolbarScale: [0.7, 1.6], outline: [2, 12], petSize: [0.6, 2] };
+export const LIMITS = { fadeDelay: [0.5, 60], fadeDuration: [0.1, 5], toolbarScale: [0.7, 1.6], outline: [2, 12], petSize: [0.6, 2], padding: [0.02, 0.25], corners: [0, 40] };
+
+/** The title bar that a framed screenshot can have. */
+export const WINDOW_BARS = ['none', 'mac', 'windows'];
 
 /** Pictures per second of the presentation window. */
 export const FRAME_RATES = [10, 30, 60];
 
 /** Pictures per second of a GIF. Most viewers slow down anything above 50. */
 export const GIF_RATES = [5, 10, 15, 20, 30];
+
+/** Pictures per second of a video. */
+export const VIDEO_RATES = [15, 30, 60];
 
 export function defaultShortcuts(isMac) {
   return Object.fromEntries(ACTIONS.map((a) => [a.id, {
@@ -24,7 +32,7 @@ export function defaultShortcuts(isMac) {
 }
 
 /** Raised when saved settings need adjusting; see migrate(). */
-const VERSION = 2;
+const VERSION = 3;
 
 /** How lively pets are. */
 export const PET_MOODS = ['calm', 'normal', 'lively'];
@@ -45,14 +53,18 @@ export function defaultSettings(isMac) {
     },
     highlighter: { fitText: true },
     steps: { style: 'filled', letters: false },
+    arrows: { style: 'open' },
     layout: { toolbar: cleanLayout('toolbar', null), editor: cleanLayout('editor', null) },
     present: { outline: true, color: '#ff8a1f', thickness: 4, fps: 30 },
     pets: {
       size: 1, mood: 'normal', thoughts: true, careBar: true, aboveTaskbar: false, shared: true, surprises: true, keepAwake: true, names: petNames(null),
     },
     screenshot: { autoCopy: true, folder: null, imgurClientId: '', emoji: DEFAULT_EMOJI },
+    border: { match: true, color: '#ffffff' }, // around a screenshot, where drawings stick out
+    frame: { always: false, wallpaper: WALLPAPERS[0].id, padding: 0.08, corners: 12, shadow: true, bar: 'none' },
     gif: { fps: 15 },
-    clearOnExit: false,
+    video: { fps: 30, sound: true },
+    clearOnExit: true,
     launchAtLogin: false,
     welcomed: false,
     last: { tool: 'pen', color: 0, highlightColor: 2, size: 1 },
@@ -84,7 +96,12 @@ export function penOf({ last, palette }) {
 
 /** Bring settings saved by an older version up to date. */
 export function migrate(raw, isMac) {
-  if (!raw?.shortcuts || raw.version >= 2) return raw;
+  if (!raw?.shortcuts || raw.version >= VERSION) return raw;
+  // Version 3 moved the button that clears everything to the end of the tools. Follow along,
+  // except where the user arranged those buttons: a button that is missing goes to its usual place.
+  const layout = structuredClone(raw.layout);
+  if (String(layout?.toolbar?.sections?.more) === 'clear,pets,openSettings') layout.toolbar.sections.more.shift();
+  if (raw.version >= 2) return { ...raw, version: VERSION, layout };
   // Version 2 moved the screenshot shortcuts from Ctrl+Alt to Alt+Shift. Follow along,
   // except where the user chose other keys or already uses the new ones.
   const shortcuts = structuredClone(raw.shortcuts);
@@ -94,7 +111,7 @@ export function migrate(raw, isMac) {
     const next = defaultShortcuts(isMac)[id].global;
     if (shortcuts[id]?.global === combo && !used.has(next)) shortcuts[id].global = next;
   }
-  return { ...raw, version: VERSION, shortcuts };
+  return { ...raw, version: VERSION, layout, shortcuts };
 }
 
 /** Turn anything read from disk or sent by a window into valid settings. */
@@ -144,6 +161,7 @@ export function sanitizeSettings(raw, isMac) {
       style: STEP_STYLES.some((x) => x.id === obj(s.steps).style) ? s.steps.style : d.steps.style,
       letters: bool(obj(s.steps).letters, d.steps.letters),
     },
+    arrows: { style: ARROW_STYLES.some((x) => x.id === obj(s.arrows).style) ? s.arrows.style : d.arrows.style },
     layout: { toolbar: cleanLayout('toolbar', obj(s.layout).toolbar), editor: cleanLayout('editor', obj(s.layout).editor) },
     present: {
       outline: bool(obj(s.present).outline, d.present.outline),
@@ -168,8 +186,24 @@ export function sanitizeSettings(raw, isMac) {
       imgurClientId: /^\w{5,64}$/.test(String(shot.imgurClientId ?? '').trim()) ? String(shot.imgurClientId).trim() : '',
       emoji: emojiIn(shot.emoji) ?? d.screenshot.emoji,
     },
+    border: {
+      match: bool(obj(s.border).match, d.border.match),
+      color: /^#[0-9a-f]{6}$/i.test(obj(s.border).color) ? s.border.color : d.border.color,
+    },
+    frame: {
+      always: bool(obj(s.frame).always, d.frame.always),
+      wallpaper: WALLPAPERS.some((w) => w.id === obj(s.frame).wallpaper) ? s.frame.wallpaper : d.frame.wallpaper,
+      padding: num(obj(s.frame).padding, LIMITS.padding, d.frame.padding),
+      corners: Math.round(num(obj(s.frame).corners, LIMITS.corners, d.frame.corners)),
+      shadow: bool(obj(s.frame).shadow, d.frame.shadow),
+      bar: WINDOW_BARS.includes(obj(s.frame).bar) ? s.frame.bar : d.frame.bar,
+    },
     gif: { fps: GIF_RATES.includes(Number(obj(s.gif).fps)) ? Number(s.gif.fps) : d.gif.fps },
-    clearOnExit: bool(s.clearOnExit, false),
+    video: {
+      fps: VIDEO_RATES.includes(Number(obj(s.video).fps)) ? Number(s.video.fps) : d.video.fps,
+      sound: bool(obj(s.video).sound, d.video.sound),
+    },
+    clearOnExit: bool(s.clearOnExit, d.clearOnExit),
     launchAtLogin: bool(s.launchAtLogin, false),
     welcomed: bool(s.welcomed, false),
     last: {

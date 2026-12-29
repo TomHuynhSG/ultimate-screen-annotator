@@ -18,6 +18,7 @@
   <button data-tab="presenting">Presentation window</button>
   <button data-tab="pets">Pets</button>
   <button data-tab="general">General</button>
+  <button data-tab="changelog">Changelog</button>
   <button data-tab="about">About me</button>
   <div class="spacer"></div>
   <button id="try" class="primary">Start drawing</button>
@@ -49,7 +50,7 @@
 
   <section id="screenshots" hidden>
     <header><h1>Screenshots</h1></header>
-    <p>Capture an area, a window or the whole screen. The picture opens in its own window, where you can draw on it and save it. You can also record an area as a moving GIF.</p>
+    <p>Capture an area, a window or the whole screen. The picture opens in its own window, where you can draw on it and save it. You can also record an area as a moving GIF or as a video.</p>
     <h2>Shortcuts</h2>
     <p>Click a shortcut, then press the new keys.</p>
     <table>
@@ -60,10 +61,20 @@
     <label class="row"><span>Copy automatically<small>Puts the screenshot on the clipboard straight away, then replaces it after every change you draw, so you can paste at any moment. Turn this off for private material: a version from before you blurred it could stay in your clipboard history.</small></span><input type="checkbox" class="switch" data-setting="screenshot.autoCopy"></label>
     <label class="row"><span>Imgur Client ID<small>Needed for "Upload to Imgur" in the screenshot editor. Nothing is uploaded until you click that button.</small></span><input type="text" class="text" spellcheck="false" autocomplete="off" placeholder="Not set" data-setting="screenshot.imgurClientId"></label>
     <div class="row"><span>Save to<small>Recordings are saved here by themselves, screenshots when you choose Save.</small><small id="folder"></small></span><button id="choose-folder" class="plain">Change…</button></div>
+    <h2>Border and frame</h2>
+    <p>For screenshots you take from now on. In the editor, <b>Frame</b> changes them for one picture.</p>
+    <label class="row"><span>Match the picture<small>Draw past the edge of a screenshot and a border makes room. It takes the colour of the picture next to it, or another one if your drawing would not show.</small></span><input type="checkbox" class="switch" data-setting="border.match"></label>
+    <label class="row" id="border-color"><span>Border colour<small>Always this colour, whatever is in the picture.</small></span><input type="color" class="colour" data-setting="border.color"></label>
+    <label class="row"><span>Frame every screenshot<small>Puts a wallpaper around each new screenshot, with the look you last chose in the editor.</small></span><input type="checkbox" class="switch" data-setting="frame.always"></label>
     <h2>Recording a GIF</h2>
     <p>Drag over an area, do what you want to show, then press the shortcut again or click <b>Stop</b>. A recording can take up to 2 minutes.</p>
     <label class="row"><span>Frame rate<small>More frames per second look smoother, but make bigger files. You can also change this each time, before you drag.</small></span>
       <select data-setting="gif.fps"></select></label>
+    <h2>Recording a video</h2>
+    <p>Works the same way, and gives an MP4 file: smoother than a GIF, much smaller for its length, and with sound if you like. A recording can take up to 3 hours.</p>
+    <label class="row"><span>Frame rate<small>30 suits nearly everything. 60 is smoother for games and animations, but needs a faster computer.</small></span>
+      <select data-setting="video.fps"></select></label>
+    <label class="row" id="video-sound"><span>Record sound<small>What your computer plays, such as the sound of a video. Not your microphone. You can also change this each time, before you drag.</small></span><input type="checkbox" class="switch" data-setting="video.sound"></label>
   </section>
 
   <section id="colours" hidden>
@@ -71,8 +82,11 @@
     <label class="row"><span>Fit the highlighter to lines of text<small>Over text, the highlighter matches the height of the line and stays straight. Elsewhere, or with Shift held, it draws freely. On macOS this needs the Screen Recording permission.</small></span><input type="checkbox" class="switch" data-setting="highlighter.fitText"></label>
     <h2>Numbered markers</h2>
     <p>Choose how they look. You can also click the marker tool again while drawing to go to the next style. Markers already drawn stay as they are.</p>
-    <div id="steps" role="group" aria-label="Marker style"></div>
+    <div id="steps" class="looks" role="group" aria-label="Marker style"></div>
     <label class="row"><span>Use letters instead of numbers<small>A, B, C… instead of 1, 2, 3…</small></span><input type="checkbox" class="switch" data-setting="steps.letters"></label>
+    <h2>Arrows</h2>
+    <p>Choose how they look. You can also click the arrow tool again while drawing to go to the next style. Arrows already drawn stay as they are.</p>
+    <div id="arrows" class="looks" role="group" aria-label="Arrow style"></div>
     <h2>Colours</h2>
     <p>Click a colour to change it. The highlighter remembers its own colour separately from the other tools.</p>
     <div id="palette"></div>
@@ -155,10 +169,16 @@
   <section id="general" hidden>
     <header><h1>General</h1></header>
     <label class="row" id="login"><span>Run at startup<small id="login-note"></small></span><input type="checkbox" class="switch" data-setting="launchAtLogin"></label>
-    <label class="row"><span>Clear drawings when I stop drawing</span><input type="checkbox" class="switch" data-setting="clearOnExit"></label>
+    <label class="row"><span>Clear drawings when I stop drawing<small>Undo brings them back. To use the mouse and keep your drawings, choose the pointer on the toolbar instead of Stop. Whiteboard and blackboard always keep theirs.</small></span><input type="checkbox" class="switch" data-setting="clearOnExit"></label>
     <h2>Presenting in Microsoft Teams</h2>
     <p>Share your <b>whole screen</b> and your audience sees your drawings. If you share a single window instead, Teams sends only that window, without anything drawn over it.</p>
     <p id="present-help">To share just one window <b>with</b> your drawings, use <b>Present a window</b> on the toolbar and choose it, for example Chrome. Then, in Teams, share the window called <b>Presentation window</b>. An orange outline, which only you can see, shows what is being shared. It follows the window when you move it.</p>
+  </section>
+
+  <section id="changelog" hidden>
+    <header><h1>Changelog</h1></header>
+    <p>What is new in each version, from the newest to the first.</p>
+    <div id="versions"></div>
   </section>
 
   <section id="about" hidden>

@@ -1,0 +1,12 @@
+/* The list of emoji: see emoji-panel.js. */
+#emoji { display: flex; flex-direction: column; padding: 14px; border: 1px solid #56626b; border-radius: 10px; background: #20262a; box-shadow: 0 8px 28px rgba(0, 0, 0, .45); }
+#emoji[hidden] { display: none; }
+#emoji-list { flex: 0 1 auto; min-height: 0; max-height: 440px; overflow-y: auto; margin: 0 -8px; padding: 0 8px; scrollbar-width: thin; scrollbar-color: #56626b transparent; }
+#emoji h2 { margin: 10px 0 4px; font-size: 13px; font-weight: 600; color: #a9b6b0; }
+#emoji .grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; }
+#emoji button { all: unset; box-sizing: border-box; height: 34px; display: grid; place-items: center; border-radius: 7px; font: 22px/1 "Segoe UI Emoji", "Apple Color Emoji", sans-serif; cursor: pointer; }
+#emoji button:hover { background: #343d43; }
+#emoji button.on { background: #41515a; }
+#emoji button:focus-visible, #emoji input:focus-visible { outline: 2px solid #6cc79f; outline-offset: -1px; }
+#emoji input { flex: none; width: 100%; font: inherit; color: inherit; background: #161a1d; border: 1px solid #56626b; border-radius: 6px; padding: 6px 10px; }
+#emoji p { margin: 10px 0 0; color: #a9b6b0; font-size: 13px; }

@@ -24,7 +24,14 @@ function loadClipboard() {
   const unlock = kernel32.func('__stdcall', 'GlobalUnlock', 'bool', ['intptr']);
   const free = kernel32.func('__stdcall', 'GlobalFree', 'intptr', ['intptr']);
   const move = kernel32.func('__stdcall', 'RtlMoveMemory', 'void', ['intptr', 'void *', 'size_t']);
-  return { open, empty, setData, close, alloc, lock, unlock, free, move };
+  const count = user32.func('__stdcall', 'GetClipboardSequenceNumber', 'uint', []);
+  return { count, open, empty, setData, close, alloc, lock, unlock, free, move };
+}
+
+/** A number that is different after every copy, by any app. */
+export function clipboardCount() {
+  clipboardCalls ??= loadClipboard();
+  return clipboardCalls.count();
 }
 
 /** Put a file on the clipboard, as Ctrl+C in Explorer does. */
@@ -62,6 +69,7 @@ export function loadWin32() {
   const isIconic = user32.func('__stdcall', 'IsIconic', 'bool', ['intptr']);
   const isVisible = user32.func('__stdcall', 'IsWindowVisible', 'bool', ['intptr']);
   const getWindow = user32.func('__stdcall', 'GetWindow', 'intptr', ['intptr', 'uint']);
+  const getForeground = user32.func('__stdcall', 'GetForegroundWindow', 'intptr', []);
   const setForeground = user32.func('__stdcall', 'SetForegroundWindow', 'bool', ['intptr']);
   const setPos = user32.func('__stdcall', 'SetWindowPos', 'bool', ['intptr', 'intptr', 'int', 'int', 'int', 'int', 'uint']);
   const getAttribute = dwmapi.func('__stdcall', 'DwmGetWindowAttribute', 'long', ['intptr', 'uint', koffi.out(koffi.pointer(RECT)), 'uint']);
@@ -69,6 +77,7 @@ export function loadWin32() {
   return {
     exists: isWindow,
     isMinimized: isIconic,
+    active: () => Number(getForeground()),
     activate: setForeground,
     bounds(hwnd) {
       const r = {};

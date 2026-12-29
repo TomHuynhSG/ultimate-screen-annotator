@@ -1,4 +1,4 @@
-// The emoji offered in the screenshot editor. Any other can be typed or pasted there.
+// The emoji offered in the list. Any other can be searched for or pasted there.
 export const EMOJI = [
   ['Feedback', '👍 👎 👏 🙌 💪 🙏 👌 ✌️ 🤝 👀 ✅ ❌ ⚠️ ❓ ❗ 💯 ⭐ 🏆 🎯 🎉'],
   ['Pointing', '👆 👇 👈 👉 ☝️ ⬆️ ⬇️ ⬅️ ➡️ 📌 📍 🔍 🚩 🔴 🟢 🟡 🔵 🚫 🛑 ⏸️'],

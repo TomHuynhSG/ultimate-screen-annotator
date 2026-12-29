@@ -1,5 +1,6 @@
 // Shows the chosen window as live video and repeats the drawings on top.
 import { drawLaser, drawObject } from '../overlay/draw.js';
+import { decodePicture } from '../overlay/decode.js';
 
 const { present, pets: petsApi } = window.annotator;
 const $ = (id) => document.getElementById(id);
@@ -8,6 +9,7 @@ const BOARDS = { white: '#ffffff', black: '#1d2421' }; // as in overlay.css
 
 let frame = null;          // { width, height, displays: [{ id, x, y, scale }] }
 const inks = new Map();    // display id -> what its overlay last sent
+const added = new Map();   // `display:key` -> an added picture, sent once and before or after the drawings
 let petPicture = null;     // { display, picture }, or null when there are none
 let paintPets = null;      // from pets/paint.js, once there are any
 let pageDirty = true, due = false;
@@ -44,7 +46,11 @@ function render() {
     pageDirty = false;
     layers(page, (ctx, ink) => {
       if (BOARDS[ink.board]) { ctx.fillStyle = BOARDS[ink.board]; ctx.fillRect(0, 0, ink.width, ink.height); }
-      ink.objects.forEach((o, i) => drawObject(ctx, o, ink.opacities[i]));
+      ink.objects.forEach((o, i) => {
+        const image = o.type === 'image' && added.get(`${ink.display}:${o.key}`);
+        if (o.type !== 'image') drawObject(ctx, o, ink.opacities[i]);
+        else if (image) drawObject(ctx, { ...o, image }, ink.opacities[i]);
+      });
     });
   }
   layers(live, (ctx, { current, typing, laser }) => {
@@ -72,10 +78,15 @@ petsApi.onMirror(async (next) => {
   if (next && !paintPets) paintPets = (await import('../pets/paint.js')).paint;
   renderPets();
 });
-present.onInk(({ display, ...ink }) => {
+present.onInk(async ({ display, picture, ...ink }) => {
+  if (picture) {
+    added.set(`${display}:${picture.key}`, await decodePicture(new Blob([picture.bytes])));
+    redraw(true);
+    return;
+  }
   const before = inks.get(display);
   // Finished drawings are only sent when they changed.
-  inks.set(display, { ...ink, objects: ink.objects ?? before?.objects ?? [] });
+  inks.set(display, { ...ink, display, objects: ink.objects ?? before?.objects ?? [] });
   redraw(Boolean(ink.objects) || ink.board !== before?.board || String(ink.opacities) !== String(before?.opacities));
 });
 

@@ -17,3 +17,18 @@ body.concealed canvas { visibility: hidden; }
   font-weight: 600; line-height: 1.25;
 }
 #editor[hidden] { display: none; }
+/* Around the selected picture. The mouse goes through it, to pictures inside. */
+#frame { position: absolute; outline: 2px solid #6cc79f; outline-offset: 1px; pointer-events: none; }
+#frame[hidden], body.concealed #frame { display: none; }
+#frame i, #frame button { position: absolute; pointer-events: auto; touch-action: none; }
+#frame i { width: 14px; height: 14px; border: 2px solid #12382a; border-radius: 50%; background: #6cc79f; }
+#frame i[data-corner^="n"] { top: -9px; }
+#frame i[data-corner^="s"] { bottom: -9px; }
+#frame i[data-corner$="w"] { left: -9px; }
+#frame i[data-corner$="e"] { right: -9px; }
+#frame i[data-corner="nw"], #frame i[data-corner="se"] { cursor: nwse-resize; }
+#frame i[data-corner="ne"], #frame i[data-corner="sw"] { cursor: nesw-resize; }
+#frame button {
+  top: -13px; left: 50%; width: 26px; height: 26px; margin-left: -13px; padding: 0;
+  border: 2px solid #12382a; border-radius: 50%; background: #6cc79f; color: #12382a; font: 700 12px/1 "Segoe UI", sans-serif; cursor: pointer;
+}

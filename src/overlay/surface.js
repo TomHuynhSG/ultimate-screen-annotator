@@ -5,6 +5,7 @@ import { drawObject, drawLaser, drawBandPreview, textSize, FONT, LINE_HEIGHT, LA
 import { SIZES } from '../shared/config.js';
 
 const ERASER_RADIUS = 14;
+const ELSEWHERE = new Set(['image', 'move']); // tools that draw nothing: see editor/images.js
 const SHAPES = new Set(['arrow', 'line', 'rectangle', 'ellipse', 'triangle', 'blur', 'censor']);
 const now = () => performance.now();
 
@@ -16,7 +17,7 @@ const now = () => performance.now();
  * hold():    true to pause fading while a stroke is in progress
  * textLine(p, busy): the line of text at p as { top, bottom }, or null, for the
  *            highlighter to fit; busy while a stroke is in progress
- * steps():   { style, letters } for numbered markers
+ * look(tool): { style, letters } for numbered markers, { style } for arrows
  * emoji():   the emoji to place, for the emoji tool
  * picture(): the screenshot being drawn on, if any, as drawObject() takes it
  * density(): pixels of that screenshot per CSS pixel of the screen it came from
@@ -26,7 +27,7 @@ const now = () => performance.now();
  */
 export function createSurface({
   page, live, editor, scene, pen, onChange, fade = () => null, hold = () => false, textLine = () => null,
-  steps = () => ({}), emoji = () => null, picture = () => null, density = () => 1, onTyping = () => {}, onRender = null,
+  look = () => ({}), emoji = () => null, picture = () => null, density = () => 1, onTyping = () => {}, onRender = null,
 }) {
   const pageCtx = page.getContext('2d');
   const liveCtx = live.getContext('2d');
@@ -181,14 +182,14 @@ export function createSurface({
     if (!active || e.button !== 0 || current) return;
     const p = pointOf(e);
     if (editing) { commitText(); return; }
-    if (tool === 'image') return; // see images.js
+    if (ELSEWHERE.has(tool)) return;
     live.setPointerCapture(e.pointerId);
     anchor = p;
     const style = { color, width: strokeWidth() * scale };
     switch (tool) {
       case 'text': openEditor(p); return;
       case 'step':
-        commit({ type: 'step', a: p, number: scene().nextStepNumber(), ...steps(), ...style });
+        commit({ type: 'step', a: p, number: scene().nextStepNumber(), ...look(tool), ...style });
         return;
       case 'emoji':
         ghost = null;
@@ -220,7 +221,7 @@ export function createSurface({
       }
       default:
         current = SHAPES.has(tool)
-          ? { type: tool, a: p, b: p, k: scale, block: 16 * density(), ...style }
+          ? { type: tool, a: p, b: p, k: scale, block: 16 * density(), ...(tool === 'arrow' ? look(tool) : {}), ...style }
           : { type: tool, points: [p], k: scale, ...style };
         schedule();
     }
@@ -368,7 +369,7 @@ export function createSurface({
     if (active) {
       pointerHidden = fitting();
       if (tool === 'laser' || tool === 'emoji' || pointerHidden) cursor = 'none';
-      else if (tool === 'image') cursor = 'default';
+      else if (ELSEWHERE.has(tool)) cursor = 'default';
       else if (tool === 'text') cursor = 'text';
       else if (tool === 'eraser') cursor = dotCursor('rgba(255,255,255,.35)', ERASER_RADIUS * 2);
       else if (tool === 'highlighter') cursor = dotCursor(`${color}80`, strokeWidth());

@@ -1,8 +1,10 @@
 import { Scene } from './scene.js';
 import { createSurface } from './surface.js';
+import { createPictures } from './pictures.js';
 import { findTextLine, toGray } from './textline.js';
 import { PREVIEW_HALF_WIDTH } from './draw.js';
-import { comboFromEvent } from '../shared/keys.js';
+import { comboFromEvent, normalizeCombo } from '../shared/keys.js';
+import { LOOKS } from '../shared/looks.js';
 
 const api = window.annotator;
 const $ = (id) => document.getElementById(id);
@@ -76,19 +78,38 @@ function textLine(p, busy) {
 
 // ------------------------------------------------- the presentation window
 
-let sent = null; // ids of the drawings the presentation window has
+let sent = null; // which drawings the presentation window has
+let moves = 0;   // raised when drawings get another place or size
+let pictured = new Set(); // keys of the pictures it has: these are sent only once
+
+/** Drawings as they can be sent to another window: pictures are left out, and named by their key. */
+const sendable = (objects) => objects.map((o) => {
+  if (o.type !== 'image') return o;
+  const { image, file, ...rest } = o;
+  return rest;
+});
+
+/** Send the files of pictures that are new to the presentation window. */
+function sendPictures(objects) {
+  const shown = objects.filter((o) => o.type === 'image');
+  for (const { key, file } of shown) {
+    if (!pictured.has(key)) file.arrayBuffer().then((data) => api.present.ink({ picture: { key, bytes: new Uint8Array(data) } }));
+  }
+  pictured = new Set([...pictured, ...shown.map((o) => o.key)]);
+}
 
 function mirror({ objects, opacities, ...live }) {
-  if (!state?.presenting) { sent = null; return; }
+  if (!state?.presenting) { sent = null; pictured.clear(); return; }
   const shown = state.hidden ? [] : objects;
-  const ids = `${board}:${shown.map((o) => o.id)}`;
+  const ids = `${board}:${moves}:${shown.map((o) => o.id)}`;
+  sendPictures(shown);
   api.present.ink({
     ...(state.hidden ? {} : live),
     board,
     width: innerWidth,
     height: innerHeight,
     opacities: state.hidden ? [] : opacities,
-    ...(ids === sent ? {} : { objects: shown }), // these can be large, so only when they change
+    ...(ids === sent ? {} : { objects: sendable(shown) }), // these can be large, so only when they change
   });
   sent = ids;
 }
@@ -109,7 +130,8 @@ const surface = createSurface({
   editor: $('editor'),
   scene: () => scenes[board === 'none' ? 'screen' : board],
   pen: () => ({ active: Boolean(state?.drawing), tool: state?.tool, color: state?.color, size: state?.size }),
-  steps: () => state.settings.steps,
+  look: (tool) => state.settings[LOOKS[tool].setting],
+  emoji: () => state?.settings.screenshot.emoji,
   hold: () => Boolean(state?.settings.fade.together),
   fade: () => {
     const { fade } = state.settings;
@@ -119,22 +141,39 @@ const surface = createSurface({
   onChange: (reason) => { if (reason === 'draw') api.drew(); },
 });
 
+const pictures = createPictures({
+  live: $('live'),
+  frame: $('frame'),
+  scene: () => scenes[board === 'none' ? 'screen' : board],
+  active: () => Boolean(state?.drawing) && state.tool === 'image',
+  use: (on) => api.picture.use(on),
+  moving() { moves++; surface.redraw(); },
+  changed() { moves++; surface.redraw(); api.drew(); },
+  say: (message) => api.picture.problem(message),
+});
+// The button or the key: choose a file, or first take hold of what is there already.
+api.picture.onStart((again) => { if (again || !pictures.any()) api.picture.choose(); else pictures.pick(); });
+api.picture.onAdd((files) => pictures.add(files.map(({ name, bytes }) => new File([bytes], name))));
+
+const PASTE = normalizeCombo('CommandOrControl+V', api.isMac);
 const REPEATABLE = new Set(['undo', 'redo', 'thinner', 'thicker']);
 
 window.addEventListener('keydown', (e) => {
   if (!state?.drawing) return;
   const combo = comboFromEvent(e, api.isMac);
   if (!combo) return;
-  e.preventDefault();
-  if (combo === 'Escape' && surface.cancel()) return; // abandon the shape in progress first
   const id = Object.keys(state.settings.shortcuts)
     .find((k) => state.settings.shortcuts[k].draw === combo);
+  if (!id && combo === PASTE) return; // so that the page gets a paste event, see pictures.js
+  e.preventDefault();
+  if (combo === 'Escape' && (surface.cancel() || pictures.cancel())) return; // abandon the shape in progress first
+  if (!id && (combo === 'Delete' || combo === 'Backspace')) pictures.remove();
   if (id && (!e.repeat || REPEATABLE.has(id))) api.action(id);
 });
 
 api.onState((next) => {
   const nextBoard = next.drawing && next.boardDisplay === next.displayId ? next.board : 'none';
-  if (state && (state.tool !== next.tool || !next.drawing || nextBoard !== board)) surface.settle();
+  if (state && (state.tool !== next.tool || !next.drawing || nextBoard !== board)) { surface.settle(); pictures.settle(); }
   if (state?.drawing !== next.drawing) strip = null; // the screen may have changed meanwhile
   if (!state?.presenting) sent = null; // a new presentation window starts empty
   state = next;
@@ -145,9 +184,17 @@ api.onState((next) => {
   document.body.classList.toggle('board-white', board === 'white');
   document.body.classList.toggle('board-black', board === 'black');
   surface.penChanged();
+  pictures.show();
 });
 
-api.onCommand((command) => { surface.command(command); report(); });
+api.onCommand((command) => {
+  pictures.settle();
+  moves++; // undo can move things back
+  surface.command(command);
+  pictures.show();
+  pictures.leave();
+  report();
+});
 
 const fit = () => { surface.settle(); surface.resize(innerWidth, innerHeight); };
 window.addEventListener('resize', fit);

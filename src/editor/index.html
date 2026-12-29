@@ -5,6 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:">
 <title>Screenshot</title>
 <link rel="stylesheet" href="../shared/toolbox.css">
+<link rel="stylesheet" href="../shared/emoji-panel.css">
 <link rel="stylesheet" href="editor.css">
 </head>
 <body>
@@ -15,7 +16,7 @@
   <canvas id="live"></canvas>
   <textarea id="editor" hidden spellcheck="false" autocomplete="off"></textarea>
   <div id="frame" hidden><i data-corner="nw"></i><i data-corner="ne"></i><i data-corner="sw"></i><i data-corner="se"></i></div>
-  <div id="step-bar" class="topbar" role="toolbar" aria-label="Marker style" hidden></div>
+  <div id="look-bar" class="topbar" role="toolbar" hidden></div>
   <div id="image-bar" class="topbar" role="toolbar" aria-label="Pictures" hidden>
     <button id="image-add" class="primary">Add picture…</button>
     <span id="image-hint"></span>
@@ -36,11 +37,27 @@
     <p>Then click the picture to place it, or drag to make it bigger.</p>
   </div>
 </main>
+<aside id="frame-panel" aria-label="Frame and border" hidden>
+  <header><h2>Frame</h2><button id="frame-close" title="Close" aria-label="Close">×</button></header>
+  <div id="wallpapers" role="group" aria-label="Wallpaper"></div>
+  <fieldset id="frame-look">
+    <label class="slider">Padding<input type="range" min="0.02" max="0.25" step="0.01" data-frame="padding"><output></output></label>
+    <label class="slider">Corners<input type="range" min="0" max="40" step="1" data-frame="corners"><output></output></label>
+    <label><input type="checkbox" data-frame="shadow">Shadow</label>
+    <label>Window bar<select data-frame="bar"><option value="none">None</option><option value="mac">Mac</option><option value="windows">Windows</option></select></label>
+  </fieldset>
+  <h2>Border</h2>
+  <p>Makes room where a drawing goes past the edge.</p>
+  <label title="Uses another colour if your drawing would not show"><input type="checkbox" data-border="match">Match the picture</label>
+  <label id="border-fixed"><input type="color" data-border="color">Always this colour</label>
+  <p class="note">New screenshots start with these choices, but without the frame. To frame every one, see Settings, Screenshots.</p>
+</aside>
 <footer>
   <span id="size"></span>
   <p id="status" role="status"></p>
   <button id="reveal" class="link" hidden>Show file</button>
   <span class="spacer"></span>
+  <button id="frame-open" title="Frame and border" aria-label="Frame" aria-expanded="false" aria-controls="frame-panel"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="2.500" y="3.500" width="15" height="13" rx="2.500"/><rect x="6" y="7" width="8" height="6" rx="1" fill="currentColor"/></svg><span>Frame</span></button>
   <button id="copy">Copy</button>
   <button id="upload">Upload to Imgur</button>
   <button id="save-as">Save as…</button>

@@ -1,11 +1,17 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { Scene, layered, reshape, snapshot, bounds, constrain, hits, pageAround } from '../src/overlay/scene.js';
 import { outlineBox } from '../src/shared/outline.js';
 import { EMOJI, emojiIn } from '../src/shared/emoji.js';
 import { emojiName, searchEmoji } from '../src/shared/emoji-search.js';
-import { belongs, beside, firstPlace, matched, snapped } from '../src/editor/arrange.js';
-import { STEP_STYLES, nextStepStyle, stepLabel } from '../src/shared/steps.js';
+import { CHANGELOG } from '../src/shared/changelog.js';
+import { belongs, beside, centred, firstPlace, matched, next, pasted, resized, snapped } from '../src/editor/arrange.js';
+import { commonColor, edgesOf, paperFor } from '../src/editor/paper.js';
+import { frameAround } from '../src/editor/frame.js';
+import { WALLPAPERS, WALLPAPER_GROUPS } from '../src/shared/wallpapers.js';
+import { ARROW_STYLES, LOOKS, nextLook } from '../src/shared/looks.js';
+import { stepLabel } from '../src/shared/steps.js';
 import { PARTY_LIST, PETS, TOY_LIST, TREATS } from '../src/shared/pets.js';
 import { World } from '../src/pets/world.js';
 import { ALL_ACTS as ACTS, GAMES, PASTIMES, begin, party } from '../src/pets/mind.js';
@@ -14,6 +20,7 @@ import { PARTIES } from '../src/pets/parties.js';
 import { isThing, petSprite } from '../src/pets/sprite.js';
 import { BARS, cleanLayout, hide, place, shown } from '../src/shared/layout.js';
 import { GifWriter } from '../src/shared/gif.js';
+import { AAC_FRAME, Mp4Writer } from '../src/shared/mp4.js';
 import { fromHalf, toOrdinary, toneTable } from '../src/shared/hdr.js';
 import { findTextLine } from '../src/overlay/textline.js';
 import { comboFromEvent, comboText, isSafeGlobal, normalizeCombo } from '../src/shared/keys.js';
@@ -219,6 +226,28 @@ test('the page grows around drawings that stick out, and only on those sides', (
   assert.ok(arrow.top < 95 && arrow.bottom > 105, 'the arrow head counts');
 });
 
+test('the border takes the colour of the picture next to it', () => {
+  const page = { left: -20, top: 0, right: 100, bottom: 90 };
+  assert.deepEqual(edgesOf(100, 80, page, 12), [[0, 0, 12, 80], [0, 68, 100, 12]], 'only the sides that grow');
+  assert.deepEqual(edgesOf(100, 8, page, 12), [[0, 0, 12, 8], [0, 0, 100, 8]], 'a tiny picture');
+  assert.deepEqual(edgesOf(100, 80, { left: 0, top: 0, right: 100, bottom: 80 }, 12), []);
+
+  const pixels = (...runs) => new Uint8ClampedArray(runs.flatMap(([n, ...rgba]) => Array(n).fill(rgba).flat()));
+  assert.equal(commonColor([pixels([5, 255, 0, 0, 255], [9, 30, 31, 32, 255])]), '#1e1f20', 'exactly');
+  assert.equal(commonColor([pixels([5, 0, 0, 9, 255]), pixels([3, 250, 250, 250, 255], [3, 250, 250, 250, 255])]), '#fafafa', 'all strips together');
+  const noisy = Array.from({ length: 12 }, (_, i) => [1, 64 + i, 64, 64, 255]);
+  assert.match(commonColor([pixels([8, 255, 255, 255, 255], ...noisy)]), /^#4.4040$/, 'noise is one background');
+  assert.equal(commonColor([pixels([9, 0, 0, 0, 0], [2, 200, 10, 10, 255])]), '#c80a0a', 'see-through corners do not count');
+  assert.equal(commonColor([pixels([9, 0, 0, 0, 0])]), null);
+
+  assert.equal(paperFor('#1e1e1e', ['#e5322d', '#ffffff']), '#1e1e1e');
+  assert.equal(paperFor('#145ac8', ['#1f7ae0']), '#145ac8', 'another blue still shows on blue');
+  assert.equal(paperFor('#f0f0f0', ['#ffffff']), '#1d2421', 'white would not show on pale grey');
+  assert.equal(paperFor('#1e1e1e', ['#111111']), '#ffffff', 'black would not show on dark');
+  assert.equal(paperFor('#ffffff', ['#ffffff', '#e5322d']), '#1d2421', 'white would not show on white');
+  assert.equal(paperFor('#ffffff', ['#ffffff', '#111111']), '#808080', 'both show on grey');
+});
+
 test('old screenshot shortcuts move to Alt+Shift, chosen ones stay', () => {
   const old = defaultSettings(false);
   delete old.version;
@@ -230,10 +259,56 @@ test('old screenshot shortcuts move to Alt+Shift, chosen ones stay', () => {
   assert.equal(now.shortcuts.shotArea.global, 'Alt+Shift+1');
   assert.equal(now.shortcuts.shotWindow.global, 'F8');
   assert.equal(now.shortcuts.shotScreen.global, 'Control+Alt+3', 'the new keys were taken');
-  assert.equal(now.version, 2);
+  assert.equal(now.version, 3);
   now.shortcuts.shotArea.global = 'Control+Alt+1';
   assert.equal(migrate(now, false).shortcuts.shotArea.global, 'Control+Alt+1', 'only once');
   assert.deepEqual(migrate({}, false), {});
+});
+
+test('the clear button moves behind auto-fade, unless the user arranged those buttons', () => {
+  const old = (more) => {
+    const s = structuredClone(defaultSettings(false)), { sections } = s.layout.toolbar;
+    s.version = 2;
+    sections.tools = sections.tools.filter((id) => !['mouse', 'emoji', 'clear'].includes(id)); // as in 1.16
+    sections.more = more;
+    return s;
+  };
+  const after = (more) => sanitizeSettings(migrate(old(more), false), false).layout.toolbar.sections;
+  assert.deepEqual(after(['clear', 'pets', 'openSettings']), defaultSettings(false).layout.toolbar.sections);
+  assert.equal(after(['clear', 'pets', 'openSettings']).tools.at(-1), 'clear');
+  assert.deepEqual(after(['pets', 'clear', 'openSettings']).more, ['pets', 'clear', 'openSettings'], 'where the user wants it');
+});
+
+test('stopping clears the drawings, unless the user turned that off', () => {
+  assert.equal(defaultSettings(false).clearOnExit, true);
+  assert.equal(sanitizeSettings({}, false).clearOnExit, true);
+  assert.equal(sanitizeSettings(migrate({ ...defaultSettings(false), version: 2, clearOnExit: false }, false), false).clearOnExit, false);
+});
+
+test('border and frame settings', () => {
+  const clean = (raw) => sanitizeSettings(raw, false);
+  assert.deepEqual(clean({ border: { match: 'no', color: 'red' } }).border, { match: true, color: '#ffffff' });
+  assert.deepEqual(clean({ border: { match: false, color: '#123abc' } }).border, { match: false, color: '#123abc' });
+  const d = defaultSettings(false).frame;
+  assert.equal(d.always, false, 'only for those who ask');
+  assert.deepEqual(clean({ frame: { always: 1, wallpaper: 'x', padding: 'x', corners: null, shadow: 0, bar: true } }).frame, d);
+  const own = { always: true, wallpaper: 'petals', padding: 0.12, corners: 0, shadow: false, bar: 'windows' };
+  assert.deepEqual(clean({ frame: own }).frame, own);
+  assert.deepEqual([clean({ frame: { padding: 9 } }).frame.padding, clean({ frame: { corners: -9 } }).frame.corners], [0.25, 0]);
+  for (const w of WALLPAPERS) assert.ok(WALLPAPER_GROUPS.some((g) => g.id === w.group), `${w.id} is on show`);
+  assert.equal(new Set(WALLPAPERS.map((w) => w.id)).size, WALLPAPERS.length);
+});
+
+test('a frame goes evenly around the page and its window bar', () => {
+  const look = { padding: 0.1, corners: 12, bar: 'none' };
+  const plain = frameAround({ left: -10, top: 0, right: 1590, bottom: 900 }, look, 2);
+  assert.deepEqual(plain.card, { left: -10, top: 0, right: 1590, bottom: 900 });
+  assert.deepEqual([plain.left, plain.top, plain.right, plain.bottom], [-130, -120, 1710, 1020]);
+  assert.equal(plain.radius, 24, 'corners follow the density of the screen');
+  const barred = frameAround({ left: 0, top: 0, right: 1600, bottom: 900 }, { ...look, bar: 'mac' }, 1);
+  assert.deepEqual([barred.bar, barred.card.top, barred.top], [30, -30, -30 - Math.round(0.1 * Math.sqrt(1600 * 930))]);
+  assert.equal(frameAround({ left: 0, top: 0, right: 300, bottom: 10 }, look, 1).radius, 5, 'never rounder than a pill');
+  assert.equal(frameAround({ left: 0, top: 0, right: 60, bottom: 40 }, look, 1).left, -48, 'a small picture has room too');
 });
 
 test('damaged settings fall back to safe values', () => {
@@ -365,12 +440,34 @@ test('presentation window settings', () => {
 test('marker styles', () => {
   assert.deepEqual([1, 26, 27, 52, 53, 703].map((n) => stepLabel(n, true)), ['A', 'Z', 'AA', 'AZ', 'BA', 'AAA']);
   assert.equal(stepLabel(12), '12');
-  let style = 'filled';
-  const seen = STEP_STYLES.map(() => (style = nextStepStyle(style)));
-  assert.equal(new Set(seen).size, STEP_STYLES.length);
-  assert.equal(style, 'filled', 'round again');
   assert.deepEqual(sanitizeSettings({ steps: { style: 'nope', letters: 1 } }, false).steps, { style: 'filled', letters: false });
   assert.deepEqual(sanitizeSettings({ steps: { style: 'ring', letters: true } }, false).steps, { style: 'ring', letters: true });
+});
+
+test('choosing a marker or an arrow again goes through all its styles', () => {
+  for (const [id, { setting, styles }] of Object.entries(LOOKS)) {
+    const settings = defaultSettings(false), first = settings[setting].style;
+    const seen = styles.map(() => { Object.assign(settings[setting], nextLook(id, settings)[setting]); return settings[setting].style; });
+    assert.deepEqual(new Set(seen), new Set(styles.map((s) => s.id)));
+    assert.equal(settings[setting].style, first, 'round again');
+  }
+  assert.deepEqual(sanitizeSettings({ arrows: { style: 'nope' } }, false).arrows, { style: 'open' });
+  assert.deepEqual(sanitizeSettings({ arrows: { style: 'dot' } }, false).arrows, { style: 'dot' });
+});
+
+test('arrows: the whole head counts, at both ends if there are two', () => {
+  const arrow = (style, width = 18) => ({ type: 'arrow', a: { x: 100, y: 100 }, b: { x: 400, y: 100 }, width, style });
+  for (const { id } of ARROW_STYLES) {
+    assert.ok(hits(arrow(id), { x: 352, y: 76 }, 3), `${id}: a corner of the head`);
+    assert.ok(!hits(arrow(id), { x: 250, y: 76 }, 3), `${id}: beside the line`);
+    assert.equal(hits(arrow(id), { x: 148, y: 76 }, 3), id === 'double', `${id}: at the start`);
+  }
+  const old = arrow(undefined);
+  assert.deepEqual(bounds(old), bounds(arrow('open')), 'arrows from before there were styles');
+  const { left, top } = bounds(arrow('dot', 3));
+  assert.ok(left < 95 && left > 90 && top < 95, 'the dot counts');
+  const point = bounds({ ...arrow('double'), b: { x: 100, y: 100 } });
+  assert.ok(Object.values(point).every(Number.isFinite), 'without any length');
 });
 
 test('pet settings', () => {
@@ -982,6 +1079,24 @@ test('playing with a pet: treats, stroking, poking, teasing, throwing', () => {
   assert.ok(w.empty);
 });
 
+test('several drawings added at once are undone at once', () => {
+  const s = new Scene();
+  s.add({ type: 'pen', points: [{ x: 0, y: 0 }], width: 4 }, 0);
+  s.addAll([{ type: 'step', a: { x: 5, y: 5 }, width: 4, number: 1 }, { type: 'emoji', a: { x: 9, y: 9 }, size: 20 }], 0);
+  assert.deepEqual(s.objects.map((o) => o.id), [1, 2, 3]);
+  s.undo(0);
+  assert.equal(s.objects.length, 1);
+  s.redo(0);
+  assert.deepEqual(s.objects.map((o) => o.type), ['pen', 'step', 'emoji']);
+});
+
+test('a pasted copy lies next to the original, or in the middle of another picture', () => {
+  const page = { left: 0, top: 0, right: 400, bottom: 300 };
+  assert.deepEqual(pasted({ left: 10, top: 20, right: 60, bottom: 40 }, 18, page), { left: 28, top: 38, right: 78, bottom: 58 });
+  assert.deepEqual(pasted({ left: 900, top: 20, right: 1000, bottom: 120 }, 18, page), { left: 150, top: 100, right: 250, bottom: 200 });
+  assert.deepEqual(next({ left: 10, top: 20, right: 60, bottom: 40 }, [page], 12), { left: 412, top: 0, right: 462, bottom: 20 }, 'pictures do not overlap');
+});
+
 test('toolbar layouts keep every button exactly once', () => {
   for (const bar of Object.keys(BARS)) {
     const all = BARS[bar].flatMap((s) => s.items);
@@ -994,12 +1109,12 @@ test('toolbar layouts keep every button exactly once', () => {
     }
   }
   let l = place(cleanLayout('toolbar', null), 'pen', 'more', 'openSettings');
-  assert.deepEqual(l.sections.more, ['clear', 'pets', 'pen', 'openSettings']);
+  assert.deepEqual(l.sections.more, ['pets', 'pen', 'openSettings']);
   assert.ok(!l.sections.tools.includes('pen'));
   assert.deepEqual(cleanLayout('toolbar', l), l, 'survives saving');
-  l = hide(l, 'clear');
-  assert.deepEqual(shown(l, 'more'), ['pets', 'pen', 'openSettings']);
-  assert.deepEqual(shown(hide(l, 'clear', false), 'more'), ['clear', 'pets', 'pen', 'openSettings'], 'back in its place');
+  l = hide(l, 'pets');
+  assert.deepEqual(shown(l, 'more'), ['pen', 'openSettings']);
+  assert.deepEqual(shown(hide(l, 'pets', false), 'more'), ['pets', 'pen', 'openSettings'], 'back in its place');
   const older = structuredClone(cleanLayout('editor', null));
   older.sections.tools = older.sections.tools.filter((id) => id !== 'emoji');
   assert.deepEqual(cleanLayout('editor', older), cleanLayout('editor', null), 'a new tool appears in its usual place');
@@ -1107,6 +1222,71 @@ test('recording settings', () => {
   assert.deepEqual(clean(undefined), { fps: 15 });
   assert.deepEqual(clean({ fps: '30' }), { fps: 30 }, 'as a menu sends it');
   assert.deepEqual(clean({ fps: 1000 }), { fps: 15 });
+  const video = (raw) => sanitizeSettings({ video: raw }, false).video;
+  assert.deepEqual(video(undefined), { fps: 30, sound: true });
+  assert.deepEqual(video({ fps: '60', sound: false }), { fps: 60, sound: false });
+  assert.deepEqual(video({ fps: 7, sound: 'no' }), { fps: 30, sound: true });
+});
+
+/** The boxes in an MP4 file, by path, such as 'moov/trak/mdia'; each a list of { at, body }. */
+function mp4Boxes(file, base = 0, path = '', found = {}) {
+  const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
+  for (let at = 0; at < file.length;) {
+    let size = view.getUint32(at), head = 8;
+    const name = path + String.fromCharCode(...file.subarray(at + 4, at + 8));
+    if (size === 1) { size = Number(view.getBigUint64(at + 8)); head = 16; }
+    assert.ok(size >= head && at + size <= file.length, `${name} fits`);
+    const body = file.subarray(at + head, at + size);
+    (found[name] ??= []).push({ at: base + at + head, body });
+    if (/(^|\/)(moov|trak|mdia|minf|stbl)$/.test(name)) mp4Boxes(body, base + at + head, `${name}/`, found);
+    at += size;
+  }
+  return found;
+}
+
+test('an MP4 can be written bit by bit, and says where everything is', () => {
+  const mp4 = new Mp4Writer(320, 200), disk = [];
+  const save = () => disk.push(...mp4.take());
+  const pictures = [[1, 1, 1], [2, 2], [3], [4, 4, 4, 4]], sounds = [[101], [102, 102], [103]];
+  const add = (i) => mp4.addPicture(Uint8Array.from(pictures[i]), Math.round((i * 1e6) / 30), i % 2 === 0);
+  add(0);
+  mp4.addSound(Uint8Array.from(sounds[0]));
+  mp4.addSound(Uint8Array.from(sounds[1]));
+  save();
+  add(1);
+  add(2);
+  mp4.addSound(Uint8Array.from(sounds[2]));
+  save();
+  add(3);
+  const start = mp4.finish(200, { description: Uint8Array.of(1, 100, 0, 31), colorSpace: { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false } },
+    { description: Uint8Array.of(0x11, 0x90).buffer, sampleRate: 48000, numberOfChannels: 2 });
+  save();
+  start.data.forEach((byte, i) => { disk[start.at + i] = byte; });
+  const file = Uint8Array.from(disk), boxes = mp4Boxes(file);
+  assert.equal(file.length, mp4.size);
+  assert.deepEqual(Object.keys(boxes).filter((name) => !name.includes('/')), ['ftyp', 'free', 'mdat', 'moov']);
+  const numbers = (name, track) => { const { body } = boxes[`moov/trak/mdia/minf/stbl/${name}`][track]; const v = new DataView(body.buffer, body.byteOffset); return Array.from({ length: body.length / 4 - 1 }, (_, i) => v.getUint32(4 + i * 4)); };
+  // Read every sample back by following the tables, as a player does.
+  const samples = (track) => {
+    const [, , ...sizes] = numbers('stsz', track), [, ...places] = numbers('stco', track), [, ...perChunk] = numbers('stsc', track), out = [];
+    places.forEach((place, i) => {
+      let count = 0;
+      for (let k = 0; k < perChunk.length; k += 3) if (perChunk[k] <= i + 1) count = perChunk[k + 1];
+      for (; count > 0; count--) { const size = sizes[out.length]; out.push([...file.subarray(place, place + size)]); place += size; }
+    });
+    return out;
+  };
+  assert.deepEqual(samples(0), pictures);
+  assert.deepEqual(samples(1), sounds);
+  assert.deepEqual(numbers('stts', 0), [2, 3, 3000, 1, 9000], 'the last picture stays until the end');
+  assert.deepEqual(numbers('stss', 0), [2, 1, 3]);
+  assert.deepEqual(numbers('stts', 1), [1, 3, AAC_FRAME]);
+  assert.equal(new DataView(boxes['moov/mvhd'][0].body.buffer, boxes['moov/mvhd'][0].body.byteOffset).getUint32(16), 200, 'ms');
+
+  const silent = new Mp4Writer(16, 16);
+  silent.addPicture(Uint8Array.of(1), 0, true);
+  silent.finish(10, { description: new Uint8Array(4) });
+  assert.equal(String.fromCharCode(...silent.take()).split('trak').length, 2, 'no sound track');
 });
 
 test('running at startup follows the system', () => {
@@ -1189,5 +1369,40 @@ test('clearing treats and toys leaves the pets, whatever they were doing with th
     assert.ok(!w.carry && !w.items.length, `${what} in the hand`);
     w.released();
     live(1);
+  }
+});
+
+test('an expired drawing leaves the history of what moved with it in step', () => {
+  const s = new Scene(), at = (x) => ({ x, y: 0 });
+  const line = s.add({ type: 'line', a: at(0), b: at(5), width: 1 }, 0, { delay: 10, duration: 10 });
+  const picture = s.add({ type: 'image', a: at(100), b: { x: 200, y: 50 }, width: 0 }, 0);
+  const objs = [line, picture], before = objs.map(snapshot);
+  objs.forEach((o, i) => reshape(o, before[i], 1, 7, 0));
+  s.change(objs, before);
+  s.expire(1000);
+  s.undo(1000);
+  assert.deepEqual(picture.a, at(100));
+  s.redo(1000);
+  assert.deepEqual(picture.a, at(107));
+});
+
+test('a picture on the screen goes in the middle, and keeps its proportions', () => {
+  const page = { width: 1000, height: 500 };
+  assert.deepEqual(centred(200, 100, page, 0), { left: 400, top: 200, right: 600, bottom: 300 });
+  assert.deepEqual(centred(200, 100, page, 28), { left: 428, top: 228, right: 628, bottom: 328 });
+  assert.deepEqual(centred(6000, 1000, page, 0), { left: 200, top: 200, right: 800, bottom: 300 });
+  const box = { left: 100, top: 100, right: 300, bottom: 200 };
+  assert.deepEqual(resized(box, 'se', 200, 100, 24), { left: 100, top: 100, right: 500, bottom: 300 });
+  assert.deepEqual(resized(box, 'nw', 100, 50, 24), { left: 200, top: 150, right: 300, bottom: 200 });
+  assert.deepEqual(resized(box, 'se', -900, -900, 25), { left: 100, top: 100, right: 150, bottom: 125 }, 'not too small');
+});
+
+test('the changelog covers this version, newest first, and says something about each', () => {
+  const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(CHANGELOG[0].version, version, 'add an entry for this version to src/shared/changelog.js');
+  const order = CHANGELOG.map((entry) => entry.version.split('.').reduce((n, part) => n * 1000 + Number(part), 0));
+  assert.deepEqual(order, [...new Set(order)].sort((a, b) => b - a));
+  for (const { version: v, date, title, added = [], better = [], fixed = [] } of CHANGELOG) {
+    assert.ok(title && [...added, ...better, ...fixed].length && !Number.isNaN(Date.parse(date)), v);
   }
 });

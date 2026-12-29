@@ -3,7 +3,7 @@ import {
 } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
-import { copyPng, copyText } from './copy.js';
+import { copyPng, copyText, heldDrawings, holdDrawings } from './copy.js';
 import { newFile } from './files.js';
 import { captureHdrDisplay, captureHdrWindow } from './hdr.js';
 import { REGISTER_URL, deleteFromImgur, uploadToImgur } from './imgur.js';
@@ -98,9 +98,10 @@ export function createScreenshots(host) {
     return { data, width, height: rows, top, scale };
   }
 
-  /** Screenshot an 'area', 'window' or 'screen', or record a 'gif'. */
+  /** Screenshot an 'area', 'window' or 'screen', or record a 'gif' or 'video'. */
   async function start(mode) {
-    if (mode === 'gif' && recorder.active) { recorder.stop(); return; }
+    const recording = mode === 'gif' || mode === 'video';
+    if (recording && recorder.active) { recorder.stop(); return; }
     if (picker) { picker.finish(null); return; } // pressing the shortcut again cancels
     if (busy) return;
     busy = true;
@@ -111,11 +112,11 @@ export function createScreenshots(host) {
       if (mode === 'window') {
         host.stopDrawing();
         result = await pickWindow(here);
-      } else if (mode === 'gif') {
+      } else if (recording) {
         // Drawing goes on: explaining something with a pen is worth recording.
-        const area = await pickArea(await captureDisplays(screen.getAllDisplays()), here, 'gif');
+        const area = await pickArea(await captureDisplays(screen.getAllDisplays()), here, mode);
         host.resumeDrawing();
-        if (area) recorder.start(area);
+        if (area) recorder.start(area, mode);
         return;
       } else {
         // Capture before leaving drawing mode, which would close a whiteboard.
@@ -126,7 +127,7 @@ export function createScreenshots(host) {
       if (result) openEditor(result.image, result.display);
     } catch (err) {
       console.error('Screenshot failed:', err);
-      dialog.showErrorBox(mode === 'gif' ? 'The recording could not be started' : 'The screenshot could not be taken', err.message);
+      dialog.showErrorBox(recording ? 'The recording could not be started' : 'The screenshot could not be taken', err.message);
     } finally {
       busy = false;
     }
@@ -342,7 +343,7 @@ export function createScreenshots(host) {
     const win = pickerWindow(e);
     if (!win) return;
     const { image, display, source } = picker.shots[picker.windows.indexOf(win)];
-    if (picker.purpose === 'gif') { picker.finish({ display, source, box }); return; }
+    if (picker.purpose === 'gif' || picker.purpose === 'video') { picker.finish({ display, source, box }); return; }
     const { width, height } = image.getSize();
     const x = clamp(Math.round(box.x * width), 0, width - 1);
     const y = clamp(Math.round(box.y * height), 0, height - 1);
@@ -382,8 +383,11 @@ export function createScreenshots(host) {
     return { png, copied: await copied, unit };
   });
   ipcMain.handle('shot:copy', async (e, png) => {
-    if (editorOf(e)) await copyPng(Buffer.from(png));
+    if (editorOf(e)) await copyPng(Buffer.from(png), true);
   });
+  // Drawings copied in one editor can be pasted in any other.
+  ipcMain.handle('shot:hold', (e, drawings) => (editorOf(e) ? holdDrawings(drawings) : null));
+  ipcMain.handle('shot:held', (e) => (editorOf(e) ? heldDrawings() : null));
   ipcMain.handle('shot:save', (e, { png, as }) => {
     const entry = editorOf(e);
     return entry ? save(entry, png, as) : { canceled: true };

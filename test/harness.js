@@ -17,7 +17,10 @@ app.setPath('userData', profile);
 /** Stand-in for the clipboard, so tests never touch what the user has copied. */
 export const copies = [];
 if (typeof clipboard.write !== 'function') throw new Error('Electron\'s clipboard API has changed');
+/** Counts copies, as the system does; raise it to act as another app that copies something. */
+export const mark = { count: 0 };
 clipboard.write = async ([item]) => {
+  mark.count++;
   const png = await item.getType('image/png');
   copies.push(nativeImage.createFromBuffer(Buffer.from(await png.arrayBuffer())));
 };
@@ -29,7 +32,7 @@ app.on('browser-window-created', (_e, win) => ignoreMouse.call(win, true));
 
 /** Stand-ins for the network and the link clipboard: tests never go online. */
 export const links = [];
-clipboard.writeText = async (text) => { links.push(text); };
+clipboard.writeText = async (text) => { mark.count++; links.push(text); };
 export const web = { requests: [], answer: null };
 net.fetch = async (url, options) => {
   web.requests.push({ url, ...options });
@@ -38,8 +41,9 @@ net.fetch = async (url, options) => {
 
 /** Stand-ins for copying files and for the recycle bin. */
 export const copiedFiles = [];
-const { fileClipboard } = await import('../src/main/copy.js');
-fileClipboard.write = async (file) => { copiedFiles.push(file); };
+const { clipboardMark, fileClipboard } = await import('../src/main/copy.js');
+clipboardMark.read = () => mark.count;
+fileClipboard.write = async (file) => { mark.count++; copiedFiles.push(file); };
 shell.trashItem = async (file) => { fs.rmSync(file); };
 
 /** NO_HDR=1 tests the ordinary way of capturing on an HDR monitor too. */
@@ -93,6 +97,7 @@ export async function run() {
   });
   await app.whenReady();
   await until(() => it.toolbar?.isVisible(), 'the toolbar');
+  it.store.update({ clearOnExit: false }); // most steps look at drawings after stopping; one tests this setting
   await sleep(500);
   for (const [name, fn] of steps) {
     try { await fn(); console.log('ok  ', name); } catch (err) { failed++; console.log('FAIL', name, '\n    ', err.stack); }

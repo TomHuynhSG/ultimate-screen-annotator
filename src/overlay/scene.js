@@ -14,10 +14,15 @@ export class Scene {
 
   /** `fade` is { delay, duration } in ms, or null to stay until cleared. */
   add(obj, now, fade = null) {
-    Object.assign(obj, { id: this.nextId++, born: now, fade });
-    this.objects.push(obj);
-    this.#record({ type: 'add', objs: [obj] });
+    this.addAll([obj], now, fade);
     return obj;
+  }
+
+  /** Several at once, undone in one step. */
+  addAll(objs, now, fade = null) {
+    for (const o of objs) Object.assign(o, { id: this.nextId++, born: now, fade });
+    this.objects.push(...objs);
+    this.#record({ type: 'add', objs });
   }
 
   clear() {
@@ -91,7 +96,10 @@ export class Scene {
     if (!gone.size) return false;
     this.objects = this.objects.filter((o) => !gone.has(o));
     const prune = (stack) => stack
-      .map((op) => ({ ...op, objs: op.objs.filter((o) => !gone.has(o)) }))
+      .map((op) => {
+        const stay = (list) => list.filter((_, i) => !gone.has(op.objs[i])); // `before` and `after` go with `objs`
+        return { ...op, ...Object.fromEntries(['objs', 'before', 'after'].filter((key) => op[key]).map((key) => [key, stay(op[key])])) };
+      })
       .filter((op) => op.objs.length);
     this.undoStack = prune(this.undoStack);
     this.redoStack = prune(this.redoStack);
@@ -154,14 +162,24 @@ export function trianglePoints({ a, b }) {
 /** `k` is the object's drawing scale: 1 on the screen, more on large screenshots. */
 export const stepRadius = ({ width, k = 1 }) => 13 * k + width * 1.2;
 
-/** Ends of the two short strokes of an arrow's head. */
-export function arrowWings({ a, b, width, k = 1 }) {
-  const angle = Math.atan2(b.y - a.y, b.x - a.x);
-  const length = Math.hypot(b.x - a.x, b.y - a.y);
-  const head = Math.min(length * 0.6, 12 * k + width * 2.6);
-  return [0.5, -0.5].map((side) => ({
-    x: b.x - head * Math.cos(angle + side), y: b.y - head * Math.sin(angle + side),
+const lengthOf = ({ a, b }) => Math.hypot(b.x - a.x, b.y - a.y);
+
+const SOLID = new Set(['solid', 'tapered', 'dot']); // arrows whose head is filled
+
+/** Length of the edges of an arrow's head; two heads must fit on one that points both ways. */
+export const arrowHead = (o) =>
+  Math.min(lengthOf(o) * (o.style === 'double' ? 0.4 : 0.6), 12 * (o.k ?? 1) + o.width * (SOLID.has(o.style) ? 3.6 : 2.6));
+
+/** Radius of the dot some arrows start with. */
+export const arrowDot = (o) => (o.style === 'dot' ? Math.min(lengthOf(o) * 0.3, 3 * (o.k ?? 1) + o.width * 0.9) : 0);
+
+/** The two outer corners of an arrow's head, and then of the head at its start if it points both ways. */
+export function arrowWings(o) {
+  const { a, b } = o, head = arrowHead(o), angle = Math.atan2(b.y - a.y, b.x - a.x);
+  const wings = (tip, direction) => [0.5, -0.5].map((side) => ({
+    x: tip.x - head * Math.cos(direction + side), y: tip.y - head * Math.sin(direction + side),
   }));
+  return [...wings(b, angle), ...(o.style === 'double' ? wings(a, angle + Math.PI) : [])];
 }
 
 const FILLED = new Set(['band', 'blur', 'censor', 'image']);
@@ -176,7 +194,10 @@ export function bounds(o) {
   let points = o.points ?? [o.a, o.b];
   let around = o.width / 2;
   if (FILLED.has(o.type)) around = 0;
-  else if (o.type === 'step') { points = [o.a]; around = stepRadius(o); } else if (o.type === 'arrow') points = [...points, ...arrowWings(o)];
+  else if (o.type === 'step') { points = [o.a]; around = stepRadius(o); } else if (o.type === 'arrow') {
+    const dot = Math.max(0, arrowDot(o) - around);
+    points = [...points, ...arrowWings(o), { x: o.a.x - dot, y: o.a.y - dot }, { x: o.a.x + dot, y: o.a.y + dot }];
+  }
   const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
   for (const { x, y } of points) {
     box.left = Math.min(box.left, x - around);
@@ -211,6 +232,10 @@ function outline(o) {
       return [a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }, a];
     }
     case 'triangle': { const t = trianglePoints(o); return [...t, t[0]]; }
+    case 'arrow': { // around each head
+      const [left, right, ...start] = arrowWings(o);
+      return [...(start.length ? [o.a, ...start] : []), o.a, o.b, left, right, o.b];
+    }
     case 'ellipse': {
       const cx = (o.a.x + o.b.x) / 2, cy = (o.a.y + o.b.y) / 2;
       const rx = Math.abs(o.b.x - o.a.x) / 2, ry = Math.abs(o.b.y - o.a.y) / 2;

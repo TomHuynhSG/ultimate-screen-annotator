@@ -2,11 +2,11 @@
 //   global: works from any app      draw: works only while drawing
 export const TOOLS = [
   'pen', 'highlighter', 'laser', 'arrow', 'line', 'rectangle',
-  'ellipse', 'triangle', 'text', 'step', 'eraser',
+  'ellipse', 'triangle', 'text', 'step', 'emoji', 'eraser',
 ];
 
 /** Tools that make sense on a still picture. */
-export const EDITOR_TOOLS = [...TOOLS.filter((t) => t !== 'laser'), 'emoji', 'image', 'blur', 'censor'];
+export const EDITOR_TOOLS = ['move', ...TOOLS.filter((t) => t !== 'laser'), 'image', 'blur', 'censor'];
 
 export const COLOR_COUNT = 8;
 
@@ -15,6 +15,7 @@ const A = (id, label, group, global, draw) => ({ id, label, group, global, draw 
 export const ACTIONS = [
   A('toggleDraw', 'Start / stop drawing', 'Main', 'Control+Alt+D', null),
   A('exitDraw', 'Stop drawing (back to mouse)', 'Main', null, 'Escape'),
+  A('mouse', 'Use the mouse, and keep the tools ready', 'Main', null, 'O'),
   A('clear', 'Clear everything', 'Main', 'Control+Alt+C', 'C'),
   A('undo', 'Undo', 'Main', 'Control+Alt+Z', 'CommandOrControl+Z'),
   A('redo', 'Redo', 'Main', null, 'CommandOrControl+Shift+Z'),
@@ -25,6 +26,7 @@ export const ACTIONS = [
   A('shotWindow', 'Screenshot a window', 'Screenshots', 'Alt+Shift+2', null),
   A('shotScreen', 'Screenshot the whole screen', 'Screenshots', 'Alt+Shift+3', null),
   A('gifArea', 'Record an area as a GIF', 'Screenshots', 'Alt+Shift+4', null),
+  A('videoArea', 'Record an area as a video', 'Screenshots', 'Alt+Shift+5', null),
 
   A('present', 'Present a window with drawings', 'Presenting', 'Alt+Shift+P', null),
 
@@ -41,10 +43,11 @@ export const ACTIONS = [
   A('triangle', 'Triangle', 'Tools', null, 'G'),
   A('text', 'Text', 'Tools', null, 'T'),
   A('step', 'Numbered marker', 'Tools', null, 'N'),
+  A('emoji', 'Emoji', 'Tools', null, 'M'),
+  A('image', 'Add or move a picture', 'Tools', null, 'I'),
   A('eraser', 'Eraser', 'Tools', null, 'X'),
 
-  A('emoji', 'Emoji', 'Screenshot editor only', null, 'M'),
-  A('image', 'Add or move a picture', 'Screenshot editor only', null, 'I'),
+  A('move', 'Select and move', 'Screenshot editor only', null, 'D'),
   A('blur', 'Blur an area', 'Screenshot editor only', null, 'U'),
   A('censor', 'Black out an area', 'Screenshot editor only', null, 'K'),
 
@@ -61,7 +64,7 @@ export const ACTIONS = [
 ];
 
 /** These do nothing outside the editor, so they get no system-wide shortcut. */
-export const EDITOR_ONLY = new Set(['emoji', 'image', 'blur', 'censor']);
+export const EDITOR_ONLY = new Set(['move', 'blur', 'censor']);
 
 /** Following another app's window has only been built for Windows. */
 export const WINDOWS_ONLY = new Set(['present']);

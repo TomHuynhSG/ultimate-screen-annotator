@@ -1,16 +1,18 @@
 // Building blocks shared by the floating toolbar and the screenshot editor.
-import { ICONS, STEP_ICONS } from './icons.js';
+import { ARROW_ICONS, ICONS, STEP_ICONS } from './icons.js';
 import { actionLabel } from './actions.js';
 import { SIZES } from './config.js';
 import { BARS, shown } from './layout.js';
+import { LOOKS } from './looks.js';
 import { comboText } from './keys.js';
 
 export const button = (id, html = ICONS[id], extra = '') =>
   `<button data-action="${id}" class="${extra}">${html}</button>`;
 export const group = (...items) => `<div class="group">${items.join('')}</div>`;
-const LOOKS = { toggleFade: [ICONS.fade, 'timer'], clear: [ICONS.clear, 'danger'], openSettings: [ICONS.settings] };
+const BUTTONS = { toggleFade: [ICONS.fade, 'timer'], clear: [ICONS.clear, 'danger'], openSettings: [ICONS.settings] };
+const LOOK_ICONS = { step: STEP_ICONS, arrow: ARROW_ICONS };
 /** The button for any action on a toolbar. */
-export const itemButton = (id) => (id.startsWith('color') ? button(id, '<i></i>', 'swatch') : button(id, ...(LOOKS[id] ?? [])));
+export const itemButton = (id) => (id.startsWith('color') ? button(id, '<i></i>', 'swatch') : button(id, ...(BUTTONS[id] ?? [])));
 export const three = (...items) => `<div class="group three">${items.join('')}</div>`;
 export const RULE = '<div class="rule"></div>';
 
@@ -18,11 +20,16 @@ export const sizes = () => three(
   button('thinner', ICONS.minus), '<div class="size" title="Line thickness"><i></i></div>', button('thicker', ICONS.plus),
 );
 
+/** Drawings stay after drawing, so this does too, in the last section. */
+const STAYS = new Set(['clear']);
+
 /** All sections of a bar as the user arranged them, without empty ones. */
 export function sections(bar, layout, { usable = () => true, idle = false } = {}) {
   let html = '';
+  const staying = idle ? BARS[bar].filter((s) => !s.always).flatMap((s) => shown(layout, s.name)).filter((id) => STAYS.has(id)) : [];
   for (const { name, kind, always } of BARS[bar]) {
     const ids = shown(layout, name).filter(usable);
+    if (name === BARS[bar].at(-1).name) ids.unshift(...staying);
     if (!ids.length || (idle && !always)) continue;
     if (kind === 'size') { html += `${shown(layout, 'colours').length ? '' : RULE}${sizes()}`; continue; }
     html += RULE + (ids.length === 3 && name !== 'tools' && kind === 'button' ? three : group)(...ids.map(itemButton));
@@ -40,9 +47,10 @@ export function refresh(root, s, { isMac, tool, scopes, isOn = () => false, tip 
     const id = el.dataset.action;
     const on = id === tool || id === `color${s.colorIndex + 1}` || isOn(id);
     el.classList.toggle('on', on);
-    if (id === 'step' && el.dataset.look !== s.settings.steps.style) {
-      el.dataset.look = s.settings.steps.style;
-      el.innerHTML = STEP_ICONS[el.dataset.look];
+    const look = LOOKS[id] && s.settings[LOOKS[id].setting].style;
+    if (look && el.dataset.look !== look) {
+      el.dataset.look = look;
+      el.innerHTML = LOOK_ICONS[id][look];
     }
     const combos = [...new Set(scopes.map((scope) => shortcuts[id]?.[scope]).filter(Boolean))];
     if (tip) tip(el, combos);

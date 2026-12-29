@@ -13,12 +13,24 @@ export const STEP_ICONS = {
   plain: svg('<path d="M7.500 6.500L10.500 4.300V16M7.500 16h6"/>'),
 };
 
+/** So does the arrow button. */
+export const ARROW_ICONS = {
+  open: svg('<path d="M4 16L16 4M9 4h7v7"/>'),
+  solid: svg('<path d="M4 16l7.500-7.500"/><path d="M16.500 3.500l-2.600 8.200-5.600-5.600z" fill="currentColor"/>'),
+  tapered: svg('<path d="M3.500 16.500l5.600-8.200-1.500-1.500 8.900-3.300-3.300 8.900-1.500-1.500z" fill="currentColor" stroke-width="1"/>'),
+  double: svg('<path d="M4 16L16 4M10 4h6v6M4 10v6h6"/>'),
+  dot: svg('<path d="M5 15l6.500-6.500"/><path d="M16.500 3.500l-2.600 8.200-5.600-5.600z" fill="currentColor"/><circle cx="5" cy="15" r="1.800" fill="currentColor"/>'),
+  dashed: svg('<path d="M4 16l1.500-1.500M8.800 11.200l1.700-1.700M13 7l3-3M9 4h7v7"/>'),
+};
+
 export const ICONS = {
+  stop: svg('<path d="M5.500 5.500l9 9M14.500 5.500l-9 9"/>'),
   mouse: svg('<path d="M5 3l10.500 6.200-4.700 1.300-2.300 4.500z"/>'),
+  move: svg('<path d="M10 3v14M3 10h14M8 5l2-2 2 2M8 15l2 2 2-2M5 8l-2 2 2 2M15 8l2 2-2 2"/>'),
   pen: svg('<path d="M4 16l.8-3.500L13.500 3.800l2.700 2.700-8.700 8.700z"/><path d="M11.700 5.600l2.700 2.700"/>'),
   highlighter: svg('<path d="M7 11.500l6.500-7.500 3 2.600-6.600 7.400z"/><path d="M7 11.500l-1.500 3 1.200 1 3.200-1.500"/><path d="M3 17.500h14" stroke-width="2.200" opacity=".55"/>'),
   laser: svg('<circle cx="10" cy="10" r="2.400" fill="currentColor"/><path d="M10 3v2M10 15v2M3 10h2M15 10h2M5 5l1.400 1.400M13.600 13.600L15 15M15 5l-1.400 1.400M6.400 13.600L5 15"/>'),
-  arrow: svg('<path d="M4 16L16 4M9 4h7v7"/>'),
+  arrow: ARROW_ICONS.open,
   line: svg('<path d="M4 16L16 4"/>'),
   rectangle: svg('<rect x="3" y="5" width="14" height="10" rx="1"/>'),
   ellipse: svg('<ellipse cx="10" cy="10" rx="7" ry="5.500"/>'),
@@ -40,6 +52,9 @@ export const ICONS = {
   shotWindow: svg('<rect x="3" y="4" width="14" height="12" rx="1.500"/><path d="M3 7.500h14M5.500 5.800h.01M7.500 5.800h.01"/>'),
   shotScreen: svg('<rect x="2.500" y="4" width="15" height="10" rx="1"/><path d="M7 17h6M10 14v3"/>'),
   gifArea: svg('<path d="M3 7V4a1 1 0 011-1h3M13 3h3a1 1 0 011 1v3M17 13v3a1 1 0 01-1 1h-3M7 17H4a1 1 0 01-1-1v-3"/><circle cx="10" cy="10" r="3" fill="currentColor"/>'),
+  videoArea: svg('<rect x="2.500" y="5" width="10.500" height="10" rx="1.500"/><path d="M13 9l4.500-2.500v7L13 11z" fill="currentColor"/>'),
+  sound: svg('<path d="M3 8v4h2.500L9.500 15.500v-11L5.500 8z" fill="currentColor"/><path d="M12.500 7.500a3.500 3.500 0 010 5M14.700 5.300a6.600 6.600 0 010 9.400"/>'),
+  muted: svg('<path d="M3 8v4h2.500L9.500 15.500v-11L5.500 8z" fill="currentColor"/><path d="M12.500 8l4 4M16.500 8l-4 4"/>'),
   fade: svg('<circle cx="10" cy="10.500" r="6.500"/><path d="M10 7v3.500l2.300 1.500M8 2.500h4"/>'),
   settings: svg('<path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/>'),
   pets: svg('<path d="M10 9.500c-2.300 0-4.500 2.400-4.500 4.500 0 1.500 1 2.300 2.300 2.300.9 0 1.400-.5 2.200-.5s1.300.5 2.200.5c1.300 0 2.300-.8 2.300-2.300 0-2.100-2.200-4.500-4.500-4.500z" fill="currentColor"/><path d="M3.700 9.300v.4M7.600 5.300v.5M12.400 5.300v.5M16.300 9.300v.4" stroke-width="3"/>'),

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+<title>Emoji</title>
+<link rel="stylesheet" href="../shared/emoji-panel.css">
+<link rel="stylesheet" href="emoji.css">
+</head>
+<body>
+<div id="emoji" role="group" aria-label="Choose an emoji" hidden>
+  <input id="emoji-search" type="search" aria-label="Search emoji" spellcheck="false" autocomplete="off">
+  <div id="emoji-list"></div>
+  <p>Then click the screen to place it, or drag to make it bigger.</p>
+</div>
+<script type="module" src="emoji.js"></script>
+</body>
+</html>

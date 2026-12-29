@@ -1,27 +1,33 @@
-// Extra pictures in the screenshot editor: adding, moving, resizing and lining them up.
-import { bounds, reshape, snapshot } from '../overlay/scene.js';
-import { around, belongs, beside, firstPlace, matched, snapped } from './arrange.js';
+// Selecting in the screenshot editor. The move tool takes hold of any drawing or added picture,
+// to move, copy or delete it. The picture tool adds pictures, resizes them and lines them up.
+import { bounds, hits, reshape, snapshot } from '../overlay/scene.js';
+import { around, belongs, beside, firstPlace, matched, next, pasted, resized, snapped } from './arrange.js';
 
 const $ = (id) => document.getElementById(id);
 const SMALLEST = 24; // CSS pixels
+const REACH = [3, 8]; // CSS pixels: how far off a drawing can be grabbed, a precise hit first
+const PASTE_STEP = 18; // CSS pixels between a drawing and its pasted copy
 
 /**
  * view():     { zoom, topLeft } of the page on screen
  * main():     the screenshot's own box
- * active():   the picture tool is chosen
- * choose():   choose it
- * moving():   the pictures are being moved: show it, but keep the view still
+ * tool():     the tool in use
+ * choose(id): choose another one
+ * shot:       hold() and held(), for copied drawings
+ * moving():   something is being moved: show it, but keep the view still
  * changed():  a change is finished
  * say(message, problem)
  */
-export function createImages({ scene, unit, view, main, active, choose, moving, changed, say }) {
+export function createImages({ scene, unit, view, main, tool, choose, shot, moving, changed, say }) {
   const live = $('live'), frame = $('frame'), bar = $('image-bar'), file = $('image-file');
   let selected = null;
   let drag = null; // { corner, x, y, before, box, objs }
 
-  const images = () => scene.objects.filter((o) => o.type === 'image');
+  const images = () => scene.objects.filter(isImage);
   const boxesBut = (image) => [main(), ...images().filter((o) => o !== image).map(bounds)];
   const gap = () => Math.round(12 * unit());
+  const isImage = (o) => o.type === 'image';
+  const active = () => tool() === 'image' || tool() === 'move';
 
   // ------------------------------------------------------------- adding
 
@@ -31,7 +37,7 @@ export function createImages({ scene, unit, view, main, active, choose, moving, 
       let image;
       try { image = await createImageBitmap(f); } catch { say(`"${f.name}" is not a picture this app can open`, true); continue; }
       const box = firstPlace(image.width, image.height, boxesBut(null), gap());
-      choose();
+      choose('image');
       selected = scene.add({
         type: 'image', image, a: { x: box.left, y: box.top }, b: { x: box.right, y: box.bottom }, width: 0, color: '#808080',
       }, performance.now());
@@ -44,13 +50,53 @@ export function createImages({ scene, unit, view, main, active, choose, moving, 
 
   const filesIn = (data) => [...(data?.files ?? [])];
 
-  document.addEventListener('paste', (e) => {
+  document.addEventListener('paste', async (e) => {
     if (e.target.closest?.('input, textarea') || document.querySelector('dialog[open]')) return;
     e.preventDefault();
-    const files = filesIn(e.clipboardData);
-    if (files.length) add(files);
+    const files = filesIn(e.clipboardData); // gone once this event is over
+    const drawings = await shot.held();
+    if (drawings) await paste(drawings);
+    else if (files.length) await add(files);
     else say('There is no picture on the clipboard to paste', true);
   });
+
+  // ---------------------------------------------- copying and pasting drawings
+
+  /** Copy what the move tool has selected; a picture takes the drawings on it along. False if nothing is. */
+  function copy() {
+    if (tool() !== 'move' || !selected) return false;
+    finish();
+    const what = isImage(selected) ? 'picture' : 'drawing';
+    Promise.all(together(selected).map(packed)).then(shot.hold).then(
+      () => say(`Copied this ${what}, ready to paste. To copy everything, press Esc first`),
+      (err) => say(`Could not copy: ${err.message}`, true),
+    );
+    return true;
+  }
+
+  /** Pictures travel between windows as PNG files. */
+  async function packed(o) {
+    if (!isImage(o)) return o;
+    const canvas = new OffscreenCanvas(o.image.width, o.image.height);
+    canvas.getContext('2d').drawImage(o.image, 0, 0);
+    return { ...o, image: new Uint8Array(await (await canvas.convertToBlob()).arrayBuffer()) };
+  }
+
+  /** `times`: how often these were pasted, so that copies do not hide each other. */
+  async function paste({ drawings: objs, times }) {
+    for (const o of objs) if (isImage(o)) o.image = await createImageBitmap(new Blob([o.image]));
+    const [first] = objs, box = bounds(first);
+    const page = around([main(), ...scene.objects.map(bounds)]);
+    // A picture on top of its original would take along the drawings on that one when moved.
+    const to = isImage(first) ? next(box, boxesBut(null), gap()) : pasted(box, (times * PASTE_STEP) / view().zoom, page);
+    put(objs, objs.map(snapshot), box, to);
+    if (tool() !== 'move') choose('move');
+    finish();
+    scene.addAll(objs, performance.now());
+    selected = first;
+    changed();
+    show();
+  }
 
   let inside = 0; // dragenter and dragleave come in pairs for every element passed
   const isFiles = (e) => e.dataTransfer?.types.includes('Files') && !document.querySelector('dialog[open]');
@@ -69,10 +115,11 @@ export function createImages({ scene, unit, view, main, active, choose, moving, 
 
   // ------------------------------------------------- moving and resizing
 
-  /** The picture and every drawing on it. */
+  /** What moves as one: a drawing by itself, or a picture and every drawing on it. */
   function together(image) {
+    if (!isImage(image)) return [image];
     const box = bounds(image), others = boxesBut(image);
-    return [image, ...scene.objects.filter((o) => o.type !== 'image' && belongs(bounds(o), box, others))];
+    return [image, ...scene.objects.filter((o) => !isImage(o) && belongs(bounds(o), box, others))];
   }
 
   function put(objs, before, from, to) {
@@ -104,17 +151,8 @@ export function createImages({ scene, unit, view, main, active, choose, moving, 
     let to;
     if (!corner) {
       to = { left: box.left + dx, right: box.right + dx, top: box.top + dy, bottom: box.bottom + dy };
-      if (!e.altKey) to = snapped(to, boxesBut(selected), gap(), 8 / zoom);
-    } else { // keep the proportions, and the opposite corner in place
-      const w = box.right - box.left, h = box.bottom - box.top;
-      const west = corner.includes('w'), north = corner.includes('n');
-      const grown = ((west ? -dx : dx) * w + (north ? -dy : dy) * h) / (w * w + h * h);
-      const k = Math.max(SMALLEST / zoom / Math.min(w, h), 1 + grown);
-      to = {
-        left: west ? box.right - w * k : box.left, right: west ? box.right : box.left + w * k,
-        top: north ? box.bottom - h * k : box.top, bottom: north ? box.bottom : box.top + h * k,
-      };
-    }
+      if (isImage(selected) && !e.altKey) to = snapped(to, boxesBut(selected), gap(), 8 / zoom);
+    } else to = resized(box, corner, dx, dy, SMALLEST / zoom);
     put(drag.objs, drag.before, box, to);
     moving();
     show();
@@ -130,17 +168,26 @@ export function createImages({ scene, unit, view, main, active, choose, moving, 
     return true;
   }
 
-  const imageAt = (e) => {
+  /** The drawing or picture under the mouse, or null. */
+  function thingAt(e) {
     const { zoom, topLeft } = view(), r = live.getBoundingClientRect();
-    const x = (e.clientX - r.left) / zoom + topLeft.x, y = (e.clientY - r.top) / zoom + topLeft.y;
-    return images().findLast((o) => { const b = bounds(o); return x >= b.left && x <= b.right && y >= b.top && y <= b.bottom; });
-  };
+    const p = { x: (e.clientX - r.left) / zoom + topLeft.x, y: (e.clientY - r.top) / zoom + topLeft.y };
+    const within = (o) => { const b = bounds(o); return p.x >= b.left && p.x <= b.right && p.y >= b.top && p.y <= b.bottom; };
+    if (tool() === 'move') {
+      for (const reach of REACH) {
+        const drawing = scene.objects.findLast((o) => hits(o, p, reach / zoom));
+        if (drawing) return drawing;
+      }
+      if (selected && within(selected)) return selected; // also by the empty middle of a shape
+    }
+    return images().findLast(within) ?? null;
+  }
   live.addEventListener('pointerdown', (e) => {
     if (!active() || e.button !== 0) return;
-    selected = imageAt(e) ?? null;
+    selected = thingAt(e);
     if (selected) begin(e, null); else show();
   });
-  live.addEventListener('pointermove', (e) => { if (active()) live.style.cursor = imageAt(e) ? 'move' : 'default'; });
+  live.addEventListener('pointermove', (e) => { if (active()) live.style.cursor = thingAt(e) ? 'move' : 'default'; });
   frame.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     if (e.button === 0 && selected) begin(e, e.target.dataset.corner ?? null);
@@ -152,7 +199,7 @@ export function createImages({ scene, unit, view, main, active, choose, moving, 
   // ----------------------------------------------------------- the buttons
 
   function remove() {
-    if (!selected) return false;
+    if (!selected || drag) return false;
     const gone = together(selected);
     selected = null;
     scene.beginErase();
@@ -175,12 +222,14 @@ export function createImages({ scene, unit, view, main, active, choose, moving, 
   function show() {
     if (selected && !scene.objects.includes(selected)) selected = null;
     const on = active();
-    if (!on) selected = null;
-    bar.hidden = !on;
+    if (!on || (selected && tool() === 'image' && !isImage(selected))) selected = null;
+    bar.hidden = tool() !== 'image';
     for (const el of bar.querySelectorAll('.arrange')) el.hidden = !selected;
     $('image-hint').hidden = Boolean(selected);
     frame.hidden = !selected;
     if (!selected) return;
+    frame.classList.toggle('drawing', !isImage(selected)); // no corners
+    frame.classList.toggle('through', tool() === 'move' && !drag); // to reach what is inside it
     const { zoom, topLeft } = view(), b = bounds(selected);
     Object.assign(frame.style, {
       left: `${(b.left - topLeft.x) * zoom}px`, top: `${(b.top - topLeft.y) * zoom}px`,
@@ -190,6 +239,7 @@ export function createImages({ scene, unit, view, main, active, choose, moving, 
 
   return {
     show,
+    copy,
     remove,
     settle: () => finish(),
     dragging: () => Boolean(drag?.moved),

@@ -38,6 +38,8 @@ contextBridge.exposeInMainWorld('annotator', {
   shot: {
     get: () => ipcRenderer.invoke('shot:get'),
     copy: (png) => ipcRenderer.invoke('shot:copy', png),
+    hold: (drawings) => ipcRenderer.invoke('shot:hold', drawings),
+    held: () => ipcRenderer.invoke('shot:held'),
     save: (png, as) => ipcRenderer.invoke('shot:save', { png, as }),
     showFile: () => ipcRenderer.send('shot:show-file'),
     dirty: (dirty) => ipcRenderer.send('shot:dirty', dirty),
@@ -46,6 +48,23 @@ contextBridge.exposeInMainWorld('annotator', {
     onSaveAndClose: on('shot:save-and-close'),
   },
 
+  emoji: {
+    ready: () => ipcRenderer.send('emoji:ready'),
+    onOpen: on('emoji:open'),
+    choose: (emoji) => ipcRenderer.send('emoji:choose', emoji),
+    close: () => ipcRenderer.send('emoji:close'),
+  },
+
+  // pictures on the screen and on the boards
+  picture: {
+    onStart: on('picture:start'),
+    onAdd: on('picture:add'),
+    choose: () => ipcRenderer.send('picture:choose'),
+    use: (use) => ipcRenderer.send('picture:use', use),
+    problem: (message) => ipcRenderer.send('picture:problem', message),
+  },
+
+  // recording an area, as a GIF or as a video
   gif: {
     // the bar shown while recording
     job: () => ipcRenderer.invoke('gif:job'),
@@ -53,6 +72,7 @@ contextBridge.exposeInMainWorld('annotator', {
     stop: () => ipcRenderer.send('gif:stop'),
     discard: () => ipcRenderer.send('gif:discard'),
     onStop: on('gif:stop'),
+    write: (part) => ipcRenderer.send('gif:write', part), // of a video, while it is made
     done: (gif) => ipcRenderer.send('gif:done', gif),
     failed: (message) => ipcRenderer.send('gif:failed', message),
     // the finished recording

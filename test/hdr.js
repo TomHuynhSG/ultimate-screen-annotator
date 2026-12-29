@@ -1,8 +1,9 @@
 // Colours on an HDR monitor: another app's window with something HDR in it, and our own
 // whiteboard. Needs Windows with HDR turned on; otherwise there is nothing to test.
-import { desktopCapturer, screen } from 'electron';
+import { BrowserWindow, desktopCapturer, screen } from 'electron';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { copies, drag, it, js, key, profile, run, sleep, step, until } from './harness.js';
@@ -106,6 +107,44 @@ step('GIF: an HDR window keeps its colours', async () => {
   console.log(`   ${row}`);
   assert.ok(row && near(row, GREYS, 2), `got ${row}`);
   win.close();
+});
+
+step('video: an HDR window keeps its colours, also with sound', async () => {
+  if (!hdr) return;
+  const { recorder } = it.screenshots;
+  it.store.update({ video: { sound: true } });
+  it.runAction('videoArea');
+  const pick = await until(() => it.screenshots.picker?.windows.find((w) => w.isVisible()
+    && w.getBounds().x === display.bounds.x && w.getBounds().y === display.bounds.y), 'the area picker');
+  await sleep(200);
+  const [x, y] = [SPOT.x - display.bounds.x, SPOT.y - display.bounds.y];
+  await drag(pick, [x, y], [x + 50, y + 50], [x + 620, y + 420]).catch(() => {});
+  await until(() => recorder.bar?.isVisible() && js(recorder.bar, `document.querySelector('#size').textContent !== ''`), 'the first picture');
+  await sleep(1500);
+  it.runAction('videoArea');
+  const win = await until(() => recorder.viewers()[0], 'the result');
+  await until(() => win.isVisible() && js(win, `document.querySelector('#video').readyState >= 2`), 'the video');
+  const { file, frames, time, soundless } = await js(win, `annotator.gif.get().then(({ file, frames, time, soundless }) => ({ file, frames, time, soundless }))`);
+  if (process.env.SHOTS) fs.copyFileSync(file, path.join(process.env.SHOTS, 'video-hdr.mp4')); // to look at
+  const player = new BrowserWindow({ show: false, webPreferences: { backgroundThrottling: false } });
+  await player.loadURL('data:text/html,<title>player</title>');
+  const { data, width, height } = await js(player, `(async () => {
+    const video = document.createElement('video');
+    video.src = 'data:video/mp4;base64,${fs.readFileSync(file).toString('base64')}';
+    await new Promise((ok, bad) => { video.onloadeddata = ok; video.onerror = () => bad(new Error(video.error.message)); });
+    await new Promise((ok) => { video.onseeked = ok; video.currentTime = 1; });
+    const ctx = new OffscreenCanvas(video.videoWidth, video.videoHeight).getContext('2d');
+    // Right after seeking there may not be a picture yet.
+    do { await new Promise((ok) => setTimeout(ok, 20)); ctx.drawImage(video, 0, 0); } while (!ctx.getImageData(0, 0, 1, 1).data[3]);
+    const { data, width, height } = ctx.getImageData(0, 0, video.videoWidth, video.videoHeight);
+    return { data, width, height };
+  })()`);
+  player.destroy();
+  const row = greysIn([data, width, height], display.scaleFactor);
+  console.log(`   ${row}; ${(frames / time * 1000).toFixed(1)} per second${soundless ? ', no sound' : ''}`);
+  assert.ok(row && near(row, GREYS, 4), `got ${row}`);
+  win.close();
+  await until(() => !recorder.viewers()[0], 'the result to close');
 });
 
 /** What a call app such as Teams gets when it shares this window. */

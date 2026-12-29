@@ -1,15 +1,21 @@
-// Recording a part of the screen as a GIF: the outline and small bar shown meanwhile,
-// and the window with the result. The pictures are taken and packed in src/gif/worker.js.
-import { BrowserWindow, dialog, ipcMain, nativeImage, shell } from 'electron';
+// Recording a part of the screen as a GIF or a video: the outline and small bar shown meanwhile,
+// and the window with the result. The pictures are taken and packed in src/gif/worker.js and
+// src/video/worker.js.
+import { BrowserWindow, dialog, ipcMain, nativeImage, powerSaveBlocker, shell } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { copyFile } from './copy.js';
 import { newFile } from './files.js';
 import { recordHdr } from './hdr.js';
 
-const LIMIT = 120_000;  // GIFs get very large, so do not let a forgotten one run on
+/** `limit` is in ms. GIFs get very large; a video goes to disk while it is made, but a forgotten one should not fill it. */
+const KINDS = {
+  gif: { extension: 'gif', name: 'GIF image', limit: 120_000 },
+  video: { extension: 'mp4', name: 'MP4 video', limit: 3 * 3600_000 },
+};
 const EDGE = 3;         // thickness of the outline
-const BAR = { width: 300, height: 56 };
+const BAR = { width: 330, height: 56 };
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
 
 /** Under the recorded area, or above it, or else inside it. */
@@ -26,8 +32,41 @@ function barPlace(region, area) {
   };
 }
 
+/**
+ * A video on its way to disk. It has another name until it is complete. Writes happen at once,
+ * about one per second, so they are always in order and nothing is left to do when quitting.
+ */
+function createFile(settings, extension) {
+  const file = newFile(settings, 'Recording', extension), unfinished = `${file}.part`;
+  const handle = fs.openSync(unfinished, 'wx');
+  let size = 0;
+  return {
+    write(data, start) {
+      const put = (bytes, at) => {
+        for (let done = 0; done < bytes.length;) done += fs.writeSync(handle, bytes, done, bytes.length - done, at + done);
+      };
+      put(Buffer.from(data), size);
+      size += data.byteLength;
+      if (start) put(start.data, start.at);
+    },
+    keep() {
+      fs.closeSync(handle);
+      fs.renameSync(unfinished, file);
+      return file;
+    },
+    discard() {
+      try {
+        fs.closeSync(handle);
+        fs.rmSync(unfinished);
+      } catch (err) {
+        console.error('Could not remove the unfinished recording:', err);
+      }
+    },
+  };
+}
+
 export function createRecorder(host) {
-  let now = null;             // { job, display, bar, outline, hdr } while recording
+  let now = null;             // { kind, job, display, bar, outline, hdr, file, awake } while recording
   const viewers = new Map();  // webContents id -> { win, file, copied, info, focused, asking }
 
   // ------------------------------------------------------------- recording
@@ -50,8 +89,10 @@ export function createRecorder(host) {
     return win;
   }
 
-  /** `box` is the part of the display to record, in fractions of it. */
-  function start({ display, source, box }) {
+  /** `box` is the part of the display to record, in fractions of it; `kind` is 'gif' or 'video'. */
+  function start({ display, source, box }, kind) {
+    const { fps, sound = false } = host.settings()[kind];
+    const file = kind === 'video' ? createFile(host.settings(), KINDS.video.extension) : null;
     const { bounds, workArea } = display;
     const x = Math.floor(bounds.x + box.x * bounds.width), y = Math.floor(bounds.y + box.y * bounds.height);
     const region = {
@@ -71,11 +112,19 @@ export function createRecorder(host) {
     const bar = floatingWindow(barPlace(region, workArea), 'gif', 'record.html');
     bar.once('ready-to-show', () => { bar.showInactive(); raise(); });
     bar.webContents.on('render-process-gone', () => { if (now?.bar === bar) fail('The recording stopped unexpectedly.'); });
-    now = { job: { source, box, fps: host.settings().gif.fps, limit: LIMIT }, display, bar, outline };
+    now = {
+      kind,
+      job: { kind, source, box, fps, sound: sound && process.platform === 'win32', limit: KINDS[kind].limit },
+      display,
+      bar,
+      outline,
+      file,
+      awake: kind === 'video' ? powerSaveBlocker.start('prevent-display-sleep') : null,
+    };
     host.changed();
   }
 
-  /** Finish: the bar answers with the GIF. */
+  /** Finish: the bar answers with the GIF, or with the last part of the video. */
   function stop() { now?.bar.webContents.send('gif:stop'); }
 
   function end() {
@@ -83,6 +132,8 @@ export function createRecorder(host) {
     now = null;
     if (!was) return;
     was.hdr?.close();
+    was.file?.discard();
+    if (was.awake !== null) powerSaveBlocker.stop(was.awake);
     for (const win of [was.bar, was.outline]) if (!win.isDestroyed()) win.destroy();
     host.changed();
   }
@@ -98,12 +149,17 @@ export function createRecorder(host) {
   }
 
   async function finished({ data, ...info }) {
-    const { display } = now;
+    const { display, kind, file: video } = now;
+    now.file = null; // not to be thrown away
     end();
     try {
-      const file = newFile(host.settings(), 'Recording', 'gif');
+      if (video) {
+        view(video.keep(), { ...info, kind }, display);
+        return;
+      }
+      const file = newFile(host.settings(), 'Recording', KINDS.gif.extension);
       await fs.promises.writeFile(file, Buffer.from(data));
-      view(file, { ...info, bytes: data.byteLength }, display);
+      view(file, { ...info, kind, bytes: data.byteLength }, display);
     } catch (err) {
       dialog.showErrorBox('The recording could not be saved', err.message);
     }
@@ -156,7 +212,7 @@ export function createRecorder(host) {
     entry.asking = true;
     try {
       const { canceled, filePath } = await dialog.showSaveDialog(entry.win, {
-        defaultPath: entry.file, filters: [{ name: 'GIF image', extensions: ['gif'] }],
+        defaultPath: entry.file, filters: [{ name: KINDS[entry.info.kind].name, extensions: [KINDS[entry.info.kind].extension] }],
       });
       if (canceled || !filePath) return { canceled: true };
       if (path.resolve(filePath) !== path.resolve(entry.file)) await fs.promises.copyFile(entry.file, filePath);
@@ -185,12 +241,23 @@ export function createRecorder(host) {
   ipcMain.handle('gif:picture', (e) => (isBar(e) ? now.hdr?.next() : null));
   ipcMain.on('gif:stop', (e) => { if (isBar(e)) stop(); });
   ipcMain.on('gif:discard', (e) => { if (isBar(e)) end(); });
+  ipcMain.on('gif:write', (e, { data, start: first }) => {
+    if (!isBar(e) || !now.file) return;
+    try {
+      now.file.write(data, first);
+    } catch (err) {
+      fail(err.message); // such as a full disk
+    }
+  });
   ipcMain.on('gif:done', (e, gif) => { if (isBar(e)) finished(gif); });
   ipcMain.on('gif:failed', (e, message) => { if (isBar(e)) fail(message); });
 
   ipcMain.handle('gif:get', async (e) => {
     const entry = viewerOf(e);
-    return entry && { ...entry.info, data: await fs.promises.readFile(entry.file), file: entry.file, copied: await entry.copied };
+    if (!entry) return null;
+    // A video can be very large, so the window plays it from disk.
+    const picture = entry.info.kind === 'gif' ? { data: await fs.promises.readFile(entry.file) } : { url: pathToFileURL(entry.file).href };
+    return { ...entry.info, ...picture, file: entry.file, copied: await entry.copied };
   });
   ipcMain.handle('gif:copy', (e) => (viewerOf(e) ? copy(viewerOf(e)) : { error: '' }));
   ipcMain.handle('gif:save-as', (e) => (viewerOf(e) ? saveAs(viewerOf(e)) : { canceled: true }));
@@ -219,6 +286,7 @@ export function createRecorder(host) {
     stop,
     raise,
     get active() { return Boolean(now); },
+    get kind() { return now?.kind ?? null; },
     get bar() { return now?.bar ?? null; },
     get outline() { return now?.outline ?? null; },
     viewers: () => [...viewers.values()].map((v) => v.win),

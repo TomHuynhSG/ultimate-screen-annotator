@@ -1,7 +1,7 @@
 {
   "name": "ultimate-screen-annotator",
   "productName": "Ultimate Screen Annotator",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "description": "Draw on your screen and annotate screenshots while you present, teach or explain.",
   "author": "Ultimate Screen Annotator",
   "license": "MIT",
@@ -11,10 +11,11 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test test/unit.test.js test/projects.test.js",
-    "test:app": "npm run test:drawing && npm run test:screenshots && npm run test:recording && npm run test:hdr && npm run test:pets",
+    "test:app": "npm run test:drawing && npm run test:screenshots && npm run test:recording && npm run test:video && npm run test:hdr && npm run test:pets",
     "test:drawing": "electron test/drawing.js",
     "test:screenshots": "electron test/screenshots.js",
     "test:recording": "electron test/recording.js",
+    "test:video": "electron test/video.js",
     "test:hdr": "electron test/hdr.js",
     "test:pets": "electron test/pets.js",
     "icons": "electron scripts/make-icons.js",

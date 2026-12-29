@@ -17,12 +17,22 @@ export function beside(box, others, side, gap) {
   return at(all.left, all.top - gap - h, w, h);
 }
 
-/** A new picture: on the right, or below something very wide. Shrunk if it is the bigger one. */
+const isVeryWide = (box) => wide(box) > high(box) * 2;
+
+/** A picture as it is: on the right of all others, or below something very wide. */
+export const next = (box, others, gap) => beside(box, others, isVeryWide(around(others)) ? 'below' : 'right', gap);
+
+/** A new picture. Shrunk if it is the bigger one. */
 export function firstPlace(width, height, others, gap) {
-  const all = around(others);
-  const below = wide(all) > high(all) * 2;
+  const all = around(others), below = isVeryWide(all);
   const zoom = Math.min(1, below ? wide(all) / width : high(all) / height);
-  return beside(at(0, 0, width * zoom, height * zoom), others, below ? 'below' : 'right', gap);
+  return next(at(0, 0, width * zoom, height * zoom), others, gap);
+}
+
+/** A pasted drawing: a little away from the original, or in the middle if that is nowhere near this page. */
+export function pasted(box, step, page) {
+  const w = wide(box), h = high(box), to = at(box.left + step, box.top + step, w, h);
+  return shared(to, page) ? to : at((page.left + page.right - w) / 2, (page.top + page.bottom - h) / 2, w, h);
 }
 
 /** Same height or width as the screenshot, growing away from it. */
@@ -32,6 +42,21 @@ export function matched(box, main, what) {
   const left = box.right <= main.left ? box.right - w : box.left;
   const top = box.bottom <= main.top ? box.bottom - h : box.top;
   return at(left, top, w, h);
+}
+
+/** A picture on the screen: in the middle, smaller if it would fill more than 60%, and `step` pixels further for the next ones. */
+export function centred(width, height, page, step) {
+  const k = Math.min(1, (page.width * 0.6) / width, (page.height * 0.6) / height);
+  return at((page.width - width * k) / 2 + step, (page.height - height * k) / 2 + step, width * k, height * k);
+}
+
+/** A box with one corner dragged. Its proportions stay, and so does the opposite corner. */
+export function resized(box, corner, dx, dy, smallest) {
+  const w = wide(box), h = high(box);
+  const west = corner.includes('w'), north = corner.includes('n');
+  const grown = ((west ? -dx : dx) * w + (north ? -dy : dy) * h) / (w * w + h * h);
+  const k = Math.max(smallest / Math.min(w, h), 1 + grown);
+  return at(west ? box.right - w * k : box.left, north ? box.bottom - h * k : box.top, w * k, h * k);
 }
 
 /** Pull a moved box into line with the others when it comes within `reach`. */

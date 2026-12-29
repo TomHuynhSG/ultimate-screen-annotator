@@ -1,23 +1,31 @@
-import { GIF_RATES } from '../shared/config.js';
+import { GIF_RATES, VIDEO_RATES } from '../shared/config.js';
+import { ICONS } from '../shared/icons.js';
 
-const { picker, onState, ready, updateSettings } = window.annotator;
+const { isMac, picker, onState, ready, updateSettings } = window.annotator;
 const $ = (id) => document.getElementById(id);
 const canvas = $('picture'), box = $('box'), size = $('size');
-const recording = new URLSearchParams(location.search).get('for') === 'gif';
+const RATES = { gif: GIF_RATES, video: VIDEO_RATES };
+const purpose = new URLSearchParams(location.search).get('for'); // 'gif' or 'video' when recording
 let start = null;
 let rect = null;
 
-if (recording) {
-  const rates = $('rates');
+if (RATES[purpose]) {
+  const rates = $('rates'), sound = $('sound');
   $('help').textContent = 'Drag over the area to record. Esc to cancel.';
-  rates.innerHTML = `${GIF_RATES.map((fps) => `<button data-fps="${fps}">${fps}</button>`).join('')}<span>frames per second</span>`;
+  rates.innerHTML = `${RATES[purpose].map((fps) => `<button data-fps="${fps}">${fps}</button>`).join('')}<span>frames per second</span>`;
   rates.hidden = false;
   rates.addEventListener('click', (e) => {
     const { fps } = e.target.dataset;
-    if (fps) updateSettings({ gif: { fps: Number(fps) } }); // comes back below, on every screen
+    if (fps) updateSettings({ [purpose]: { fps: Number(fps) } }); // comes back below, on every screen
   });
+  sound.hidden = purpose !== 'video' || isMac; // see recorder.js
+  sound.addEventListener('click', () => updateSettings({ video: { sound: sound.getAttribute('aria-pressed') !== 'true' } }));
   onState(({ settings }) => {
-    for (const b of rates.querySelectorAll('button')) b.setAttribute('aria-pressed', Number(b.dataset.fps) === settings.gif.fps);
+    const { sound: on } = settings.video;
+    sound.setAttribute('aria-pressed', on);
+    sound.innerHTML = `${on ? ICONS.sound : ICONS.muted}<span>${on ? 'With sound' : 'No sound'}</span>`;
+    sound.title = on ? 'Records what your computer plays. Click to record without sound.' : 'Click to record what your computer plays.';
+    for (const b of rates.querySelectorAll('button')) b.setAttribute('aria-pressed', Number(b.dataset.fps) === settings[purpose].fps);
   });
   ready();
 }
@@ -50,7 +58,7 @@ function reset() {
 
 window.addEventListener('pointerdown', (e) => {
   if (e.button === 2) { picker.cancel(); return; }
-  if (e.button !== 0 || e.target.closest('#rates')) return;
+  if (e.button !== 0 || e.target.closest('#rates, #sound')) return;
   document.documentElement.setPointerCapture(e.pointerId);
   start = { x: e.clientX, y: e.clientY };
   box.hidden = false;

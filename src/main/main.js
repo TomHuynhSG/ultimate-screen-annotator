@@ -1,18 +1,21 @@
 import {
   app, BrowserWindow, Menu, Notification, Tray, dialog, globalShortcut, ipcMain, nativeImage, screen, shell,
 } from 'electron';
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Store } from './store.js';
 import { PRESENTER_TITLE, createPresenter } from './presenter.js';
 import { createPets } from './pets.js';
+import { createEmojiList } from './emoji.js';
 import { screenshotFolder } from './files.js';
 import { createMemory } from './memory.js';
+import { loadWin32 } from './win32.js';
 import { createScreenshots } from './screenshots.js';
 import { createStartup } from './startup.js';
 import { ACTION_IDS, EDITOR_ONLY, TOOLS, WINDOWS_ONLY } from '../shared/actions.js';
 import { assignShortcut, defaultShortcuts, penOf, selectPen } from '../shared/config.js';
-import { nextStepStyle } from '../shared/steps.js';
+import { LOOKS, nextLook } from '../shared/looks.js';
 import { isSafeGlobal, normalizeCombo } from '../shared/keys.js';
 
 const isMac = process.platform === 'darwin';
@@ -35,6 +38,7 @@ let screenshots = null;
 let presenter = null;           // Windows only
 let pets = null;
 let memory = null;
+let emojiList = null;
 let startupBlocked = false;     // macOS has not allowed opening at sign-in
 let recording = false;          // the settings page is listening for a new shortcut
 let quitting = false;
@@ -45,8 +49,10 @@ const inked = new Set();        // ids of the displays with drawings on them
 const asleep = new Map();       // display id -> timer: overlays with nothing to show, see restOverlays()
 const unavailable = new Set();  // actions whose global shortcut another app owns
 
+// pointing: drawing mode is on, but the mouse and keyboard go to the other apps for now
 // hidden: by the user    covered: while one of our screenshot windows is in front
-const session = { drawing: false, hidden: false, covered: false, board: 'none', boardDisplay: null };
+// placing: the tool is for pictures. It is not remembered, so afterwards the last tool is back
+const session = { drawing: false, pointing: false, placing: false, hidden: false, covered: false, board: 'none', boardDisplay: null };
 
 const startup = createStartup(app);
 
@@ -56,11 +62,14 @@ function stateFor(displayId = null) {
   const s = store.data;
   return {
     ...session,
+    // To the drawing layer, using the mouse is the same as not drawing. A board would be in the way.
+    ...(session.pointing ? { board: 'none', drawing: displayId === null } : {}),
     presenting: Boolean(presenter?.active),
-    recordingGif: Boolean(screenshots?.recorder.active),
+    recordingAs: screenshots?.recorder.kind ?? null, // 'gif' or 'video'
     pets: pets?.state ?? { box: false, out: 0 },
     displayId,
     ...penOf(s),
+    ...(session.placing ? { tool: 'image' } : {}),
     settings: s,
     unavailable: [...unavailable],
     screenshotFolder: screenshotFolder(s),
@@ -256,13 +265,15 @@ function showTip(tip) {
 const SHADOW = 8; // see-through edge around the toolbar, as in toolbar.css
 
 /** Say what to do next in Teams. */
-function explainPresenting() {
-  const text = `In Teams, share the window called "${PRESENTER_TITLE}"`;
-  if (!toolbar?.isVisible()) { new Notification({ title: 'Ready to present', body: text }).show(); return; }
+const explainPresenting = () => tell('Ready to present', `In Teams, share the window called "${PRESENTER_TITLE}"`, 12_000);
+
+/** A message at the toolbar, that an audience does not see. The title is for while the toolbar is hidden. */
+function tell(title, text, ms) {
+  if (!toolbar?.isVisible()) { new Notification({ title, body: text }).show(); return; }
   const { width, height } = toolbarSize;
   const tip = { label: text, keys: [], x: width / 2, y: height / 2 };
   showTip(tip);
-  setTimeout(() => { if (tipAt === tip) showTip(null); }, 12_000);
+  setTimeout(() => { if (tipAt === tip) showTip(null); }, ms);
 }
 
 /** Next to the button, on the side of the toolbar that has room. */
@@ -346,30 +357,59 @@ function openSettings(tab = '') {
 
 // ----------------------------------------------------------------- drawing
 
+/** The mouse is a pen right now. */
+const inking = () => session.drawing && !session.pointing;
+
 function applyDrawing() {
-  for (const win of overlays.values()) win.setIgnoreMouseEvents(!session.drawing);
+  for (const win of overlays.values()) win.setIgnoreMouseEvents(!inking());
 }
 
 const displayUnderCursor = () => screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).id;
 
-function setDrawing(on) {
-  if (session.drawing === on) return;
-  session.drawing = on;
-  if (on) {
+function focusDrawing() {
+  if (inking()) overlays.get(displayUnderCursor())?.focus();
+}
+
+let win32 = null;
+let cameFrom = 0; // the window that had the keyboard before drawing (Windows)
+
+function noteActive() {
+  if (isMac) return;
+  win32 ??= loadWin32();
+  const active = win32.active();
+  const ours = [...overlays.values()].some((win) => Number(win.getNativeWindowHandle().readBigInt64LE()) === active);
+  if (!ours) cameFrom = active;
+}
+
+/** Hand the keyboard back to whatever the user was presenting. */
+function handBack() {
+  for (const win of overlays.values()) {
+    if (!win.isFocused()) continue;
+    // Otherwise it goes to the next window behind: often another one that floats on top, not the user's app.
+    if (!cameFrom || !win32.exists(cameFrom) || win32.isMinimized(cameFrom) || !win32.activate(cameFrom)) win.blur();
+  }
+}
+
+function setDrawing(on, pointing = false) {
+  if (session.drawing === on && session.pointing === pointing) return;
+  Object.assign(session, { drawing: on, pointing });
+  if (inking()) {
     session.hidden = false;
-  } else {
+  } else if (!on) {
     session.board = 'none';
     session.boardDisplay = null;
   }
+  if (!on) session.placing = false;
   applyDrawing();
   broadcast();
-  if (on) {
+  if (inking()) {
+    noteActive();
     overlays.get(displayUnderCursor())?.focus();
     raiseAll();
   } else {
-    // Hand the keyboard back to whatever the user was presenting.
-    for (const win of overlays.values()) if (win.isFocused()) win.blur();
-    if (store.data.clearOnExit) sendCommand('clear');
+    handBack();
+    emojiList.dispose();
+    if (!on && store.data.clearOnExit) sendCommand('clear');
   }
   refreshTray();
 }
@@ -384,7 +424,7 @@ function sendCommand(command) {
 }
 
 function toggleBoard(name) {
-  if (session.drawing && session.board === name) {
+  if (inking() && session.board === name) {
     session.board = 'none';
     session.boardDisplay = null;
     broadcast();
@@ -392,27 +432,65 @@ function toggleBoard(name) {
   }
   session.board = name;
   session.boardDisplay = displayUnderCursor();
-  if (session.drawing) broadcast();
+  if (inking()) broadcast();
   else setDrawing(true);
+}
+
+/** The picture tool: the drawing layer decides whether to ask for a file, as it knows which pictures there are. */
+function usePictures() {
+  const again = inking() && session.placing;
+  session.placing = true;
+  emojiList.close();
+  setDrawing(true);
+  broadcast();
+  send(overlays.get(displayUnderCursor()), 'picture:start', again);
+}
+
+let choosing = false; // one window to choose pictures at a time
+
+async function choosePictures(win) {
+  if (choosing) return;
+  choosing = true;
+  try {
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+      title: 'Add a picture',
+      buttonLabel: 'Add',
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'Pictures', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'avif'] }],
+    });
+    const files = canceled ? [] : await Promise.all(filePaths.map(async (file) => ({ name: path.basename(file), bytes: await fs.readFile(file) })));
+    if (quitting || win.isDestroyed()) return;
+    if (files.length) { session.placing = true; setDrawing(true); broadcast(); }
+    send(win, 'picture:add', files);
+    focusDrawing();
+  } catch (err) {
+    tell('Could not add the picture', `Could not open that picture: ${err.message}`, 6000);
+  } finally { choosing = false; }
 }
 
 function runAction(id, source = 'window') {
   if (!ACTION_IDS.has(id) || EDITOR_ONLY.has(id) || (isMac && WINDOWS_ONLY.has(id))) return;
   const { last } = store.data;
 
+  if (id === 'image') { usePictures(); return; }
   if (TOOLS.includes(id)) {
+    const inUse = inking() && !session.placing && last.tool === id;
+    session.placing = false;
     // A tool's global shortcut is a switch: press it again to get the mouse back.
-    if (source === 'global' && session.drawing && last.tool === id) { setDrawing(false); return; }
-    // Choosing the marker again gives it the next look.
-    if (id === 'step' && session.drawing && last.tool === id) store.update({ steps: { style: nextStepStyle(store.data.steps.style) } });
+    if (source === 'global' && inUse) { setDrawing(false); return; }
+    // Choosing the marker or the arrow again gives it the next look.
+    if (LOOKS[id] && inUse) store.update(nextLook(id, store.data));
     remember(selectPen(last, id));
     setDrawing(true);
+    if (id === 'emoji') emojiList.toggle(); else emojiList.close();
     return;
   }
   const pen = selectPen(last, id);
   if (pen) { remember(pen); return; }
+  emojiList.close();
   switch (id) {
-    case 'toggleDraw': setDrawing(!session.drawing); break;
+    case 'toggleDraw': setDrawing(!inking()); break;
+    case 'mouse': if (session.drawing) setDrawing(true, !session.pointing); break;
     case 'exitDraw': setDrawing(false); break;
     case 'clear': case 'undo': case 'redo': sendCommand(id); break;
     case 'toggleFade':
@@ -433,6 +511,7 @@ function runAction(id, source = 'window') {
     case 'shotWindow': screenshots.start('window'); break;
     case 'shotScreen': screenshots.start('screen'); break;
     case 'gifArea': screenshots.start('gif'); break;
+    case 'videoArea': screenshots.start('video'); break;
     case 'present': presenter.toggle(); break;
     case 'pets': pets.toggleBox(); break;
     case 'clearPets': pets.clear(); break;
@@ -497,13 +576,15 @@ function refreshTray() {
     return { label, click: () => runAction(id), ...hint, ...extra };
   };
   tray.setContextMenu(Menu.buildFromTemplate([
-    item('toggleDraw', session.drawing ? 'Stop drawing' : 'Start drawing'),
+    item('toggleDraw', inking() ? 'Stop drawing' : 'Start drawing'),
     item('clear', 'Clear drawings'),
     { type: 'separator' },
     item('shotArea', 'Screenshot an area'),
     item('shotWindow', 'Screenshot a window'),
     item('shotScreen', 'Screenshot the whole screen'),
-    item('gifArea', screenshots?.recorder.active ? 'Stop recording' : 'Record an area as a GIF'),
+    ...[['gif', 'gifArea', 'Record an area as a GIF'], ['video', 'videoArea', 'Record an area as a video']]
+      .filter(([kind]) => (screenshots?.recorder.kind ?? kind) === kind)
+      .map(([, id, label]) => item(id, screenshots?.recorder.active ? 'Stop recording' : label)),
     { type: 'separator' },
     ...(isMac ? [] : [item('present', presenter?.active ? 'Stop presenting' : 'Present a window…')]),
     item('pets', 'Pets…'),
@@ -561,7 +642,7 @@ function listen() {
     const win = BrowserWindow.fromWebContents(e.sender);
     const id = [...overlays].find(([, w]) => w === win)?.[0];
     const display = screen.getAllDisplays().find((d) => d.id === id);
-    if (!display || !session.drawing || !Number.isFinite(y)) return null;
+    if (!display || !inking() || !Number.isFinite(y)) return null;
     return screenshots.strip(display, y).catch(() => null);
   });
   ipcMain.on('inked', (e, any) => {
@@ -581,6 +662,14 @@ function listen() {
     placeToolbar();
     if (first) showToolbar();
   });
+  const overlayOf = (e) => [...overlays.values()].find((win) => win.webContents === e.sender);
+  ipcMain.on('picture:choose', (e) => { const win = overlayOf(e); if (win) choosePictures(win); });
+  ipcMain.on('picture:use', (e, use) => {
+    if (!overlayOf(e) || !session.drawing || session.placing === Boolean(use)) return;
+    session.placing = Boolean(use);
+    broadcast();
+  });
+  ipcMain.on('picture:problem', (e, message) => { if (overlayOf(e)) tell('Could not add the picture', String(message), 6000); });
   ipcMain.on('present:ink', (e, message) => {
     const win = BrowserWindow.fromWebContents(e.sender);
     const display = [...overlays].find(([, w]) => w === win)?.[0];
@@ -658,6 +747,7 @@ if (!app.requestSingleInstanceLock()) {
     memory?.stop();
     screenshots?.dispose();
     pets?.dispose();
+    emojiList?.dispose();
     presenter?.stop();
     for (const timer of asleep.values()) clearTimeout(timer);
     // These refuse to be closed, which would otherwise cancel quitting.
@@ -687,7 +777,7 @@ if (!app.requestSingleInstanceLock()) {
       hidePets: (hidden) => pets.hideForShot(hidden),
       stopDrawing: () => setDrawing(false),
       /** The keyboard goes back to the drawing layer, if that is in use. */
-      resumeDrawing() { if (session.drawing) overlays.get(displayUnderCursor())?.focus(); },
+      resumeDrawing: focusDrawing,
       changed() { if (!quitting) { showToolbar(); broadcast(); refreshTray(); } },
       setCovered(covered) {
         if (session.covered === covered || quitting) return;
@@ -707,7 +797,7 @@ if (!app.requestSingleInstanceLock()) {
         changed() { if (!quitting) { broadcast(); refreshTray(); } },
         started: explainPresenting,
         settings: () => store.data.present,
-        drawingOn: (displayId) => (session.drawing ? overlays.get(displayId) : null),
+        drawingOn: (displayId) => (inking() ? overlays.get(displayId) : null),
       });
     }
     pets = createPets({
@@ -719,13 +809,24 @@ if (!app.requestSingleInstanceLock()) {
       raiseToolbar,
       settings: () => store.data.pets,
       region: () => presenter?.region ?? null,
-      drawing: () => session.drawing,
-      laser: () => session.drawing && store.data.last.tool === 'laser',
+      drawing: inking,
+      laser: () => inking() && !session.placing && store.data.last.tool === 'laser',
       covered: () => session.covered,
       hideFromCapture: () => store.data.toolbar.hideFromCapture,
       toolbarBounds: () => (toolbar?.isVisible() ? toolbar.getBounds() : null),
       mirror: (message) => presenter?.pets(message),
       changed() { if (!quitting) { broadcast(); refreshTray(); } },
+    });
+    emojiList = createEmojiList({
+      src,
+      floating,
+      floatAbove,
+      webPreferences,
+      prepare: lockDown,
+      settings: () => store.data,
+      toolbarBounds: () => (toolbar?.isVisible() ? toolbar.getBounds() : null),
+      choose(emoji) { store.update({ screenshot: { emoji } }); broadcast(); },
+      done: focusDrawing,
     });
     memory = createMemory({
       window: () => toolbar,
@@ -756,6 +857,7 @@ export const internals = {
   get presenter() { return presenter; },
   get pets() { return pets; },
   get memory() { return memory; },
+  get emojiList() { return emojiList; },
   get screenshots() { return screenshots; },
   get settingsWindow() { return settingsWindow; },
   get unavailable() { return unavailable; },

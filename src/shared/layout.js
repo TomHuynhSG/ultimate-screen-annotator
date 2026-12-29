@@ -5,14 +5,14 @@ import { COLOR_COUNT, EDITOR_TOOLS, TOOLS } from './actions.js';
 const COLORS = Array.from({ length: COLOR_COUNT }, (_, i) => `color${i + 1}`);
 const COLOUR_PARTS = [{ name: 'colours', kind: 'colour', items: COLORS }, { name: 'size', kind: 'size', items: ['sizes'] }];
 
-/** Buttons can move between sections of the same kind. */
+/** Buttons can move between sections of the same kind. `always`: also there while not drawing. */
 export const BARS = {
   toolbar: [
-    { name: 'tools', kind: 'button', items: [...TOOLS, 'toggleFade'] },
+    { name: 'tools', kind: 'button', items: ['mouse', ...TOOLS.flatMap((id) => (id === 'emoji' ? [id, 'image'] : [id])), 'toggleFade', 'clear'] },
     ...COLOUR_PARTS,
     { name: 'edit', kind: 'button', items: ['undo', 'redo', 'whiteboard', 'blackboard'] },
-    { name: 'shots', kind: 'button', items: ['shotArea', 'shotWindow', 'shotScreen', 'gifArea', 'present'], always: true },
-    { name: 'more', kind: 'button', items: ['clear', 'pets', 'openSettings'], always: true },
+    { name: 'shots', kind: 'button', items: ['shotArea', 'shotWindow', 'shotScreen', 'gifArea', 'videoArea', 'present'], always: true },
+    { name: 'more', kind: 'button', items: ['pets', 'openSettings'], always: true },
   ],
   editor: [
     { name: 'tools', kind: 'button', items: EDITOR_TOOLS },
