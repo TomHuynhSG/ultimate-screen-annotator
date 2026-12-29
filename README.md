@@ -57,7 +57,9 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 
 ## What's new
 
-**1.14.0: the pets have big plans.** With three or more pets out, they can take on one of seven big projects. For three to four minutes everyone works on the same thing, and you watch it grow part by part. [All the projects](#big-projects)
+**1.15.0: five more big projects.** The pets can now build a mansion with twelve rooms, travel in a time machine, play light side against dark side with light sabers and a great walker, go on a quest to a dragon, and lay a roller coaster rail by rail and ride it. That makes twelve. [All the projects](#big-projects)
+
+**1.14.0: the pets have big plans.** With three or more pets out, they can take on big projects. For three to four minutes everyone works on the same thing, and you watch it grow part by part.
 
 | A giant robot in a hangar | A spaceship |
 |---|---|
