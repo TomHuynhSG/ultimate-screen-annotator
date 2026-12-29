@@ -8,6 +8,7 @@ import { PRESENTER_TITLE, createPresenter } from './presenter.js';
 import { createScreenshots, screenshotFolder } from './screenshots.js';
 import { ACTION_IDS, EDITOR_ONLY, TOOLS, WINDOWS_ONLY } from '../shared/actions.js';
 import { assignShortcut, defaultShortcuts, penOf, selectPen } from '../shared/config.js';
+import { nextStepStyle } from '../shared/steps.js';
 import { isSafeGlobal, normalizeCombo } from '../shared/keys.js';
 
 const isMac = process.platform === 'darwin';
@@ -323,6 +324,8 @@ function runAction(id, source = 'window') {
   if (TOOLS.includes(id)) {
     // A tool's global shortcut is a switch: press it again to get the mouse back.
     if (source === 'global' && session.drawing && last.tool === id) { setDrawing(false); return; }
+    // Choosing the marker again gives it the next look.
+    if (id === 'step' && session.drawing && last.tool === id) store.update({ steps: { style: nextStepStyle(store.data.steps.style) } });
     remember(selectPen(last, id));
     setDrawing(true);
     return;

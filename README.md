@@ -19,7 +19,7 @@ and take screenshots you can mark up, censor and paste anywhere.
 - **Draw over any app** with a pen, highlighter, laser pointer, shapes, text and numbered markers, without leaving your slides or video call.
 - **Quick to reach:** every tool has a shortcut, and you can change all of them.
 - **Cleans up after itself:** drawings can fade away after a few seconds.
-- **Screenshots** of an area, a window or the whole screen, copied automatically and ready to annotate, blur or black out.
+- **Screenshots** of an area, a window or the whole screen, copied automatically and ready to annotate, blur, black out or decorate with emoji. Add more pictures to compare them side by side.
 - **Share a link:** upload a screenshot to Imgur with one click, and its link is copied for you.
 - **Share one window in Teams, drawings included**, without sharing your whole screen (Windows).
 - **Whiteboard and blackboard** one key away.
@@ -38,6 +38,10 @@ and take screenshots you can mark up, censor and paste anywhere.
 | ![A right triangle with labelled sides and the formula c² = a² + b² circled in red](docs/images/whiteboard.png) | ![A binary search tree in white, with the path to number 6 in yellow](docs/images/blackboard.png) |
 | **Give feedback without showing names** | **Share a picture as a link** |
 | ![Quiz results with names blacked out, email addresses blurred and a comment highlighted](docs/images/editor.png) | ![The Imgur pop-up with an image link and a page link, each with Copy and Open buttons](docs/images/imgur.png) |
+| **Compare pictures side by side** | **Add emoji to a screenshot** |
+| ![Results of two quizzes, one above the other, with an arrow from an old score to the new one](docs/images/compare.png) | ![Quiz results with clapping, strong arm and target emoji beside the comments, and a party popper](docs/images/emoji.png) |
+| **Number the steps in your own style** | **Find any emoji by name** |
+| ![Numbered markers as outlined circles, a filled square, a plain number and an outlined square, with the style bar above](docs/images/markers.png) | ![Searching for happy in the emoji list](docs/images/emoji-search.png) |
 
 ## Contents
 
@@ -89,7 +93,7 @@ The app runs in the background. Its icon in the system tray (menu bar on macOS) 
 | Laser pointer | Glowing dot with a short trail while you press; leaves nothing behind |
 | Arrow, line, rectangle, ellipse, triangle | Drag to draw |
 | Text | Click and type. **Enter** finishes, **Shift+Enter** starts a new line |
-| Numbered marker | Each click places the next number: 1, 2, 3… |
+| Numbered marker | Each click places the next number: 1, 2, 3… or A, B, C… Six styles; choose the tool again for the next one |
 | Eraser | Drag over drawings to remove them whole |
 
 - Hold **Shift** for straight lines, squares and circles.
@@ -141,9 +145,16 @@ Area and whole-screen captures include your drawings. Window captures do not, an
 
 Each screenshot opens in its own window, with the same tools and keys as the screen (except the laser pointer), plus:
 
+- **Marker styles:** while the numbered marker (**N**) is chosen, a small bar offers its six styles, and numbers or letters.
+- **Pictures** (**I**): add more pictures and compare them in one image. See [Comparing pictures](#comparing-pictures).
+- **Emoji** (**M**): choose one from the list, or just start typing to search about 1,800 by name (Enter picks the first). Click the picture to place it, or drag to make it bigger. You can also paste any emoji into the search box.
 - **Blur** (**U**): averages an area until the detail is really gone, not just softened.
 - **Black out** (**K**): covers an area with solid black. The safest choice for passwords and names.
 - **A border that adjusts itself:** draw or type past the edge and a border appears to make room, so nothing is cut off. It shrinks back when nothing is out there.
+
+| Choose an emoji | Or search by name |
+|---|---|
+| ![The emoji list, with a search box and common emoji for feedback, pointing, faces and things](docs/images/emoji-list.png) | ![Searching for happy](docs/images/emoji-search.png) |
 
 | Key | Action |
 |---|---|
@@ -151,6 +162,16 @@ Each screenshot opens in its own window, with the same tools and keys as the scr
 | Ctrl+Shift+S | Save as: choose the name and place, PNG or JPEG |
 | Ctrl+C | Copy |
 | Esc | Close. Asks first if you have changes that were neither saved nor copied |
+
+### Comparing pictures
+
+![Results of two quizzes in one picture, with buttons to place and size the added one](docs/images/compare.png)
+
+1. **Add a picture** in any of these ways: press **Ctrl+V** to paste one, drop a file onto the editor, or press **I** and click **Add picture**. To compare two screenshots, take both, then go back to the editor of the first one and paste: the second is already on your clipboard.
+2. It lands next to the screenshot. **Drag it** wherever you like: it snaps into line, and the border grows to make room. Hold Alt to place it freely.
+3. Use **Left**, **Right**, **Above** and **Below** to place it with one click, and **Same height** or **Same width** to match the screenshot. Drag a corner to resize it.
+
+You can draw on added pictures, and blur or black out parts of them. Those drawings move along with the picture. Press **I** to move a picture again later, and **Delete** to remove the selected one.
 
 ### Automatic copying
 
@@ -228,6 +249,8 @@ The copy hides right behind the real window and follows it when you move, resize
 | Eraser | | X |
 | Blur (editor only) | | U |
 | Black out (editor only) | | K |
+| Emoji (editor only) | | M |
+| Add or move a picture (editor only) | | I |
 | Thinner / thicker | | [ and ] |
 | Colours 1 to 8 | | 1 to 8 |
 | Whiteboard | Ctrl+Alt+W | W |
@@ -246,7 +269,7 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 | Shortcuts | Click a shortcut and press the new keys. If the keys were in use, you are told what lost them. Keys that another app already uses turn red. |
 | Auto-fade | On or off, delay, fade length, waiting until you pause, fading on boards |
 | Screenshots | Their shortcuts, automatic copying, the folder to save in, and your Imgur Client ID |
-| Pens and colours | Fitting the highlighter to text, and the 8 colours |
+| Pens and colours | Fitting the highlighter to text, the style of numbered markers, and the 8 colours |
 | Toolbar | Show, shrink, size, layout, and hiding it from screen shares |
 | General | Clearing when you stop drawing, and opening when you sign in |
 | About me | Who makes the app, and how to support it |
@@ -255,13 +278,13 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 |---|---|
 | ![Screenshots page: shortcuts for area, window and whole screen, then copying and saving](docs/images/settings-screenshots.png) | ![Auto-fade page: switch, delay, fade length and waiting until you pause](docs/images/settings-fade.png) |
 | **Pens and colours** | **Toolbar** |
-| ![Pens and colours page: text-fitting highlighter switch and eight colours](docs/images/settings-colours.png) | ![Toolbar page: show, shrink, size, layout and hiding it from students](docs/images/settings-toolbar.png) |
+| ![Pens and colours page: text-fitting highlighter switch, marker styles and eight colours](docs/images/settings-colours.png) | ![Toolbar page: show, shrink, size, layout and hiding it from students](docs/images/settings-toolbar.png) |
 | **General** | **About me** |
 | ![General page: clearing drawings, opening at sign-in, and help for Microsoft Teams](docs/images/settings-general.png) | ![About me page: a greeting from Tom Huynh with Ko-fi and GitHub buttons](docs/images/settings-about.png) |
 
 ## Development
 
-Built with [Electron](https://www.electronjs.org), plus [Koffi](https://koffi.dev) to follow other windows on Windows. Needs [Node.js](https://nodejs.org) 22.12 or later.
+Built with [Electron](https://www.electronjs.org), plus [Koffi](https://koffi.dev) to follow other windows on Windows. Emoji names come from [emojilib](https://github.com/muan/emojilib) and [unicode-emoji-json](https://github.com/muan/unicode-emoji-json). Needs [Node.js](https://nodejs.org) 22.12 or later.
 
 ```sh
 npm install

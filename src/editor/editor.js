@@ -1,9 +1,13 @@
-import { Scene, bounds, pageAround } from '../overlay/scene.js';
+import { Scene, bounds, layered, pageAround } from '../overlay/scene.js';
 import { createSurface } from '../overlay/surface.js';
-import { drawObject } from '../overlay/draw.js';
+import { createImages } from './images.js';
+import { drawObject, stepPreview } from '../overlay/draw.js';
 import { findTextLine, toGray } from '../overlay/textline.js';
 import { EDITOR_TOOLS, TOOLS } from '../shared/actions.js';
 import { penOf, selectPen } from '../shared/config.js';
+import { EMOJI, emojiIn } from '../shared/emoji.js';
+import { emojiName, searchEmoji } from '../shared/emoji-search.js';
+import { STEP_STYLES, nextStepStyle } from '../shared/steps.js';
 import { comboFromEvent, comboText } from '../shared/keys.js';
 import { toPng } from '../shared/png.js';
 import { RULE, button, group, refresh, sizes, swatches, three } from '../shared/toolbox.js';
@@ -25,17 +29,44 @@ let last = null;
 let version = 0, copied = -1, saved = -1, uploaded = -1;
 const isDirty = () => version > 0 && ![copied, saved, uploaded].includes(version);
 
+let emoji = null;
+
 const pen = () => penOf({ last, palette: state.settings.palette });
 
-let gray = null; // brightness of the whole picture, worked out when first needed
+let base = null; // the screenshot and any added pictures as one image, made when needed
+
+function basePicture() {
+  if (!bitmap) return null;
+  const added = images.images();
+  const key = JSON.stringify(added.map((o) => [o.id, o.a, o.b]));
+  if (base?.key === key) return base;
+  const all = images.all();
+  const left = Math.floor(all.left), top = Math.floor(all.top);
+  const width = Math.ceil(all.right) - left, height = Math.ceil(all.bottom) - top;
+  let source = bitmap;
+  if (added.length) {
+    source = new OffscreenCanvas(width, height);
+    const ctx = source.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, width, height);
+    ctx.translate(-left, -top);
+    ctx.drawImage(bitmap, 0, 0);
+    for (const o of added) drawObject(ctx, o);
+  }
+  base = { key, source, left, top, width, height, gray: null };
+  return base;
+}
+
 function textLine(p) {
   if (!state.settings.highlighter.fitText) return null;
-  if (!gray) {
-    const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(bitmap, 0, 0);
-    gray = toGray(ctx.getImageData(0, 0, bitmap.width, bitmap.height).data);
+  const { source, left, top, width, height } = basePicture();
+  if (!base.gray) {
+    const ctx = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(source, 0, 0);
+    base.gray = toGray(ctx.getImageData(0, 0, width, height).data);
   }
-  return findTextLine({ gray, width: bitmap.width, height: bitmap.height }, p.x, p.y, unit);
+  const line = findTextLine({ gray: base.gray, width, height }, p.x - left, p.y - top, unit);
+  return line && { top: line.top + top, bottom: line.bottom + top };
 }
 
 const surface = createSurface({
@@ -45,16 +76,33 @@ const surface = createSurface({
   editor: $('editor'),
   scene: () => scene,
   pen: () => (last && bitmap ? { active: true, ...pen() } : { active: false }),
-  picture: () => bitmap,
+  picture: basePicture,
+  emoji: () => emoji,
+  steps: () => state.settings.steps,
   density: () => unit,
   onTyping: layout,
-  onChange() {
-    layout();
-    version++;
-    shot.dirty(isDirty());
-    if (state.settings.screenshot.autoCopy) copy();
-    else say('Not copied or saved yet');
-  },
+  onChange: changed,
+});
+
+function changed() {
+  layout();
+  version++;
+  shot.dirty(isDirty());
+  if (state.settings.screenshot.autoCopy) copy();
+  else say('Not copied or saved yet');
+}
+
+let view = { zoom: 1, topLeft: { x: 0, y: 0 } };
+const images = createImages({
+  scene,
+  say,
+  unit: () => unit,
+  view: () => view,
+  main: () => ({ left: 0, top: 0, right: bitmap.width, bottom: bitmap.height }),
+  active: () => last?.tool === 'image',
+  choose: () => run('image'),
+  moving(still = true) { layout(still); surface.redraw(); },
+  changed() { surface.redraw(); changed(); },
 });
 
 // ---------------------------------------------------------- copy and save
@@ -73,7 +121,7 @@ async function render() {
   ctx.translate(-page.left, -page.top);
   drawPaper(ctx, page);
   ctx.drawImage(bitmap, 0, 0);
-  for (const o of scene.objects) drawObject(ctx, o, 1, bitmap);
+  for (const o of layered(scene.objects)) drawObject(ctx, o, 1, basePicture);
   return toPng(canvas);
 }
 
@@ -100,6 +148,7 @@ function copy() {
 }
 
 async function save(as = false) {
+  images.settle();
   surface.settle();
   const target = version;
   const result = await shot.save(await render(), as);
@@ -227,15 +276,22 @@ const SELECTABLE = new Set([...tools.querySelectorAll('[data-action]')].map((el)
 
 function run(id) {
   if (!SELECTABLE.has(id)) return;
+  images.settle();
   if (COMMANDS.has(id)) { surface.settle(); surface.command(id); return; }
   surface.settle();
+  const again = id === 'emoji' && last.tool === 'emoji' && !emojiPanel.hidden;
+  if (id === 'step' && last.tool === 'step') setSteps({ style: nextStepStyle(state.settings.steps.style) });
   last = selectPen(last, id);
   // Blur and black-out exist only here; leave the screen tool as it was.
   if (TOOLS.includes(last.tool)) api.rememberPen(last);
   showPen();
+  if (id === 'emoji' && !again) openEmoji();
+  else if (TOOLS.includes(id) || EDITOR_TOOLS.includes(id)) closeEmoji();
 }
 
 function showPen() {
+  showSteps();
+  images.show();
   refresh(tools, { ...state, ...pen() }, { isMac: api.isMac, tool: last.tool, scopes: ['draw'] });
   surface.penChanged();
 }
@@ -245,13 +301,120 @@ tools.addEventListener('click', (e) => {
   if (el) { run(el.dataset.action); el.blur(); }
 });
 
+// --------------------------------------------------------- numbered markers
+
+function setSteps(patch) {
+  Object.assign(state.settings.steps, patch); // at once; the main process confirms it
+  api.updateSettings({ steps: patch });
+}
+
+function showSteps() {
+  const bar = $('step-bar');
+  bar.hidden = last.tool !== 'step';
+  if (bar.hidden) return;
+  const { style, letters } = state.settings.steps, { color } = pen();
+  const key = JSON.stringify([style, letters, color]);
+  if (bar.dataset.key === key) return;
+  bar.dataset.key = key;
+  const choice = (label, on, content, patch, name = '') => {
+    const el = document.createElement('button');
+    el.title = label;
+    el.setAttribute('aria-label', label);
+    el.setAttribute('aria-pressed', on);
+    el.className = `${name}${on ? ' on' : ''}`;
+    el.append(content);
+    el.addEventListener('click', () => { setSteps(patch); showPen(); });
+    return el;
+  };
+  bar.replaceChildren(
+    ...STEP_STYLES.map((s) => choice(s.label, s.id === style, stepPreview(s.id, letters, color), { style: s.id })),
+    choice('Numbers', !letters, '1 2 3', { letters: false }, 'numbers'),
+    choice('Letters', letters, 'A B C', { letters: true }, 'numbers'),
+  );
+}
+
+// ------------------------------------------------------------------- emoji
+
+const emojiPanel = $('emoji'), search = $('emoji-search');
+search.placeholder = 'Search, or paste any emoji';
+let choices = []; // the buttons on show
+
+const emojiGrid = (list) => `<div class="grid">${list.map((e) =>
+  `<button data-emoji="${e}" title="${emojiName(e)}" aria-label="${emojiName(e)}"${e === emoji ? ' class="on"' : ''}>${e}</button>`).join('')}</div>`;
+
+/** The usual ones, or whatever matches the search. */
+function listEmoji() {
+  const query = search.value.trim();
+  const found = query && searchEmoji(query, { flags: api.isMac }).map((e) => e.emoji);
+  $('emoji-list').innerHTML = !query ? EMOJI.map(({ name, list }) => `<h2>${name}</h2>${emojiGrid(list)}`).join('')
+    : found.length ? `<h2>Enter picks the first one</h2>${emojiGrid(found)}` : '<h2>No emoji found. Try another word.</h2>';
+  $('emoji-list').scrollTop = 0;
+  choices = [...emojiPanel.querySelectorAll('[data-emoji]')];
+}
+
+function openEmoji() {
+  search.value = '';
+  listEmoji();
+  emojiPanel.hidden = false;
+  search.focus();
+}
+
+function closeEmoji() {
+  if (emojiPanel.contains(document.activeElement)) document.activeElement.blur();
+  emojiPanel.hidden = true;
+}
+
+function chooseEmoji(chosen) {
+  emoji = chosen;
+  api.updateSettings({ screenshot: { emoji } });
+  closeEmoji();
+  surface.penChanged();
+}
+
+emojiPanel.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-emoji]');
+  if (el) chooseEmoji(el.dataset.emoji);
+});
+function searched() {
+  const pasted = emojiIn(search.value);
+  if (pasted) chooseEmoji(pasted);
+  else listEmoji();
+}
+search.addEventListener('input', (e) => { if (!e.isComposing) searched(); });
+search.addEventListener('compositionend', searched);
+emojiPanel.addEventListener('keydown', (e) => {
+  e.stopPropagation(); // typing must never trigger shortcuts
+  if (e.isComposing) return;
+  const typing = e.target === search;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    if (search.value) { search.value = ''; listEmoji(); search.focus(); } else closeEmoji();
+  } else if (typing) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); choices[0]?.focus(); }
+    if (e.key === 'Enter' && search.value.trim() && choices[0]) { e.preventDefault(); chooseEmoji(choices[0].dataset.emoji); }
+  } else {
+    const at = choices.indexOf(e.target);
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -10, ArrowDown: 10 }[e.key];
+    if (step) { e.preventDefault(); (choices[at + step] ?? (step === -10 ? search : null))?.focus(); }
+    // Typing goes on in the search box.
+    else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) search.focus();
+  }
+});
+$('live').addEventListener('pointerdown', closeEmoji, true);
+
 const main = api.isMac ? 'Command' : 'Control';
 const FIXED = {
   [`${main}+C`]: copyNow,
   [`${main}+S`]: () => save(),
   [`${main}+Shift+S`]: () => save(true),
-  Escape: () => { if (!surface.cancel()) finish(); },
+  Escape: () => {
+    if (!emojiPanel.hidden) closeEmoji();
+    else if (!surface.cancel() && !images.cancel()) finish();
+  },
+  Delete: () => images.remove(),
+  Backspace: () => images.remove(),
 };
+$('image-hint').textContent = `or paste one with ${comboText(`${main}+V`, api.isMac)}, or drop a file here`;
 $('copy').title = comboText(`${main}+C`, api.isMac);
 $('save').title = comboText(`${main}+S`, api.isMac);
 $('save-as').title = comboText(`${main}+Shift+S`, api.isMac);
@@ -276,7 +439,15 @@ const ROOM = 48; // CSS pixels kept free around the page, to draw outside the pi
 /** The picture, plus a border wherever a drawing sticks out of it. */
 function pageFor(objects) {
   const outside = objects.filter((o) => o.type !== 'blur' && o.type !== 'censor').map((o) => ({ ...bounds(o), color: o.color }));
-  const page = pageAround(bitmap.width, bitmap.height, outside, 12 * unit);
+  const margin = Math.round(12 * unit);
+  const page = pageAround(bitmap.width, bitmap.height, outside, margin);
+  // Pictures side by side look best with the same border all around.
+  if (images.images().length && (page.left < 0 || page.top < 0 || page.right > bitmap.width || page.bottom > bitmap.height)) {
+    page.left = Math.min(page.left, -margin);
+    page.top = Math.min(page.top, -margin);
+    page.right = Math.max(page.right, bitmap.width + margin);
+    page.bottom = Math.max(page.bottom, bitmap.height + margin);
+  }
   // White paper, unless something out there is itself nearly white.
   const pale = outside.some((b) => (b.left < 0 || b.top < 0 || b.right > bitmap.width || b.bottom > bitmap.height)
     && [1, 3, 5].every((i) => parseInt(b.color.slice(i, i + 2), 16) > 215));
@@ -288,8 +459,9 @@ function drawPaper(ctx, page) {
   ctx.fillRect(page.left, page.top, page.right - page.left, page.bottom - page.top);
 }
 
-/** Fit the page in the window with room around it, never above real size. */
-function layout() {
+/** Fit the page in the window with room around it, never above real size.
+ *  `still` keeps zoom and position, while a picture is being dragged. */
+function layout(still = false) {
   if (!bitmap) return;
   const typing = surface.typing();
   const page = pageFor(typing ? [...scene.objects, typing] : scene.objects);
@@ -298,16 +470,17 @@ function layout() {
 
   const ratio = window.devicePixelRatio || 1;
   const { width, height } = $('stage').getBoundingClientRect();
-  const zoom = Math.max(0.01, Math.min(1 / ratio, (width - ROOM * 2) / pageWidth, (height - ROOM * 2) / pageHeight));
+  const zoom = still === true ? view.zoom : Math.max(0.01, Math.min(1 / ratio, (width - ROOM * 2) / pageWidth, (height - ROOM * 2) / pageHeight));
   // Land the picture on whole device pixels, so that it stays sharp at real size.
   const snap = (v) => Math.round(v * ratio) / ratio;
-  const topLeft = {
+  const topLeft = still === true ? view.topLeft : {
     x: page.left - snap((width - pageWidth * zoom) / 2) / zoom,
     y: page.top - snap((height - pageHeight * zoom) / 2) / zoom,
   };
-  const view = JSON.stringify([width, height, ratio, zoom, topLeft, page]);
-  if (view === $('stage').dataset.view) return;
-  $('stage').dataset.view = view;
+  const key = JSON.stringify([width, height, ratio, zoom, topLeft, page]);
+  if (key === $('stage').dataset.view) return;
+  $('stage').dataset.view = key;
+  view = { zoom, topLeft };
 
   picture.width = Math.round(width * ratio);
   picture.height = Math.round(height * ratio);
@@ -321,11 +494,13 @@ function layout() {
   ctx.imageSmoothingEnabled = z < 0.999;
   ctx.drawImage(bitmap, 0, 0);
   surface.resize(width, height, 1 / zoom, topLeft);
+  images.show();
 }
-new ResizeObserver(layout).observe($('stage'));
+new ResizeObserver(() => layout()).observe($('stage'));
 
 api.onState((next) => {
   state = next;
+  emoji ??= state.settings.screenshot.emoji;
   if (!last) {
     last = { ...state.settings.last };
     if (!EDITOR_TOOLS.includes(last.tool)) last.tool = 'pen';

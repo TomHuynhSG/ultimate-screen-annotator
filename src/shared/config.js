@@ -1,4 +1,6 @@
 import { ACTIONS, TOOLS, EDITOR_ONLY, EDITOR_TOOLS, COLOR_COUNT } from './actions.js';
+import { DEFAULT_EMOJI, emojiIn } from './emoji.js';
+import { STEP_STYLES } from './steps.js';
 import { normalizeCombo, isSafeGlobal } from './keys.js';
 
 /** Stroke widths in pixels, thinnest to thickest. */
@@ -26,7 +28,8 @@ export function defaultSettings(isMac) {
       visible: true, orientation: 'vertical', collapse: true, hideFromCapture: true, position: null, scale: 1,
     },
     highlighter: { fitText: true },
-    screenshot: { autoCopy: true, folder: null, imgurClientId: '' },
+    steps: { style: 'filled', letters: false },
+    screenshot: { autoCopy: true, folder: null, imgurClientId: '', emoji: DEFAULT_EMOJI },
     clearOnExit: false,
     launchAtLogin: false,
     welcomed: false,
@@ -78,7 +81,9 @@ export function sanitizeSettings(raw, isMac) {
   const s = obj(raw);
   const shortcuts = {};
   const taken = new Set();
-  for (const { id } of ACTIONS) {
+  // Saved shortcuts first: one that is new in this version must not take a key already in use.
+  const isSaved = ({ id }) => Boolean(obj(s.shortcuts)[id]);
+  for (const { id } of [...ACTIONS.filter(isSaved), ...ACTIONS.filter((a) => !isSaved(a))]) {
     const given = obj(s.shortcuts)[id];
     const source = given && typeof given === 'object' ? given : d.shortcuts[id];
     const pick = (scope) => {
@@ -113,10 +118,15 @@ export function sanitizeSettings(raw, isMac) {
         ? { x: Math.round(pos.x), y: Math.round(pos.y) } : null,
     },
     highlighter: { fitText: bool(obj(s.highlighter).fitText, d.highlighter.fitText) },
+    steps: {
+      style: STEP_STYLES.some((x) => x.id === obj(s.steps).style) ? s.steps.style : d.steps.style,
+      letters: bool(obj(s.steps).letters, d.steps.letters),
+    },
     screenshot: {
       autoCopy: bool(shot.autoCopy, d.screenshot.autoCopy),
       folder: typeof shot.folder === 'string' && shot.folder ? shot.folder : null,
       imgurClientId: /^\w{5,64}$/.test(String(shot.imgurClientId ?? '').trim()) ? String(shot.imgurClientId).trim() : '',
+      emoji: emojiIn(shot.emoji) ?? d.screenshot.emoji,
     },
     clearOnExit: bool(s.clearOnExit, false),
     launchAtLogin: bool(s.launchAtLogin, false),

@@ -1,6 +1,6 @@
 // Pointer, text and rendering logic for drawing on a pair of canvases.
 // Used by the screen overlay and by the screenshot editor.
-import { constrain, hits } from './scene.js';
+import { constrain, hits, layered } from './scene.js';
 import { drawObject, drawLaser, drawBandPreview, textSize, FONT, LINE_HEIGHT, LASER_TRAIL_MS } from './draw.js';
 import { SIZES } from '../shared/config.js';
 
@@ -16,7 +16,9 @@ const now = () => performance.now();
  * hold():    true to pause fading while a stroke is in progress
  * textLine(p, busy): the line of text at p as { top, bottom }, or null, for the
  *            highlighter to fit; busy while a stroke is in progress
- * picture(): the screenshot being drawn on, if any
+ * steps():   { style, letters } for numbered markers
+ * emoji():   the emoji to place, for the emoji tool
+ * picture(): the screenshot being drawn on, if any, as drawObject() takes it
  * density(): pixels of that screenshot per CSS pixel of the screen it came from
  * onRender(view): everything now on the canvases, for showing it elsewhere too
  * onTyping(): the text box changed size
@@ -24,7 +26,7 @@ const now = () => performance.now();
  */
 export function createSurface({
   page, live, editor, scene, pen, onChange, fade = () => null, hold = () => false, textLine = () => null,
-  picture = () => null, density = () => 1, onTyping = () => {}, onRender = null,
+  steps = () => ({}), emoji = () => null, picture = () => null, density = () => 1, onTyping = () => {}, onRender = null,
 }) {
   const pageCtx = page.getContext('2d');
   const liveCtx = live.getContext('2d');
@@ -37,6 +39,7 @@ export function createSurface({
   let erased = false;
   let editing = null;        // text being typed: { a, width, size, k, color }
   let hover = null;          // highlighter over text: { p, band }
+  let ghost = null;          // where the emoji would go
   let laser = { trail: [], head: null, down: false };
   let pageDirty = true;
   let frame = 0;
@@ -75,12 +78,13 @@ export function createSurface({
     const next = s.nextChange(t);
     if (pageDirty || next === 0) {
       pageCtx.clearRect(origin.x, origin.y, width * scale, height * scale);
-      for (const o of s.objects) drawObject(pageCtx, o, s.opacity(o, t), picture());
+      for (const o of layered(s.objects)) drawObject(pageCtx, o, s.opacity(o, t), picture);
       pageDirty = false;
     }
 
     liveCtx.clearRect(origin.x, origin.y, width * scale, height * scale);
-    if (current) drawObject(liveCtx, current, 1, picture());
+    if (current) drawObject(liveCtx, current, 1, picture);
+    else if (ghost) drawObject(liveCtx, emojiAt(ghost), 0.6);
     else if (hover?.band) drawBandPreview(liveCtx, hover.p.x, hover.band, pen().color, scale);
     laser.trail = laser.trail.filter((p) => t - p.t < LASER_TRAIL_MS);
     if (laser.head || laser.trail.length) {
@@ -108,6 +112,8 @@ export function createSurface({
     const { tool, size } = pen();
     return tool === 'highlighter' ? SIZES[size] * 3 + 6 : SIZES[size];
   }
+
+  const emojiAt = (p) => ({ type: 'emoji', a: p, text: emoji(), size: (16 + strokeWidth() * 4) * scale, color: pen().color });
 
   function commit(obj) {
     const t = now();
@@ -175,13 +181,19 @@ export function createSurface({
     if (!active || e.button !== 0 || current) return;
     const p = pointOf(e);
     if (editing) { commitText(); return; }
+    if (tool === 'image') return; // see images.js
     live.setPointerCapture(e.pointerId);
     anchor = p;
     const style = { color, width: strokeWidth() * scale };
     switch (tool) {
       case 'text': openEditor(p); return;
       case 'step':
-        commit({ type: 'step', a: p, number: scene().nextStepNumber(), ...style });
+        commit({ type: 'step', a: p, number: scene().nextStepNumber(), ...steps(), ...style });
+        return;
+      case 'emoji':
+        ghost = null;
+        current = emojiAt(p);
+        schedule();
         return;
       case 'eraser':
         erasing = true;
@@ -229,6 +241,10 @@ export function createSurface({
     } else if (current?.type === 'band') {
       stretchBand(p);
       schedule();
+    } else if (current?.type === 'emoji') { // drag away from the middle for another size
+      const reach = Math.hypot(p.x - anchor.x, p.y - anchor.y);
+      if (reach > 8 * scale) current.size = reach * 2;
+      schedule();
     } else if (current?.points) {
       if (e.shiftKey) {
         current.points = [anchor, constrain('line', anchor, p)];
@@ -243,6 +259,7 @@ export function createSurface({
       current.b = e.shiftKey ? constrain(current.type, current.a, p) : p;
       schedule();
     } else if (tool === 'highlighter') hoverAt(p);
+    else if (tool === 'emoji') { ghost = p; schedule(); }
   });
 
   function endGesture() {
@@ -258,7 +275,7 @@ export function createSurface({
     if (pen().tool === 'highlighter') hoverAt(pointOf(e));
   });
   live.addEventListener('pointercancel', endGesture);
-  live.addEventListener('pointerleave', () => { laser.head = null; if (!current) hoverAt(null); });
+  live.addEventListener('pointerleave', () => { laser.head = null; ghost = null; if (!current) hoverAt(null); });
   window.addEventListener('contextmenu', (e) => e.preventDefault());
 
   // ------------------------------------------------------------------ text
@@ -340,6 +357,7 @@ export function createSurface({
     if (editing) styleEditor();
     if (!active || tool !== 'laser') laser = { trail: [], head: null, down: false };
     if (!active || tool !== 'highlighter') hover = null;
+    if (!active || tool !== 'emoji') ghost = null;
     updateCursor();
     schedule();
   }
@@ -349,7 +367,8 @@ export function createSurface({
     let cursor = 'default';
     if (active) {
       pointerHidden = fitting();
-      if (tool === 'laser' || pointerHidden) cursor = 'none';
+      if (tool === 'laser' || tool === 'emoji' || pointerHidden) cursor = 'none';
+      else if (tool === 'image') cursor = 'default';
       else if (tool === 'text') cursor = 'text';
       else if (tool === 'eraser') cursor = dotCursor('rgba(255,255,255,.35)', ERASER_RADIUS * 2);
       else if (tool === 'highlighter') cursor = dotCursor(`${color}80`, strokeWidth());

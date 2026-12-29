@@ -14,6 +14,27 @@
   <canvas id="page"></canvas>
   <canvas id="live"></canvas>
   <textarea id="editor" hidden spellcheck="false" autocomplete="off"></textarea>
+  <div id="frame" hidden><i data-corner="nw"></i><i data-corner="ne"></i><i data-corner="sw"></i><i data-corner="se"></i></div>
+  <div id="step-bar" class="topbar" role="toolbar" aria-label="Marker style" hidden></div>
+  <div id="image-bar" class="topbar" role="toolbar" aria-label="Pictures" hidden>
+    <button id="image-add" class="primary">Add picture…</button>
+    <span id="image-hint"></span>
+    <span class="arrange">Place</span>
+    <button class="arrange" data-side="left">Left</button>
+    <button class="arrange" data-side="right">Right</button>
+    <button class="arrange" data-side="above">Above</button>
+    <button class="arrange" data-side="below">Below</button>
+    <button class="arrange" data-match="height" title="Make it as tall as the screenshot">Same height</button>
+    <button class="arrange" data-match="width" title="Make it as wide as the screenshot">Same width</button>
+    <button class="arrange" data-remove title="Delete">Remove</button>
+    <input id="image-file" type="file" accept="image/*" multiple hidden>
+  </div>
+  <div id="drop" hidden>Drop to add the picture</div>
+  <div id="emoji" role="group" aria-label="Choose an emoji" hidden>
+    <input id="emoji-search" type="search" aria-label="Search emoji" spellcheck="false" autocomplete="off">
+    <div id="emoji-list"></div>
+    <p>Then click the picture to place it, or drag to make it bigger.</p>
+  </div>
 </main>
 <footer>
   <span id="size"></span>

@@ -6,7 +6,7 @@ export const TOOLS = [
 ];
 
 /** Tools that make sense on a still picture. */
-export const EDITOR_TOOLS = [...TOOLS.filter((t) => t !== 'laser'), 'blur', 'censor'];
+export const EDITOR_TOOLS = [...TOOLS.filter((t) => t !== 'laser'), 'emoji', 'image', 'blur', 'censor'];
 
 export const COLOR_COUNT = 8;
 
@@ -39,6 +39,8 @@ export const ACTIONS = [
   A('step', 'Numbered marker', 'Tools', null, 'N'),
   A('eraser', 'Eraser', 'Tools', null, 'X'),
 
+  A('emoji', 'Emoji', 'Screenshot editor only', null, 'M'),
+  A('image', 'Add or move a picture', 'Screenshot editor only', null, 'I'),
   A('blur', 'Blur an area', 'Screenshot editor only', null, 'U'),
   A('censor', 'Black out an area', 'Screenshot editor only', null, 'K'),
 
@@ -55,7 +57,7 @@ export const ACTIONS = [
 ];
 
 /** These do nothing outside the editor, so they get no system-wide shortcut. */
-export const EDITOR_ONLY = new Set(['blur', 'censor']);
+export const EDITOR_ONLY = new Set(['emoji', 'image', 'blur', 'censor']);
 
 /** Following another app's window has only been built for Windows. */
 export const WINDOWS_ONLY = new Set(['present']);

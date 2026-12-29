@@ -101,6 +101,7 @@ const surface = createSurface({
   editor: $('editor'),
   scene: () => scenes[board === 'none' ? 'screen' : board],
   pen: () => ({ active: Boolean(state?.drawing), tool: state?.tool, color: state?.color, size: state?.size }),
+  steps: () => state.settings.steps,
   hold: () => Boolean(state?.settings.fade.together),
   fade: () => {
     const { fade } = state.settings;

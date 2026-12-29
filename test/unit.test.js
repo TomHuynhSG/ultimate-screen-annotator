@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Scene, bounds, constrain, hits, pageAround } from '../src/overlay/scene.js';
+import { Scene, layered, reshape, snapshot, bounds, constrain, hits, pageAround } from '../src/overlay/scene.js';
 import { outlineBox } from '../src/shared/outline.js';
+import { EMOJI, emojiIn } from '../src/shared/emoji.js';
+import { emojiName, searchEmoji } from '../src/shared/emoji-search.js';
+import { belongs, beside, firstPlace, matched, snapped } from '../src/editor/arrange.js';
+import { STEP_STYLES, nextStepStyle, stepLabel } from '../src/shared/steps.js';
 import { findTextLine } from '../src/overlay/textline.js';
 import { comboFromEvent, comboText, isSafeGlobal, normalizeCombo } from '../src/shared/keys.js';
 import { migrate, penOf, selectPen, assignShortcut, defaultSettings, defaultShortcuts, sanitizeSettings } from '../src/shared/config.js';
@@ -254,4 +258,100 @@ test('the outline goes around a window, but stays on the screen', () => {
   assert.deepEqual(around(-200, 100, 800, 600), { box: { x: 0, y: 96, width: 604, height: 608 }, square: false }, 'partly off the screen');
   assert.deepEqual(around(1800, 100, 400, 300), { box: { x: 1796, y: 96, width: 408, height: 308 }, square: false }, 'across two screens');
   assert.equal(around(9000, 0, 100, 100), null);
+});
+
+test('emoji are recognised whole, and other text is not', () => {
+  for (const { list } of EMOJI) for (const e of list) assert.equal(emojiIn(e), e);
+  for (const e of ['👩‍💻', '👍🏽', '1️⃣', '🇻🇳', '👨‍👩‍👧']) assert.equal(emojiIn(e), e);
+  assert.equal(emojiIn('well done 🎉 all'), '🎉');
+  for (const none of ['', 'abc', '12', null, 7]) assert.equal(emojiIn(none), null);
+  assert.equal(sanitizeSettings({ screenshot: { emoji: '🎉' } }, false).screenshot.emoji, '🎉');
+  assert.equal(sanitizeSettings({ screenshot: { emoji: '<b>' } }, false).screenshot.emoji, '👍');
+});
+
+test('an emoji covers a square around its middle', () => {
+  const o = { type: 'emoji', a: { x: 100, y: 50 }, size: 40, text: '👍' };
+  assert.deepEqual(bounds(o), { left: 80, top: 30, right: 120, bottom: 70 });
+  assert.ok(hits(o, { x: 118, y: 68 }, 0));
+  assert.ok(!hits(o, { x: 125, y: 50 }, 2));
+});
+
+test('a shortcut that is new in this version does not take a key already in use', () => {
+  const saved = { shortcuts: defaultShortcuts(false) };
+  delete saved.shortcuts.emoji;
+  saved.shortcuts.whiteboard = { global: null, draw: 'M' };
+  const { shortcuts } = sanitizeSettings(saved, false);
+  assert.equal(shortcuts.whiteboard.draw, 'M');
+  assert.equal(shortcuts.emoji.draw, null);
+});
+
+test('searching emoji', () => {
+  const find = (q, options) => searchEmoji(q, options).map((e) => e.emoji);
+  assert.equal(find('pizza')[0], '🍕');
+  assert.equal(find('thumbs up')[0], '👍');
+  assert.equal(find('Rocket')[0], '🚀');
+  assert.ok(find('roc').includes('🚀'), 'while still typing');
+  assert.ok(find('yes').includes('👍'), 'by keyword');
+  assert.deepEqual(find(''), []);
+  assert.deepEqual(find('zzzz'), []);
+  assert.ok(find('vietnam').includes('🇻🇳') && !find('vietnam', { flags: false }).includes('🇻🇳'));
+  assert.ok(find('a').length <= 100);
+  for (const { list } of EMOJI) for (const e of list) assert.notEqual(emojiName(e), e, `${e} has a name`);
+});
+
+const box = (left, top, width, height) => ({ left, top, right: left + width, bottom: top + height });
+
+test('added pictures are placed beside the screenshot', () => {
+  const main = box(0, 0, 400, 300);
+  assert.deepEqual(firstPlace(200, 100, [main], 12), box(412, 0, 200, 100));
+  assert.deepEqual(firstPlace(800, 600, [main], 12), box(412, 0, 400, 300), 'shrunk to fit beside it');
+  assert.deepEqual(firstPlace(500, 100, [box(0, 0, 1000, 200)], 12), box(0, 212, 500, 100), 'below something wide');
+  const b = box(50, 50, 100, 80);
+  assert.deepEqual(beside(b, [main], 'left', 12), box(-112, 0, 100, 80));
+  assert.deepEqual(beside(b, [main], 'above', 12), box(0, -92, 100, 80));
+  assert.deepEqual(beside(b, [main], 'below', 12), box(0, 312, 100, 80));
+  assert.deepEqual(matched(box(412, 0, 100, 150), main, 'height'), box(412, 0, 200, 300));
+  assert.deepEqual(matched(box(-112, 0, 100, 150), main, 'height'), box(-212, 0, 200, 300), 'grows away from it');
+});
+
+test('a dragged picture snaps into line, but only when close', () => {
+  const main = box(0, 0, 400, 300);
+  assert.deepEqual(snapped(box(415, 4, 100, 100), [main], 12, 8), box(412, 0, 100, 100));
+  assert.deepEqual(snapped(box(450, 40, 100, 100), [main], 12, 8), box(450, 40, 100, 100));
+});
+
+test('drawings belong to the picture they are on', () => {
+  const main = box(0, 0, 400, 300), added = box(412, 0, 200, 200);
+  assert.ok(belongs(box(450, 50, 40, 20), added, [main]));
+  assert.ok(!belongs(box(100, 50, 40, 20), added, [main]));
+  assert.ok(belongs(box(600, 150, 100, 200), added, [main]), 'a blur that sticks out a lot');
+  assert.ok(!belongs(box(300, 0, 130, 50), added, [main]), 'mostly on the screenshot');
+});
+
+test('moving and resizing can be undone and redone', () => {
+  const s = new Scene();
+  const pic = s.add({ type: 'image', a: { x: 0, y: 0 }, b: { x: 100, y: 50 }, width: 0 }, 0);
+  const pen = s.add({ type: 'pen', points: [{ x: 10, y: 10 }, { x: 20, y: 20 }], width: 4 }, 0);
+  const before = [pic, pen].map(snapshot);
+  [pic, pen].forEach((o, i) => reshape(o, before[i], 2, 100, 0));
+  s.change([pic, pen], before);
+  assert.deepEqual([pic.a, pic.b, pen.points[1], pen.width], [{ x: 100, y: 0 }, { x: 300, y: 100 }, { x: 140, y: 40 }, 8]);
+  s.undo(0);
+  assert.deepEqual([pic.b, pen.points[1], pen.width], [{ x: 100, y: 50 }, { x: 20, y: 20 }, 4]);
+  s.redo(0);
+  assert.deepEqual([pic.b, pen.width], [{ x: 300, y: 100 }, 8]);
+  assert.equal(s.objects.length, 2);
+  assert.ok(!hits(pic, { x: 150, y: 50 }, 10), 'the eraser leaves pictures alone');
+  assert.deepEqual(layered([pen, pic]), [pic, pen]);
+});
+
+test('marker styles', () => {
+  assert.deepEqual([1, 26, 27, 52, 53, 703].map((n) => stepLabel(n, true)), ['A', 'Z', 'AA', 'AZ', 'BA', 'AAA']);
+  assert.equal(stepLabel(12), '12');
+  let style = 'filled';
+  const seen = STEP_STYLES.map(() => (style = nextStepStyle(style)));
+  assert.equal(new Set(seen).size, STEP_STYLES.length);
+  assert.equal(style, 'filled', 'round again');
+  assert.deepEqual(sanitizeSettings({ steps: { style: 'nope', letters: 1 } }, false).steps, { style: 'filled', letters: false });
+  assert.deepEqual(sanitizeSettings({ steps: { style: 'ring', letters: true } }, false).steps, { style: 'ring', letters: true });
 });

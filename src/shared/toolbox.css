@@ -25,7 +25,7 @@
 .toolbox button:focus-visible { outline: 2px solid var(--accent); }
 .toolbox svg, .toolbox i { transition: transform .12s; }
 .toolbox button:active svg, .toolbox button:active i { transform: scale(.88); }
-.toolbox button.on { background: #e4f3ea; color: #12382a; }
+.toolbox button.on { background: #e4f3ea; color: #12382a; --inside: #e4f3ea; }
 .toolbox button.danger:hover { background: rgba(255, 107, 96, .2); color: #ffaca5; }
 .toolbox .swatch { height: 28px; }
 .toolbox .swatch i { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }

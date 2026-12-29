@@ -41,12 +41,18 @@ export class Scene {
 
   redo(now) { this.#step(this.redoStack, this.undoStack, 'add', now); }
 
+  /** Some drawings now have another place or size; `before` holds their snapshots. */
+  change(objs, before) { this.#record({ type: 'change', objs, before, after: objs.map(snapshot) }); }
+
   #step(from, to, restoreType, now) {
     this.eraseOp = null;
     const op = from.pop();
     if (!op) return;
     to.push(op);
-    if (op.type === restoreType) this.#restore(op.objs, now);
+    if (op.type === 'change') {
+      const states = restoreType === 'remove' ? op.before : op.after; // undoing or redoing
+      op.objs.forEach((o, i) => Object.assign(o, states[i]));
+    } else if (op.type === restoreType) this.#restore(op.objs, now);
     else this.#take(op.objs);
   }
 
@@ -106,6 +112,25 @@ export class Scene {
 
 // ---------------------------------------------------------------- geometry
 
+const LENGTHS = ['width', 'size', 'w', 'h', 'k', 'block', 'height'];
+
+/** Everything about an object's place and size. */
+export function snapshot(o) {
+  return structuredClone(Object.fromEntries(['a', 'b', 'points', ...LENGTHS].filter((key) => key in o).map((key) => [key, o[key]])));
+}
+
+/** Give an object the place and size in a snapshot, made `k` times bigger and then moved. */
+export function reshape(o, from, k, dx, dy) {
+  const put = (p) => ({ ...p, x: p.x * k + dx, y: p.y * k + dy });
+  for (const key of LENGTHS) if (key in from) o[key] = from[key] * k;
+  if (from.a) o.a = put(from.a);
+  if (from.b) o.b = put(from.b);
+  if (from.points) o.points = from.points.map(put);
+}
+
+/** Added pictures lie under all drawings, whichever came first. */
+export const layered = (objects) => [...objects.filter((o) => o.type === 'image'), ...objects.filter((o) => o.type !== 'image')];
+
 /** Shift: snap lines to 15° steps, make boxes square. */
 export function constrain(tool, a, b) {
   const dx = b.x - a.x, dy = b.y - a.y;
@@ -136,11 +161,15 @@ export function arrowWings({ a, b, width, k = 1 }) {
   }));
 }
 
-const FILLED = new Set(['band', 'blur', 'censor']);
+const FILLED = new Set(['band', 'blur', 'censor', 'image']);
+
+/** An emoji fills a square around the point `a`. */
+const emojiBox = ({ a, size }) => ({ left: a.x - size / 2, top: a.y - size / 2, right: a.x + size / 2, bottom: a.y + size / 2 });
 
 /** The smallest box containing everything an object draws. */
 export function bounds(o) {
   if (o.type === 'text') return { left: o.a.x, top: o.a.y, right: o.a.x + o.w, bottom: o.a.y + o.h };
+  if (o.type === 'emoji') return emojiBox(o);
   let points = o.points ?? [o.a, o.b];
   let around = o.width / 2;
   if (FILLED.has(o.type)) around = 0;
@@ -199,9 +228,14 @@ function distanceToSegment(p, a, b) {
 }
 
 export function hits(o, p, radius) {
+  if (o.type === 'image') return false; // the eraser is for drawings, also those on a picture
   if (o.type === 'text') {
     return p.x >= o.a.x - radius && p.x <= o.a.x + o.w + radius
       && p.y >= o.a.y - radius && p.y <= o.a.y + o.h + radius;
+  }
+  if (o.type === 'emoji') {
+    const box = emojiBox(o);
+    return p.x >= box.left - radius && p.x <= box.right + radius && p.y >= box.top - radius && p.y <= box.bottom + radius;
   }
   if (o.type === 'step') {
     return Math.hypot(p.x - o.a.x, p.y - o.a.y) <= stepRadius(o) + radius;

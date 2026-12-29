@@ -82,6 +82,10 @@ select, .text { font: inherit; color: inherit; background: var(--key); border: 1
 #palette input::-webkit-color-swatch { border: 0; border-radius: 7px; }
 #palette span { display: block; margin-top: 4px; }
 
+#steps { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+#steps button { display: grid; place-items: center; width: 56px; height: 56px; border: 1px solid var(--line); border-radius: 8px; background: light-dark(#f1f4f2, #cfd8d3); }
+#steps button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 #toast { position: fixed; bottom: 20px; left: calc(50% + 88px); transform: translateX(-50%); max-width: 460px; background: light-dark(#1b2420, #e3eae6); color: light-dark(#fff, #1b2420); padding: 9px 16px; border-radius: 8px; visibility: hidden; }
 #toast.show { visibility: visible; }
 @media (prefers-reduced-motion: reduce) { .switch, .switch::before { transition: none; } }

@@ -1,5 +1,5 @@
 // Building blocks shared by the floating toolbar and the screenshot editor.
-import { ICONS } from './icons.js';
+import { ICONS, STEP_ICONS } from './icons.js';
 import { COLOR_COUNT, actionLabel } from './actions.js';
 import { SIZES } from './config.js';
 import { comboText } from './keys.js';
@@ -26,6 +26,10 @@ export function refresh(root, s, { isMac, tool, scopes, isOn = () => false, tip 
     const id = el.dataset.action;
     const on = id === tool || id === `color${s.colorIndex + 1}` || isOn(id);
     el.classList.toggle('on', on);
+    if (id === 'step' && el.dataset.look !== s.settings.steps.style) {
+      el.dataset.look = s.settings.steps.style;
+      el.innerHTML = STEP_ICONS[el.dataset.look];
+    }
     const combos = [...new Set(scopes.map((scope) => shortcuts[id]?.[scope]).filter(Boolean))];
     if (tip) tip(el, combos);
     else el.title = actionLabel(id) + (combos.length ? `  (${combos.map((c) => comboText(c, isMac)).join('  or  ')})` : '');

@@ -97,6 +97,7 @@ api.onState((s) => {
       tips.set(id, {
         label: id === 'toggleDraw' ? (s.drawing ? 'Back to the mouse' : 'Start drawing')
           : id === 'present' && s.presenting ? 'Stop presenting'
+          : id === 'step' && s.drawing && s.tool === 'step' ? 'Numbered marker: next style'
           : id === 'toggleFade' ? `Auto-fade: ${fade.enabled ? `after ${fade.delay} s` : 'off'}` : actionLabel(id),
         keys: combos.map((c) => comboLabels(c, api.isMac)),
       });

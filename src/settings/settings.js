@@ -1,4 +1,6 @@
 import { ACTIONS, EDITOR_ONLY, WINDOWS_ONLY, actionLabel } from '../shared/actions.js';
+import { stepPreview } from '../overlay/draw.js';
+import { STEP_STYLES } from '../shared/steps.js';
 import { comboFromEvent, comboLabels, comboText } from '../shared/keys.js';
 
 const api = window.annotator;
@@ -166,6 +168,25 @@ function renderScreenshots() {
   $('#folder').textContent = state.screenshotFolder;
 }
 
+function renderSteps() {
+  const { style, letters } = state.settings.steps, color = state.settings.palette[state.settings.last.color];
+  const key = JSON.stringify([style, letters, color]);
+  if ($('#steps').dataset.key === key) return;
+  $('#steps').dataset.key = key;
+  const focused = document.activeElement?.dataset.style;
+  $('#steps').replaceChildren(...STEP_STYLES.map((s) => {
+    const el = document.createElement('button');
+    el.dataset.style = s.id;
+    el.title = s.label;
+    el.setAttribute('aria-label', s.label);
+    el.setAttribute('aria-pressed', s.id === style);
+    el.append(stepPreview(s.id, letters, color, 36));
+    el.addEventListener('click', () => api.updateSettings({ steps: { style: s.id } }));
+    return el;
+  }));
+  if (focused) $(`#steps [data-style="${focused}"]`)?.focus();
+}
+
 const palette = $('#palette');
 function renderPalette() {
   const colors = state.settings.palette;
@@ -190,6 +211,7 @@ api.onState((next) => {
   renderFields();
   renderScreenshots();
   renderPalette();
+  renderSteps();
 });
 
 openTab('shortcuts');

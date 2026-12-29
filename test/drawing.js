@@ -193,6 +193,30 @@ step('toolbar tooltips name the tool and its keys, beside the bar', async () => 
   it.runAction('exitDraw');
 });
 
+step('numbered markers: choosing the tool again changes the style', async () => {
+  const { last } = it.store.data;
+  it.runAction('clear');
+  it.runAction('pen');
+  it.runAction('step');
+  assert.equal(it.store.data.steps.style, 'filled');
+  const centre = async () => { await sleep(120); return ink(420, 330); };
+  await drag(overlay, [420, 330]);
+  assert.ok(await centre() > 0, 'filled');
+  it.runAction('clear');
+  await key(overlay, 'N');
+  await key(overlay, 'N');
+  assert.equal(it.store.data.steps.style, 'ring');
+  assert.ok(it.session.drawing);
+  await js(it.toolbar, `annotator.updateSettings({ steps: { style: 'plain', letters: true } })`);
+  await sleep(100);
+  await drag(overlay, [420, 330]);
+  await shot(overlay, 'marker-plain');
+  assert.match(await js(it.toolbar, `document.querySelector('[data-action=step]').dataset.look`), /plain/);
+  it.store.update({ steps: { style: 'filled', letters: false }, last });
+  it.runAction('clear');
+  it.runAction('exitDraw');
+});
+
 step('dragging the corner resizes the toolbar', async () => {
   const send = (type, x, y, extra = {}) => {
     const [left, top] = it.toolbar.getPosition();

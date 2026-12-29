@@ -266,6 +266,214 @@ step('blur removes detail, black-out covers, both stay on the picture', async ()
   await closed();
 });
 
+step('emoji: chosen, placed, resized by dragging, undone and remembered', async () => {
+  for (const w of it.screenshots.windows()) w.destroy();
+  it.runAction('shotWindow');
+  const before = copies.length;
+  const pick = await until(() => it.screenshots.picker?.windows[0], 'the window picker');
+  await until(() => js(pick, `(() => { const b = [...document.querySelectorAll('button')].find((e) => e.title === 'Annotator test window'); b?.click(); return Boolean(b); })()`), 'the test window');
+  const win = await ready();
+  await until(() => copies.length === before + 1, 'the first copy');
+  const { width, height } = copies[before].getSize();
+  // The part of the newest copy that differs from the plain screenshot.
+  const changed = () => {
+    const a = copies[before].toBitmap(), b = copies.at(-1).toBitmap();
+    const box = { left: width, top: height, right: 0, bottom: 0 };
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) < 60) continue;
+      box.left = Math.min(box.left, x); box.right = Math.max(box.right, x); box.top = Math.min(box.top, y); box.bottom = Math.max(box.bottom, y);
+    }
+    return { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2, size: Math.max(box.right - box.left, box.bottom - box.top) };
+  };
+  const open = () => js(win, `!document.querySelector('#emoji').hidden`);
+  await key(win, 'M');
+  assert.ok(await open(), 'the tool opens the list');
+  await sleep(200);
+  await shot(win, 'editor-emoji-list');
+  await key(win, 'Escape');
+  assert.ok(!await open() && !win.isDestroyed(), 'Esc closes only the list');
+  await key(win, 'M');
+  await js(win, `document.querySelector('[data-emoji="🔴"]').click()`);
+  assert.ok(!await open(), 'choosing closes it');
+  assert.equal(it.store.data.screenshot.emoji, '🔴', 'remembered');
+  assert.equal(copies.length, before + 1, 'nothing is drawn yet');
+
+  const spot = await at(win, 0.3, 0.6);
+  await drag(win, spot);
+  await until(() => copies.length === before + 2, 'a copy with the emoji');
+  const small = changed();
+  assert.ok(Math.abs(small.x - width * 0.3) < 4 && Math.abs(small.y - height * 0.6) < 4, `centred: ${JSON.stringify(small)}`);
+  const [r, g] = pixel(copies.at(-1), width * 0.3, height * 0.6);
+  assert.ok(r > 150 && g < 110, 'red in the middle');
+  await key(win, 'Z', ['control']);
+  await until(() => copies.length === before + 3, 'a copy after undo');
+  assert.equal(changed().size < 0, true, 'undone');
+
+  await drag(win, spot, [spot[0] + 40, spot[1]], [spot[0] + 90, spot[1]]);
+  await until(() => copies.length === before + 4, 'a copy with the bigger emoji');
+  const big = changed(), perPixel = await js(win, `(() => { const v = JSON.parse(document.querySelector('#stage').dataset.view); return 1 / v[3]; })()`);
+  assert.ok(Math.abs(big.size - 180 * perPixel) < 12 && big.size > small.size, `${small.size} -> ${big.size}`);
+
+  // Search: typing filters at once and triggers no shortcuts; Enter picks the first.
+  await key(win, 'M');
+  for (const c of 'pizza') await key(win, c);
+  const shown = () => js(win, `[...document.querySelectorAll('#emoji-list [data-emoji]')].map((b) => b.dataset.emoji)`);
+  assert.equal((await shown())[0], '🍕');
+  await sleep(200);
+  await shot(win, 'editor-emoji-search');
+  await key(win, 'Escape');
+  assert.ok(await open() && (await shown()).length === 80, 'Esc clears the search first');
+  for (const c of 'zzzz') await key(win, c);
+  assert.equal((await shown()).length, 0);
+  await key(win, 'Escape');
+  for (const c of 'rocket') await key(win, c);
+  await key(win, 'Enter');
+  assert.ok(!await open());
+  assert.equal(it.store.data.screenshot.emoji, '🚀');
+
+  // Any other emoji can be pasted.
+  await key(win, 'M');
+  await win.webContents.insertText('👩‍💻');
+  await until(async () => !await open(), 'the typed emoji to be taken');
+  assert.equal(it.store.data.screenshot.emoji, '👩‍💻');
+  await drag(win, await at(win, 0.7, 0.55));
+  await until(() => copies.length === before + 5, 'a copy with the typed emoji');
+  await drag(win, await at(win, 1.02, 0.5));
+  await until(() => copies.at(-1).getSize().width > width, 'the border to make room');
+  await shot(win, 'editor-emoji');
+  await key(win, 'X');
+  await drag(win, await at(win, 0.7, 0.55));
+  await until(() => copies.length === before + 7, 'the eraser to remove one');
+  win.destroy();
+});
+
+step('numbered markers: every style, numbers and letters', async () => {
+  for (const w of it.screenshots.windows()) w.destroy();
+  it.runAction('shotWindow');
+  const pick = await until(() => it.screenshots.picker?.windows[0], 'the window picker');
+  await until(() => js(pick, `(() => { const b = [...document.querySelectorAll('button')].find((e) => e.title === 'Annotator test window'); b?.click(); return Boolean(b); })()`), 'the test window');
+  const win = await ready();
+  const { last } = it.store.data;
+  await key(win, 'N');
+  await key(win, '1');
+  await key(win, ']'); await key(win, ']');
+  let count = copies.length;
+  const { width, height } = copies.at(-1).getSize(), blue = [20, 90, 200], red = [229, 50, 45];
+  const side = await js(win, `(() => { const v = JSON.parse(document.querySelector('#stage').dataset.view); return 1 / v[3]; })()`);
+  const edge = []; // colour halfway between the number and the rim
+  for (const letters of [false, true]) {
+    await js(win, `document.querySelectorAll('#step-bar .numbers')[${Number(letters)}].click()`);
+    for (let i = 0; i < 6; i++) {
+      await js(win, `document.querySelectorAll('#step-bar button')[${i}].click()`);
+      const [fx, fy] = [0.12 + i * 0.14, letters ? 0.8 : 0.6];
+      await drag(win, await at(win, fx, fy));
+      count++;
+      await until(() => copies.length === count, 'a copy');
+      edge.push(pixel(copies.at(-1), width * fx + 15 * side, height * fy));
+    }
+  }
+  await shot(win, 'editor-markers');
+  assert.deepEqual(it.store.data.steps, { style: 'plain', letters: true }, 'remembered');
+  check(edge[0], red, 'filled', 45); check(edge[1], [255, 255, 255], 'white inside'); check(edge[2], blue, 'see-through', 45);
+  check(edge[3], red, 'filled square', 45); check(edge[4], [255, 255, 255], 'white square');
+  await key(win, 'N');
+  assert.equal(await js(win, `document.querySelector('[data-action=step]').dataset.look`), 'filled', 'again: the next style');
+  it.store.update({ steps: { style: 'filled', letters: false }, last });
+  win.destroy();
+});
+
+step('pictures: pasted, dropped, moved with their drawings, resized, arranged, undone', async () => {
+  for (const w of it.screenshots.windows()) w.destroy();
+  it.runAction('shotWindow');
+  const before = copies.length;
+  const pick = await until(() => it.screenshots.picker?.windows[0], 'the window picker');
+  await until(() => js(pick, `(() => { const b = [...document.querySelectorAll('button')].find((e) => e.title === 'Annotator test window'); b?.click(); return Boolean(b); })()`), 'the test window');
+  const win = await ready();
+  await until(() => copies.length === before + 1, 'the first copy');
+  const { width, height } = copies[before].getSize(), gap = Math.round(12 * display.scaleFactor);
+  let count = copies.length;
+  const next = async (what) => { count++; await until(() => copies.length === count, what); return copies.at(-1); };
+  const size = (image) => Object.values(image.getSize());
+  // A picture with fine black and white stripes, on green.
+  const give = (event) => js(win, `(async () => {
+    const c = new OffscreenCanvas(200, 160), x = c.getContext('2d');
+    x.fillStyle = '#00a040'; x.fillRect(0, 0, 200, 160);
+    for (let i = 0; i < 100; i += 4) { x.fillStyle = '#000'; x.fillRect(50 + i, 60, 2, 40); x.fillStyle = '#fff'; x.fillRect(52 + i, 60, 2, 40); }
+    const data = new DataTransfer();
+    data.items.add(new File([await c.convertToBlob()], 'green.png', { type: 'image/png' }));
+    ${event};
+  })()`);
+  const view = () => js(win, `(() => { const s = document.querySelector('#stage'), r = s.getBoundingClientRect(), v = JSON.parse(s.dataset.view); return { zoom: v[3], x: r.left - v[4].x * v[3], y: r.top - v[4].y * v[3] }; })()`);
+  const spot = async (x, y) => { const v = await view(); return [Math.round(v.x + x * v.zoom), Math.round(v.y + y * v.zoom)]; };
+  const green = [0, 160, 64];
+
+  // The real keys reach the page; its clipboard is not read here.
+  await js(win, `window.addEventListener('paste', (e) => { e.stopImmediatePropagation(); e.preventDefault(); window.pasted = true; }, { capture: true, once: true })`);
+  await key(win, 'V', ['control']);
+  await until(() => js(win, 'window.pasted === true'), 'Ctrl+V to paste');
+
+  await give(`document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))`);
+  let image = await next('a copy with the pasted picture');
+  assert.deepEqual(size(image), [width + gap + 200 + gap * 2, height + gap * 2], 'beside it, with a border all around');
+  check(pixel(image, gap + width + gap + 10, gap + 10), green, 'the picture');
+  check(pixel(image, gap + width + gap / 2, gap + 10), [255, 255, 255], 'white in between');
+  assert.ok(await js(win, `!document.querySelector('#frame').hidden`), 'selected');
+  await shot(win, 'editor-image');
+
+  // Blur works on it, and stays on the same part when it is moved.
+  await key(win, 'U');
+  await drag(win, await spot(width + gap + 40, 50), await spot(width + gap + 90, 80), await spot(width + gap + 160, 110));
+  image = await next('a copy with the blur');
+  const stripes = (img, left, top) => { let lo = 255, hi = 0; for (let i = 60; i < 140; i++) { const g = pixel(img, left + i, top + 80)[1]; lo = Math.min(lo, g); hi = Math.max(hi, g); } return hi - lo; };
+  assert.ok(stripes(copies.at(-2), gap + width + gap, gap) > 200, 'stripes to begin with');
+  assert.ok(stripes(image, gap + width + gap, gap) < 60, 'blurred');
+
+  // Dragging it down below the screenshot: it snaps, and the border follows while dragging.
+  await key(win, 'I');
+  const from = await spot(width + gap + 20, 20), to = await spot(20 + 3, height + gap + 20 + 3);
+  const send = (type, [x, y], extra = {}) => win.webContents.sendInputEvent({ type, x, y, button: 'left', ...extra });
+  send('mouseMove', from); send('mouseDown', from, { clickCount: 1 });
+  for (const t of [0.3, 0.7, 1]) { send('mouseMove', [0, 1].map((i) => Math.round(from[i] + (to[i] - from[i]) * t)), { modifiers: ['leftButtonDown'] }); await sleep(60); }
+  await sleep(150);
+  assert.equal(copies.length, count, 'not copied while moving');
+  const during = await js(win, `document.querySelector('#size').textContent`);
+  await shot(win, 'editor-image-moving');
+  send('mouseUp', to, { clickCount: 1 });
+  image = await next('a copy after moving');
+  assert.deepEqual(size(image), [width + gap * 2, height + gap + 160 + gap * 2], 'snapped below');
+  assert.equal(during, size(image).join(' × '), 'the border had followed already');
+  check(pixel(image, gap + 10, gap + height + gap + 10), green, 'the moved picture');
+  assert.ok(stripes(image, gap, gap + height + gap) < 60, 'the blur moved along');
+
+  // The buttons, and the corner.
+  const press = (what) => js(win, `document.querySelector('#image-bar ${what}').click()`);
+  await press('[data-side=left]');
+  assert.deepEqual(size(await next('left')), [width + gap + 200 + gap * 2, height + gap * 2]);
+  await press('[data-match=height]');
+  image = await next('same height');
+  assert.ok(Math.abs(size(image)[0] - (width + gap * 3 + 200 * height / 160)) <= 2 && size(image)[1] === height + gap * 2, String(size(image)));
+  assert.ok(stripes(image, gap + 60, gap + height / 2 - 80) < 60, 'still blurred');
+  const corner = await js(win, `(() => { const r = document.querySelector('#frame [data-corner=sw]').getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; })()`);
+  await drag(win, corner, [corner[0] + 30, corner[1] - 30], [corner[0] + 60, corner[1] - 60]);
+  assert.ok(size(await next('smaller'))[0] < size(image)[0]);
+  await shot(win, 'editor-image-left');
+
+  for (let i = 0; i < 4; i++) { await key(win, 'Z', ['control']); await next('undo'); }
+  assert.deepEqual(size(copies.at(-1)), [width + gap + 200 + gap * 2, height + gap * 2], 'back on the right');
+  await key(win, 'Z', ['control']); await next('undo the blur');
+  await key(win, 'Z', ['control']);
+  assert.deepEqual(size(await next('undo adding')), [width, height]);
+
+  await give(`window.dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }))`);
+  assert.equal(size(await next('the dropped picture'))[0], width + gap + 200 + gap * 2);
+  await key(win, 'Delete');
+  assert.deepEqual(size(await next('deleting')), [width, height]);
+  await js(win, `document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: new DataTransfer(), bubbles: true }))`);
+  assert.match(await status(win), /no picture on the clipboard/);
+  win.destroy();
+});
+
 step('screen highlighter: previews, fits text, draws freely elsewhere', async () => {
   assert.equal(other.exitCode, null, 'the test window is still open');
   const hover = async (x, y) => {

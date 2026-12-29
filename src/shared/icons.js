@@ -1,5 +1,18 @@
 const svg = (body) => `<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 
+const ONE = '<path d="M8.500 8l1.800-1.200V13.400"/>', DARK_ONE = '<path d="M8.500 8l1.800-1.200V13.400" stroke="var(--inside, #1c2124)" stroke-width="2"/>';
+const CIRCLE = 'circle cx="10" cy="10" r="7"', SQUARE = 'rect x="3.200" y="3.200" width="13.600" height="13.600" rx="2.800"';
+
+/** The marker button shows which look is chosen. */
+export const STEP_ICONS = {
+  filled: svg(`<${CIRCLE} fill="currentColor"/>${DARK_ONE}`),
+  outline: svg(`<${CIRCLE}/>${ONE}`),
+  ring: svg(`<${CIRCLE} stroke-dasharray="2.500 2.700"/>${ONE}`),
+  square: svg(`<${SQUARE} fill="currentColor"/>${DARK_ONE}`),
+  squareOutline: svg(`<${SQUARE}/>${ONE}`),
+  plain: svg('<path d="M7.500 6.500L10.500 4.300V16M7.500 16h6"/>'),
+};
+
 export const ICONS = {
   mouse: svg('<path d="M5 3l10.500 6.200-4.700 1.300-2.300 4.500z"/>'),
   pen: svg('<path d="M4 16l.8-3.500L13.500 3.800l2.700 2.700-8.700 8.700z"/><path d="M11.700 5.600l2.700 2.700"/>'),
@@ -13,6 +26,8 @@ export const ICONS = {
   text: svg('<path d="M4.500 6V4h11v2M10 4v12M7.800 16h4.400"/>'),
   step: svg('<circle cx="10" cy="10" r="7"/><path d="M8.500 8l1.800-1.200V13.400"/>'),
   eraser: svg('<path d="M8 16l-4.300-4.300 8-8 5 5L9.400 16z"/><path d="M7.700 7.700l5 5M8 16h8.500"/>'),
+  emoji: svg('<circle cx="10" cy="10" r="7"/><path d="M7 12a3.600 3.600 0 006 0"/><path d="M7.800 8h.01M12.200 8h.01" stroke-width="2.200"/>'),
+  image: svg('<rect x="3" y="4" width="14" height="12" rx="1.500"/><circle cx="7.200" cy="8" r="1.300"/><path d="M3.500 14.500l4-3.500 2.500 2 3.200-3.500 3.500 3.500"/>'),
   blur: svg('<path d="M10 3c3 3.600 4.800 6 4.800 8.500a4.800 4.800 0 01-9.600 0C5.200 9 7 6.600 10 3z"/><path d="M8 12.500a2 2 0 002 1.800"/>'),
   censor: svg('<rect x="3" y="7" width="14" height="6.500" rx="1" fill="currentColor"/><path d="M4 3.800h9M7 16.500h9" opacity=".6"/>'),
   undo: svg('<path d="M7 4L3.500 7.500 7 11"/><path d="M3.500 7.500H12a4.200 4.200 0 010 8.400H8"/>'),

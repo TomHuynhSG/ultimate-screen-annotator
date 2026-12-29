@@ -1,4 +1,5 @@
 import { arrowWings, trianglePoints, stepRadius } from './scene.js';
+import { stepLabel } from '../shared/steps.js';
 
 export const FONT = '"Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
 export const textSize = (width) => Math.round(16 + width * 2.5);
@@ -29,9 +30,10 @@ function arrowPath(ctx, o) {
 
 /** The part of a blur or black-out that lies on the picture, in whole pixels. */
 function coveredPart({ a, b }, picture) {
-  const x = Math.max(0, Math.floor(Math.min(a.x, b.x))), y = Math.max(0, Math.floor(Math.min(a.y, b.y)));
-  const width = Math.min(picture.width, Math.ceil(Math.max(a.x, b.x))) - x;
-  const height = Math.min(picture.height, Math.ceil(Math.max(a.y, b.y))) - y;
+  const { left = 0, top = 0 } = picture;
+  const x = Math.max(left, Math.floor(Math.min(a.x, b.x))), y = Math.max(top, Math.floor(Math.min(a.y, b.y)));
+  const width = Math.min(left + picture.width, Math.ceil(Math.max(a.x, b.x))) - x;
+  const height = Math.min(top + picture.height, Math.ceil(Math.max(a.y, b.y))) - y;
   return width > 0 && height > 0 ? { x, y, width, height } : null;
 }
 
@@ -41,7 +43,8 @@ function coveredPart({ a, b }, picture) {
  */
 function drawBlur(ctx, area, picture, block) {
   const w = Math.max(1, Math.round(area.width / block)), h = Math.max(1, Math.round(area.height / block));
-  let from = picture, box = [area.x, area.y, area.width, area.height];
+  const { left = 0, top = 0, source = picture } = picture;
+  let from = source, box = [area.x - left, area.y - top, area.width, area.height];
   let cw = area.width, ch = area.height;
   do { // halve step by step, so that every pixel counts towards the average
     cw = Math.max(w, Math.ceil(cw / 2));
@@ -63,12 +66,52 @@ export function readableOn(hex) {
   return r * 0.299 + g * 0.587 + b * 0.114 > 150 ? '#111111' : '#ffffff';
 }
 
+function drawStep(ctx, o) {
+  const r = stepRadius(o), { style = 'filled' } = o;
+  const label = stepLabel(o.number, o.letters);
+  const inside = readableOn(o.color) === '#ffffff' ? '#ffffff' : '#111111'; // behind a coloured number
+  const line = Math.max(r * 0.16, 1);
+  const filled = style === 'filled' || style === 'square';
+  if (style !== 'plain') {
+    const edge = filled ? 0 : line / 2; // keep the line within the same size
+    if (style.startsWith('square')) ctx.roundRect(o.a.x - r * 0.92 + edge, o.a.y - r * 0.92 + edge, r * 1.84 - edge * 2, r * 1.84 - edge * 2, r * 0.35);
+    else ctx.arc(o.a.x, o.a.y, r - edge, 0, Math.PI * 2);
+    if (style !== 'ring') { ctx.fillStyle = filled ? o.color : inside; ctx.fill(); }
+    ctx.lineWidth = line;
+    if (!filled) ctx.stroke();
+  }
+  const px = r * (style === 'plain' ? 1.6 : [1.1, 1.1, 0.95, 0.75][label.length - 1] ?? 0.6);
+  ctx.font = `700 ${Math.round(px)}px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (style === 'plain') { // a pale edge keeps it readable on any background
+    ctx.strokeStyle = inside;
+    ctx.lineWidth = r * 0.24;
+    ctx.strokeText(label, o.a.x, o.a.y + r * 0.06);
+  }
+  ctx.fillStyle = filled ? readableOn(o.color) : o.color;
+  ctx.fillText(label, o.a.x, o.a.y + r * 0.06);
+}
+
+/** A picture of a marker, for choosing one. */
+export function stepPreview(style, letters, color, size = 30) {
+  const canvas = document.createElement('canvas'), ratio = window.devicePixelRatio || 1;
+  canvas.width = canvas.height = Math.round(size * ratio);
+  canvas.style.width = canvas.style.height = `${size}px`;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(ratio, ratio);
+  drawObject(ctx, { type: 'step', a: { x: size / 2, y: size / 2 }, k: (size / 2 - 1) / 13, width: 0, number: 1, color, style, letters });
+  return canvas;
+}
+
 /**
  * Each object is a single stroke or fill, so it stays even when see-through.
- * `picture` is the screenshot being drawn on, for blurring and blacking out.
+ * `picture` gives what is being drawn on, for blurring and blacking out: an image, or
+ * { source, left, top, width, height } if its corner is not at 0, 0.
  */
-export function drawObject(ctx, o, opacity = 1, picture = null) {
+export function drawObject(ctx, o, opacity = 1, getPicture = null) {
   if (o.type === 'blur' || o.type === 'censor') {
+    const picture = getPicture?.();
     const area = picture && coveredPart(o, picture);
     if (!area) return;
     ctx.save();
@@ -115,17 +158,21 @@ export function drawObject(ctx, o, opacity = 1, picture = null) {
         ctx.fillText(line, o.a.x, o.a.y + (i + 0.5) * o.size * LINE_HEIGHT));
       break;
     }
-    case 'step': {
-      const r = stepRadius(o);
-      ctx.arc(o.a.x, o.a.y, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = readableOn(o.color);
-      ctx.font = `700 ${Math.round(r * (o.number > 99 ? 0.8 : 1.1))}px ${FONT}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(String(o.number), o.a.x, o.a.y + r * 0.06);
+    case 'image':
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(o.image, o.a.x, o.a.y, o.b.x - o.a.x, o.b.y - o.a.y);
+      break;
+    case 'emoji': { // scaled and centred by what is really drawn, as emoji differ in shape
+      const font = (px) => `${px}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
+      ctx.font = font(100);
+      const m = ctx.measureText(o.text);
+      const w = m.actualBoundingBoxRight + m.actualBoundingBoxLeft, h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+      const zoom = o.size / Math.max(w, h, 1);
+      ctx.font = font(100 * zoom);
+      ctx.fillText(o.text, o.a.x + (m.actualBoundingBoxLeft - w / 2) * zoom, o.a.y + (m.actualBoundingBoxAscent - h / 2) * zoom);
       break;
     }
+    case 'step': drawStep(ctx, o); break;
   }
   ctx.restore();
 }
