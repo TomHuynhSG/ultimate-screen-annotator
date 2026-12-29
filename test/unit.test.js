@@ -503,7 +503,7 @@ test('parties: three, five, eight and all pets play them to the end, also when s
     assert.ok(!game.members.includes(left) && left.lift === 0, id);
     live(w, 1); w.released(); live(w, 70);
     sound(w, id);
-    assert.ok(w.scenery.every((s) => s.name !== 'box' && s.name !== 'board' && s.name !== 'cord') || w.pets.some((p) => p.duo?.members), `${id} leaves nothing behind`);
+    assert.ok(w.scenery.every((s) => s.name !== 'box' && s.name !== 'board' && s.name !== 'cord') || w.pets.some((p) => p.duo), `${id} leaves nothing behind`);
   }
   assert.deepEqual(PARTY_LIST.map((p) => p.id), Object.keys(PARTIES));
 });
@@ -678,6 +678,81 @@ test('the weather, a butterfly and a trampoline', () => {
   let landed = false, high = 0;
   live(w, 3, () => { if (cat.y > w.floor - 25) landed = true; else if (landed) high = Math.max(high, w.floor - cat.y); });
   assert.ok(high > 120, `${high}`);
+});
+
+test('the wild toys do what they promise', () => {
+  const start = (type, ids, seed = 5) => { const w = petWorld(seed), pets = settled(w, ids); w.send(type); return { w, pets, item: w.items[0] }; };
+  const four = ['cat', 'dog', 'robot', 'slime'];
+  let { w, pets, item } = start('ufo', four);
+  const aboard = new Set();
+  live(w, 38, () => { for (const p of pets) if (p.fade === 0) aboard.add(p.id); });
+  assert.ok(aboard.size >= 3, `aboard: ${[...aboard]}`);
+
+  ({ w, pets, item } = start('portal', four));
+  let far = 0, last = null;
+  live(w, 12, () => { for (const p of pets) if (last && Math.abs(p.x - last.get(p)) > 60 * w.scale) far++; last = new Map(pets.map((p) => [p, p.x])); });
+  assert.ok(far >= 3, `${far} came out far away`);
+  w.use(item);
+  let high = 0;
+  live(w, 14, () => { for (const p of pets) high = Math.max(high, p.lift / w.scale); });
+  assert.ok(high > 90, `falls from ${high}`);
+
+  ({ w, pets, item } = start('cannon', four));
+  high = 0;
+  live(w, 20, () => { for (const p of pets) high = Math.max(high, p.lift / w.scale); });
+  assert.ok(high > 50, `shot up to ${high}`);
+
+  ({ w, pets, item } = start('pinata', four));
+  live(w, 50);
+  assert.ok(!w.items.includes(item) && item.hits >= 6, `${item.hits} hits, by themselves`);
+
+  ({ w, pets, item } = start('disco', four));
+  live(w, 5);
+  assert.ok(pets.every((p) => p.lift < 25 * w.scale));
+  w.use(item);
+  live(w, 4);
+  assert.ok(pets.filter((p) => p.lift > 15 * w.scale).length >= 3, 'no gravity');
+
+  ({ w, pets, item } = start('snowcloud', four));
+  live(w, 30);
+  assert.equal(item.built, 3, 'a whole snowman');
+
+  ({ w, pets, item } = start('duck', four));
+  live(w, 9);
+  w.use(item);
+  live(w, 3);
+  assert.ok(w.scenery.some((s) => s.name === 'duckling'));
+  assert.ok(Math.max(...pets.map((p) => Math.abs(p.x - item.x))) < 170 * w.scale, 'all of them behind it');
+
+  ({ w, pets, item } = start('bigball', four));
+  let flat = 0, top = 0;
+  live(w, 46, () => { for (const p of pets) { flat = Math.min(flat, p.shown.stretch); if (item.user === p) top++; } });
+  assert.ok(flat < -0.55 && top > 60, `as flat as ${flat}, ${top} frames on top`);
+});
+
+test('spells, sizes and disguises wear off, also when a pet is picked up halfway', () => {
+  const plain = (p) => p.size === 1 && !p.guise && !p.spell && p.fade === 1 && Math.abs(p.shown.size - 1) < 0.02 && Math.abs(p.shown.stretch) < 0.35;
+  const w = petWorld(3), pets = settled(w, ['cat', 'robot', 'bunny']), hat = w.item('magichat', 800, w.floor - 30);
+  live(w, 1);
+  w.use(hat);
+  live(w, 1);
+  assert.deepEqual(pets.map((p) => p.shown.pose.as), ['robot', 'bunny', 'cat'], 'everyone is somebody else');
+  w.items = [];
+  live(w, 30);
+  assert.ok(pets.every(plain), 'and themselves again');
+  for (const [k, id] of [...TOY_LIST, ...TREATS, ...PARTY_LIST].map((t) => t.id).entries()) {
+    for (const after of [4, 6.5, 9]) {
+      const v = petWorld(k + after), all = settled(v, ['dog', 'ninja', 'lamb', 'slime']);
+      if (PARTY_LIST.some((g) => g.id === id)) v.play(id); else v.send(id, TREATS.some((t) => t.id === id) ? 'lamb' : null);
+      live(v, after);
+      v.setCursor({ x: 900, y: 300 });
+      v.hold({ pet: all[2] });
+      assert.ok(all[2].size === 1 && all[2].fade === 1 && !all[2].holds, `${id} after ${after} s`);
+      live(v, 0.5); v.released();
+      v.clear();
+      assert.ok(!v.scenery.length && !v.items.length && !v.pets.length, id);
+    }
+  }
 });
 
 test('a lesson of forty minutes, and nobody touches the mouse', () => {

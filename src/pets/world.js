@@ -1,6 +1,6 @@
 // The place the pets live in: gravity, walls, things lying about, and the user's hand.
 // What the pets want and do is in mind.js. No DOM in here, so it can be unit-tested.
-import { isToy, isTreat, petById } from '../shared/pets.js';
+import { TOY_LIST, isToy, isTreat, petById } from '../shared/pets.js';
 import { animate, newBody } from './body.js';
 import { createAgenda } from './agenda.js';
 import { HEADS, anatomy, hatOf } from './sprite.js';
@@ -14,8 +14,11 @@ const HALF = 15;           // half the width of a pet
 const CARE_AFTER = 0.35;   // seconds near a pet before its little toolbar appears
 const CARE_LINGERS = 0.45; // and how long it stays when the mouse leaves
 const DRAIN = 1 / 260;     // a need runs from full to empty in a bit over four minutes
-const RADIUS = { ball: 5.5, cookie: 4.5, fish: 4, carrot: 5, berry: 5, chili: 5, gum: 4.5, firework: 10, balloon: 11, wand: 7, radio: 7, gift: 8, icecream: 7, candy: 5, sun: 12, raincloud: 9, butterfly: 5, trampoline: 4.5 };
-const REACH = { trampoline: 15, raincloud: 14 }; // where the shape is wider than high
+const RADIUS = { ball: 5.5, cookie: 4.5, fish: 4, carrot: 5, berry: 5, chili: 5, gum: 4.5, firework: 10, balloon: 11, wand: 7, radio: 7, gift: 8, icecream: 7, candy: 5, sun: 12, raincloud: 9, butterfly: 5, trampoline: 4.5, ufo: 11, portal: 4, cannon: 13, pinata: 14, disco: 12, snowcloud: 9, skateboard: 4.5, magichat: 10, duck: 15, bigball: 18, popcorn: 8, lemon: 5, fizz: 9, bigcake: 7.5, tinytea: 5.5, jelly: 5.5 };
+const REACH = { trampoline: 15, raincloud: 14, ufo: 17, portal: 16, snowcloud: 16, skateboard: 15 }; // where the shape is wider than high
+const FLYING = new Set(['sun', 'raincloud', 'butterfly', 'ufo', 'pinata', 'disco', 'snowcloud']); // comes to where it belongs, up in the air
+const SEVERAL = new Set(['firework', 'balloon', 'wand', 'gift', 'butterfly']); // of other toys there is one
+const BEHIND = new Set(['radio', 'trampoline', 'sun', 'portal', 'disco', 'snowcloud', 'magichat', 'duck']); // the pets
 const TREAT_LASTS = 60, BALL_LASTS = 150;
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, Math.max(lo, hi)));
@@ -42,12 +45,14 @@ export class Pet {
       wears: null,   // { name, until }
       fade: 1,       // 0: cannot be seen
       guise: '',     // the pet it is disguised as
+      size: 1,       // for as long as a script says so
+      spell: null,   // { as, size, until }: the same, but it stays while it does other things
       clones: null,  // [{ x, lift, dir }] beside it, from its own place
       turning: 0,
       needs: { food: some(), energy: some(), fun: some(), company: some() },
       script: null, task: '', doing: '', firm: false, pastime: false, duo: null,
       asleep: false, holds: null, thought: null, recent: {}, running: null,
-      body: newBody(1), shown: { pose: {}, face: 1, stretch: 0, lean: 0, hover: 0, fade: 1 },
+      body: newBody(1), shown: { pose: {}, face: 1, stretch: 0, lean: 0, hover: 0, fade: 1, size: 1 },
       blink: 1 + world.random() * 3, stroked: 0, pokes: [], hardest: 0, met: false, swing: 0, shaken: 0, teased: 0,
     });
   }
@@ -70,7 +75,7 @@ export class Pet {
     if (this.script && this.script !== this.running) this.script.return(); // lets it tidy up
     if (this.lift > 12 * this.world.scale && this.mode === 'ground') Object.assign(this, { y: this.y - this.lift, mode: 'air', vx: 0, vy: 0, hardest: 0 }); // was flying
     Object.assign(this, {
-      script: null, task: '', doing: '', firm: false, pastime: false, duo: null, asleep: false, holds: null, lift: 0, angle: 0, stretchTo: 0, leaping: false, fade: 1, guise: '', clones: null,
+      script: null, task: '', doing: '', firm: false, pastime: false, duo: null, asleep: false, holds: null, lift: 0, angle: 0, stretchTo: 0, leaping: false, fade: 1, guise: '', size: 1, clones: null,
     });
   }
 
@@ -80,7 +85,7 @@ export class Pet {
 
   /** Where it can be touched. */
   get box() {
-    const u = this.world.scale, half = 12 * u, low = ['lie', 'back'].includes(this.pose.body);
+    const u = this.world.scale * (this.shown.size ?? 1), half = 12 * u, low = ['lie', 'back'].includes(this.pose.body);
     const height = (low ? 17 : this.id === 'bunny' ? 34 : 28) * u;
     return { x: this.x - half, y: this.y - this.lift - height, width: 2 * half, height };
   }
@@ -265,7 +270,7 @@ export class World {
     }
     const pet = this.pet(forPet);
     const item = this.bring(what, pet ? clamp(pet.x + pet.dir * 15 * this.scale, this.left, this.right) : this.someX());
-    if (pet && !['sun', 'raincloud', 'butterfly'].includes(what)) item.y = Math.max(this.area.y, pet.y - 45 * this.scale);
+    if (pet && !FLYING.has(what)) item.y = Math.max(this.area.y, pet.y - 45 * this.scale);
     item.for = pet && isTreat(what) ? pet.id : null;
     if (pet && pet.asleep) this.poke(pet);
   }
@@ -346,13 +351,13 @@ export class World {
 
   /** A treat or toy falls from the top of the screen, or hangs in the air if that is where it belongs. */
   bring(what, x = this.someX()) {
-    const inAir = ['sun', 'raincloud', 'butterfly'].includes(what), u = this.scale;
+    const inAir = FLYING.has(what), u = this.scale;
     return this.item(what, clamp(x, this.left, this.right), inAir ? Math.max(this.area.y + 16 * u, this.floor - 95 * u) : this.area.y + 6 * u);
   }
 
   item(type, x, y) {
-    if (['ball', 'radio', 'sun', 'raincloud', 'trampoline'].includes(type)) this.items = this.items.filter((i) => i.type !== type); // there is one
-    const item = { type, x, y, vx: 0, vy: 0, angle: 0, resting: false, eater: null, for: null, born: this.time };
+    if (isToy(type) && !SEVERAL.has(type)) this.items = this.items.filter((i) => i.type !== type); // there is one
+    const item = { type, x, y, vx: 0, vy: 0, angle: 0, resting: false, eater: null, for: null, born: this.time, look: TOY_LIST.find((t) => t.id === type)?.art };
     this.items.push(item);
     if (this.items.length > 12) this.items.shift();
     return item;
@@ -405,7 +410,7 @@ export class World {
   }
 
   above(pet, name, extra = {}) {
-    const u = this.scale, top = ['lie', 'back'].includes(pet.pose.body) ? 17 : 29;
+    const u = this.scale, top = (['lie', 'back'].includes(pet.pose.body) ? 17 : 29) * (pet.shown.size ?? 1);
     this.bit(name, pet.x + (pet.dir * 4 + this.between(-6, 6)) * u, pet.y - pet.lift - top * u, { vx: this.between(-4, 4), wave: 2, ...extra });
   }
 
@@ -482,6 +487,7 @@ export class World {
     if (p.blink < -0.13) p.blink = this.between(1.5, 5);
     if (p.thought && p.thought.until < this.time) p.thought = null;
     if (p.wears && p.wears.until < this.time) { this.puff(p.x, p.y - 28 * this.scale, 2); p.wears = null; }
+    if (p.spell && p.spell.until < this.time) { this.puff(p.x, p.y - 12 * this.scale, 7); this.above(p, 'star'); p.spell = null; p.squash = 0.8; }
     if (p.mode === 'held') return;
     if (p.mode === 'air' && !p.leaping) { this.fall(p, dt); return; }
 
@@ -606,10 +612,10 @@ export class World {
     const half = (v) => Math.round(v * 2) / 2; // fine enough to move smoothly
     const put = (list, name, x, y, extra = {}) => list.push({ name, x: half(x), y: half(y), ...extra });
     for (const s of this.scenery) {
-      if (s.dots) for (const d of s.dots()) put(front, s.name, d.x, d.y);
-      else put(s.front ? front : things, s.name, s.x, s.y, { foot: Boolean(s.rooted), angle: Math.round((s.angle ?? 0) * 20) / 20 });
+      if (s.dots) for (const d of s.dots()) put(s.back ? things : front, d.name ?? s.name, d.x, d.y);
+      else put(s.front ? front : things, s.name, s.x, s.y, { foot: Boolean(s.rooted), angle: Math.round((s.angle ?? 0) * 20) / 20, flip: Boolean(s.flip) });
     }
-    for (const i of this.items) if (!i.hidden) put(['radio', 'trampoline', 'sun'].includes(i.type) ? things : front, i.look ?? i.type, i.x, i.y, { angle: Math.round(i.angle * 8) / 8 });
+    for (const i of this.items) if (!i.hidden) put(BEHIND.has(i.type) ? things : front, i.look ?? i.type, i.x, i.y, { angle: Math.round(i.angle * 8) / 8, flip: Boolean(i.flip) });
     for (const b of this.bits) put(front, b.name, b.x, b.y, { alpha: Math.round(Math.min(1, (1 - b.age / b.life) * 2.5) * 5) / 5 });
     const pets = this.pets.flatMap((p) => {
       const seen = {
@@ -617,7 +623,7 @@ export class World {
         x: half(p.x + (p.mode === 'wall' ? p.dir * (HALF - 10) * u : 0)), // right up against the wall
         y: half(p.y - p.lift - p.shown.hover * u), alpha: Math.round(p.shown.fade * 20) / 20, face: Math.round(p.shown.face * 20) / 20,
         angle: Math.round(p.angle * 50) / 50, lean: Math.round(p.shown.lean * 100) / 100, stretch: Math.round(p.shown.stretch * 100) / 100,
-        pivot: p.mode === 'held' ? 21 : 13, extras: this.extras(p),
+        size: Math.round(p.shown.size * 50) / 50, pivot: p.mode === 'held' ? 21 : 13, extras: this.extras(p),
       };
       const copies = (p.clones ?? []).map((c) => ({ ...seen, x: half(seen.x + c.x), y: half(seen.y - c.lift), face: c.dir * Math.abs(seen.face), alpha: c.alpha ?? 0.92, extras: [] }));
       return [...copies, seen].filter((one) => one.alpha > 0.03);
@@ -625,7 +631,7 @@ export class World {
     for (const p of this.pets) {
       if (!p.thought || !this.thoughts) continue;
       const x = clamp(p.x + p.dir * 13 * u, this.area.x + 10 * u, this.area.x + this.area.width - 10 * u);
-      const y = Math.max(this.area.y + 11 * u, p.y - p.lift - (p.id === 'bunny' ? 48 : 42) * u);
+      const y = Math.max(this.area.y + 11 * u, p.y - p.lift - ((p.id === 'bunny' ? 38 : 32) * p.shown.size + 10) * u);
       put(front, 'bubble', x, y, { flip: p.dir < 0 });
       put(front, p.thought.what, x, y - 2.5 * u);
     }

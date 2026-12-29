@@ -37,7 +37,7 @@ const PORTRAIT = { x: 6, y: 6, width: 36, height: 38 };
 /** A picture of a thing, small enough for its button. */
 function small(name) {
   const image = thingImage(name);
-  return picture(image, Math.min(2, 26 / image.height, 32 / image.width));
+  return picture(image, Math.min(2, 26 / image.height, 30 / image.width));
 }
 
 function things(list, best) {
@@ -52,8 +52,8 @@ function build() {
       make('div', 'head', make('span', '', make('b', '', 'Drag a pet onto the screen')), button('close', 'Close', { order: 'close' }, '✕')),
       make('div', 'pets', ...PETS.map((p) => button('take', `${look.names[p.id]}: drag onto the screen, or click`, { take: `pet:${p.id}` }, picture(petImage(p.id, { body: 'sit' }), 2, PORTRAIT), look.names[p.id]))),
       make('div', 'label', 'Treats and toys'),
-      make('div', 'things', ...things(TREATS)),
-      make('div', 'things', ...things(TOY_LIST)),
+      make('div', 'things treats', ...things(TREATS)),
+      make('div', 'things toys', ...things(TOY_LIST)),
       make('div', 'together',
         make('div', 'label', 'Play together'),
         make('div', 'games', ...PARTY_LIST.map(({ id, label, icon: name, min }) => { const el = button('', `${label} (${min} pets or more)`, { order: 'play', what: id }, small(name), label); el.dataset.min = min; return el; }))),
@@ -65,10 +65,10 @@ function build() {
   bar.replaceChildren(
     make('div', 'head', make('span', '', make('b', 'name'), make('span', 'doing')), make('span', 'friend')),
     make('div', 'needs', ...NEEDS.map(([id, label]) => { const el = make('div', '', label, make('i', '')); el.dataset.need = id; return el; })),
-    make('div', 'things', ...things(TREATS, favourite), make('div', 'rule'),
+    make('div', 'things treats', ...things(TREATS, favourite),
       button('', 'Do a trick', { order: 'trick' }, picture(thingImage('star'), 3)),
       button('home', 'Send home', { order: 'home' }, icon(ICONS.home))),
-    make('div', 'things', ...things(TOY_LIST)),
+    make('div', 'things toys', ...things(TOY_LIST)),
   );
 }
 

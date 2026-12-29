@@ -201,3 +201,46 @@ export function* meet(p, o, w, duo, side) {
   return duo.here >= 2;
 }
 
+
+/** Everyone has a style of its own, but they keep the same beat. */
+export function groove(p, w) {
+  const u = w.scale, beat = w.time * 2, s = Math.sin(beat * Math.PI), hop = Math.abs(s);
+  switch (p.id) {
+    case 'cat': p.angle = s * 0.1; p.pose = { body: 'sit', eyes: 'half', headX: Math.round(s * 3), tail: s * 2, paw: wave(beat, 0.5) ? 'wave2' : '' }; break; // too cool to stand up
+    case 'dog': p.dir = wave(beat, 1) ? 1 : -1; p.lift = hop * 4 * u; p.pose = { body: 'stand', eyes: 'happy', mouth: 'tongue', walk: 1 + wave(beat, 8, 8), tail: Math.sin(beat * 12) * 2 }; break;
+    case 'bunny': p.lift = hop * 13 * u; p.stretchTo = hop * 0.12; p.pose = { body: 'stand', eyes: 'happy', mouth: 'open', paw: 'up', ears: hop > 0.6 ? 0 : 1, run: hop > 0.4 ? 2 : 0 }; break;
+    case 'penguin': p.angle = s * 0.28; p.pose = { body: 'stand', eyes: 'happy', paw: s > 0 ? 'up' : '', walk: 1 + wave(beat, 4, 8) }; break;
+    case 'dragon': p.angle = 0; p.pose = { body: 'stand', eyes: 'shut', mouth: 'open', headY: wave(beat, 2) ? 4 : -3, headX: wave(beat, 2) ? 2 : 0, wings: 1 + wave(beat, 2), tail: s }; break; // headbanging
+    case 'fox': { const k = (beat / 8) % 1; p.angle = k > 0.75 ? ease((k - 0.75) * 4) * 2 * Math.PI : s * 0.12; p.lift = k > 0.75 ? Math.sin((k - 0.75) * 4 * Math.PI) * 16 * u : 0; p.pose = { body: k > 0.75 ? 'hang' : 'stand', eyes: 'happy', mouth: 'smile', paw: 'up', tail: s * 2, walk: k > 0.75 ? 0 : 1 + wave(beat, 4, 8) }; break; }
+    case 'axolotl': p.stretchTo = s * 0.1; p.angle = Math.sin(beat * Math.PI / 2) * 0.16; p.pose = { body: 'stand', eyes: 'happy', mouth: 'open', paw: wave(beat, 1, 3) ? 'wave' : 'up', headX: Math.round(s * 2), tail: s * 2 }; break;
+    case 'slime': p.stretchTo = s * 0.24; p.angle = Math.sin(beat * Math.PI / 2) * 0.12; p.pose = { body: 'stand', eyes: 'happy', mouth: 'open', headX: Math.round(s * 3), tail: s * 2, paw: wave(beat, 0.5) ? 'up' : '' }; break; // all of it dances
+    case 'ghost': p.dir = Math.sin(beat * Math.PI / 4) > 0 ? 1 : -1; p.lift = (6 + Math.sin(beat * Math.PI / 2) * 5) * u; p.angle = Math.sin(beat * Math.PI / 2) * 0.2; p.pose = { body: 'stand', eyes: 'happy', mouth: 'wow', paw: s > 0 ? 'up' : 'wave2', tail: s * 2 }; break;
+    case 'robot': { const q = Math.floor(beat * 2) % 8; p.angle = 0; p.dir = q < 4 ? 1 : -1; p.pose = { body: 'stand', eyes: q % 4 === 3 ? 'happy' : 'open', mouth: 'flat', paw: ['', 'wave', 'up', 'wave2'][q % 4], headX: [0, 2, 0, -2][q % 4], tail: q % 2 * 2, bob: q % 2 }; break; } // the robot, of course
+    case 'ninja': { const k = (beat / 4) % 1; p.angle = k < 0.5 ? Math.PI + Math.sin(beat * Math.PI) * 0.2 : 0; p.dir = Math.floor(beat * (k < 0.5 ? 3 : 1)) % 2 ? 1 : -1; p.lift = k < 0.5 ? 2 * u : hop * 5 * u; p.pose = { body: k < 0.5 ? 'hang' : 'stand', step: wave(beat, 3), eyes: 'half', mouth: 'smile', paw: k < 0.5 ? '' : 'up', tail: s * 2 }; break; } // breakdance
+    default: p.stretchTo = -hop * 0.16 + 0.06; p.lift = 0; p.pose = { body: 'stand', eyes: 'happy', mouth: 'smile', bob: hop > 0.5 ? 0 : 1, headY: wave(beat, 1) ? -1 : 1, step: 1 + wave(beat, 2, 4) };
+  }
+}
+
+export const settle = (p) => Object.assign(p, { lift: 0, angle: 0, stretchTo: 0 });
+
+/** How far up there is room for a pet, in art pixels. */
+export const headroom = (w, most = Infinity) => clamp(w.area.height / w.scale - 48, 0, most);
+
+/** Throw something at someone, in an arc. `hit` is called when it gets there. */
+export function toss(w, name, from, to, hit, { seconds = 0.55, high = 30 } = {}) {
+  const u = w.scale, x = from.x + from.dir * 8 * u, y = from.y - from.lift - 18 * u;
+  const thing = {
+    name, front: true, x, y, angle: 0, age: 0, gone: false,
+    step(dt) {
+      thing.age += dt;
+      const k = Math.min(1, thing.age / seconds);
+      thing.x = x + (to.x - x) * k;
+      thing.y = y + (to.y - to.lift - 15 * u - y) * k - Math.sin(k * Math.PI) * high * u;
+      thing.angle += dt * 9;
+      if (k < 1) return;
+      thing.gone = true;
+      if (w.pets.includes(to)) hit(to, thing);
+    },
+  };
+  w.scenery.push(thing);
+}

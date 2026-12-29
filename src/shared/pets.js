@@ -78,6 +78,12 @@ export const TREATS = [
   { id: 'gum', label: 'Bubble gum', hint: 'blows them off their feet' },
   { id: 'icecream', label: 'Ice cream', hint: 'very, very cold' },
   { id: 'candy', label: 'Star candy', hint: 'gives them power' },
+  { id: 'popcorn', label: 'Popcorn', hint: 'goes on popping inside' },
+  { id: 'lemon', label: 'Lemon', hint: 'very, very sour' },
+  { id: 'fizz', label: 'Fizzy drink', hint: 'too many bubbles' },
+  { id: 'bigcake', label: 'Giant cake', hint: 'makes a pet enormous' },
+  { id: 'tinytea', label: 'Tiny tea', hint: 'makes a pet very small' },
+  { id: 'jelly', label: 'Bouncy jelly', hint: 'turns them into rubber' },
 ];
 
 /** Things to play with. A click on one that is on the screen uses it. */
@@ -92,6 +98,16 @@ export const TOY_LIST = [
   { id: 'raincloud', label: 'Rain cloud', hint: 'click it for thunder; with the sun it makes a rainbow' },
   { id: 'butterfly', art: 'butterfly1', label: 'Butterfly', hint: 'follows your mouse; click it for another one' },
   { id: 'trampoline', label: 'Trampoline', hint: 'drop a pet on it' },
+  { id: 'ufo', art: 'ufo1', label: 'Flying saucer', hint: 'beams them up; click it for the next one' },
+  { id: 'portal', art: 'hole1', label: 'Magic holes', hint: 'in here, out there; click it for an endless fall' },
+  { id: 'cannon', label: 'Pet cannon', hint: 'click it to fire' },
+  { id: 'pinata', label: 'Piñata', hint: 'full of treats; click it to hit it' },
+  { id: 'disco', art: 'disco1', label: 'Disco ball', hint: 'click it to turn gravity off' },
+  { id: 'snowcloud', label: 'Snow cloud', hint: 'click it for an avalanche of snowballs' },
+  { id: 'skateboard', label: 'Skateboard', hint: 'click it for a big jump' },
+  { id: 'magichat', label: 'Magic hat', hint: 'swaps their bodies, and more; click it for a spell' },
+  { id: 'duck', art: 'duck1', label: 'Wind-up duck', hint: 'everyone follows it; click it for an egg' },
+  { id: 'bigball', label: 'Giant ball', hint: 'rolls right over them; click it to kick it' },
 ];
 
 /** What several pets can do together, and how many it takes. */
@@ -109,6 +125,14 @@ export const PARTY_LIST = [
   { id: 'ola', label: 'The wave', icon: 'hand', min: 3 },
   { id: 'gala', label: 'Fireworks', icon: 'spark', min: 2 },
   { id: 'sleepover', label: 'Sleepover', icon: 'moon', min: 3 },
+  { id: 'bigtug', label: 'Tug of war', icon: 'knot', min: 2 },
+  { id: 'chairs', label: 'Chairs', icon: 'chair', min: 3 },
+  { id: 'train', label: 'Train', icon: 'loco', min: 3 },
+  { id: 'giant', label: 'Giant!', icon: 'house2', min: 3 },
+  { id: 'talent', label: 'Talent show', icon: 'card10', min: 3 },
+  { id: 'pillow', label: 'Pillow fight', icon: 'pillow', min: 2 },
+  { id: 'space', label: 'Space trip', icon: 'rocket', min: 2 },
+  { id: 'domino', label: 'Dominoes', icon: 'tile', min: 3 },
 ];
 
 export const petById = (id) => PETS.find((p) => p.id === id);

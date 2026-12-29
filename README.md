@@ -279,7 +279,7 @@ Small companions for the quiet minutes: a coffee break, people joining a call, o
 
 | The pet box | Near a pet: its care bar |
 |---|---|
-| <img src="docs/images/pets-box.png" width="440" alt="The pet box: twelve pixel pets, eight treats, ten toys and thirteen things to play together"> | ![The care bar of Mochi the cat, with its needs, its best friend, treats, toys, a trick and Send home](docs/images/pets-care.png) |
+| <img src="docs/images/pets-box.png" width="440" alt="The pet box: twelve pixel pets, fourteen treats, twenty toys and twenty-one things to play together"> | ![The care bar of Mochi the cat, with its needs, its best friend, treats, toys, a trick and Send home](docs/images/pets-care.png) |
 
 - **They have needs and a character.** Food, energy, fun and cuddles run down, and that decides what a pet wants. It naps, reads, digs for treasure, chases butterflies, grows flowers, sings and much more.
 - **Play with them.** Stroke a pet by moving the mouse over it, click to poke it, or drag it to carry and throw it. Wiggle the mouse near the ground and they hunt it. Hold a treat out of reach for too long and they sulk.
@@ -287,7 +287,7 @@ Small companions for the quiet minutes: a coffee break, people joining a call, o
 
 ### While you are busy
 
-Let them out, walk away, and they keep themselves busy for as long as a break, workshop or lesson takes. They do things alone, play in pairs, and get together for group games. Every few minutes something happens by itself as well: the sun comes out, it rains, night falls and everyone has a sleepover, a present drops from the sky, there are fireworks or a picnic. They bring their own lunch.
+Let them out, walk away, and they keep themselves busy for as long as a break, workshop or lesson takes. They do things alone, play in pairs, and get together for group games. Every few minutes something happens by itself as well: the sun comes out, it rains, night falls and everyone has a sleepover, a present drops from the sky, there are fireworks or a picnic, or a flying saucer turns up. They bring their own lunch.
 
 | A night with a sleepover (sped up) | A picnic |
 |---|---|
@@ -332,7 +332,11 @@ Soda, Yume, Pico and Kuro are no ordinary animals. Soda splits into small jellie
 
 ### All together
 
-With three or more, they start group games by themselves. Or choose one under **Play together** in the pet box: a band, a pet tower, a conga line, hide and seek, school, a campfire, a race, jump rope, keeping the ball up, statues, the wave, fireworks or a sleepover.
+With three or more, they start group games by themselves. Or choose one under **Play together** in the pet box: a band, a pet tower, a conga line, hide and seek, school, a campfire, a race, jump rope, keeping the ball up, statues, the wave, fireworks or a sleepover. Or something wilder: tug of war, musical chairs, a talent show, a pillow fight, dominoes, a train ride, a trip into space, or one of them turns into a giant.
+
+| A giant in a cardboard city | A trip into space |
+|---|---|
+| ![A giant puppy knocks over cardboard houses, until its friends tickle it and it shrinks](docs/images/pets-giant.gif) | ![Five pets take off in a rocket, float among planets and stars, and come home by umbrella](docs/images/pets-space.gif) |
 
 | Hide and seek | Playing school |
 |---|---|
@@ -351,6 +355,12 @@ Click one in the pet box or care bar to give it, or drag it to where you want it
 | Bubble gum | They blow a bubble that carries them off |
 | Ice cream | So cold that they freeze in a block of ice |
 | Star candy | Power! They glow, and are too fast to see |
+| Popcorn | It goes on popping inside, and they pop along |
+| Lemon | So sour that they fold up |
+| Fizzy drink | Too many bubbles: they shoot through the air like a balloon |
+| Giant cake | They grow enormous, and the ground shakes |
+| Tiny tea | Small enough to ride on a friend's head |
+| Bouncy jelly | They bounce off the walls like rubber |
 | Ball | Throw it, and they play with it |
 | Firework | Goes up by itself, or when you click it. The cat hides, the dog barks, the dragon answers with fire |
 | Balloon | They keep it in the air. Bat it with your mouse, or click it to pop |
@@ -361,6 +371,20 @@ Click one in the pet box or care bar to give it, or drag it to where you want it
 | Rain cloud | Some jump in the puddles, some hold an umbrella, and the cat runs. Click it for thunder. With the sun it makes a rainbow |
 | Butterfly | Follows your mouse, and sits down on a nose. Click it for another one |
 | Trampoline | They take turns. Drop a pet on it, or click it |
+| Flying saucer | Beams them up one by one, and they come back a little different. Click it for the next one |
+| Magic holes | In at one, out at the other. Click it, and they fall and fall |
+| Pet cannon | They queue up to be fired across the screen. Click it to fire |
+| Piñata | They hit it with their eyes shut until the treats fall out. You can click it as well |
+| Disco ball | Everyone dances, in sunglasses. Click it to turn gravity off |
+| Snow cloud | Snowball fights, and a snowman that comes alive. Click it for an avalanche |
+| Skateboard | Tricks, and some falls. Click it for a big jump |
+| Magic hat | Swaps their bodies, makes them tiny or huge, and more. Click it for a spell |
+| Wind-up duck | Everyone marches behind it. Click it for an egg |
+| Giant ball | They run on top of it, or end up flat as a pancake. Click it to kick it |
+
+| Flying saucer | Train with a looping |
+|---|---|
+| ![A flying saucer beams up a puppy, which comes back wearing antennas](docs/images/pets-ufo.gif) | ![Four pets ride a cardboard train through a looping and into the wall](docs/images/pets-train.gif) |
 
 ![Sun and rain together make a rainbow; pets jump in the puddles or hold an umbrella](docs/images/pets-weather.gif)
 
@@ -471,7 +495,7 @@ No Mac to build on? Run the **Build** workflow from the [Actions tab](https://gi
 | `src/editor` | The screenshot editor |
 | `src/gif` | Recording a GIF: the recording bar, the worker that takes the pictures, and the result. `src/shared/gif.js` writes the file |
 | `src/picker` | Choosing an area or a window |
-| `src/pets` | The pets: `world.js` (gravity and the user's hand), `mind.js` (what they want and do), `agenda.js` (what happens by itself), `friends.js` and `parties.js` (games for two and for all), `specials.js` (what only the special four can do), `toys.js` and `outdoors.js`, `body.js` (smooth movement), `sprite.js` and `creatures.js` (the pixel art), and their windows |
+| `src/pets` | The pets: `world.js` (gravity and the user's hand), `mind.js` (what they want and do), `agenda.js` (what happens by itself), `friends.js` (games for two), `parties.js`, `games.js` and `group.js` (games for all), `specials.js` (what only the special four can do), `toys.js`, `outdoors.js` and `playthings.js`, `body.js` (smooth movement), `sprite.js`, `creatures.js` and `props.js` (the pixel art), and their windows |
 | `src/toolbar`, `src/settings` | The toolbar and the settings window |
 | `src/shared` | Actions and default shortcuts, settings rules, icons |
 

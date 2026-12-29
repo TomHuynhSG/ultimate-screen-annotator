@@ -4,8 +4,8 @@
 import { PARTY_LIST } from '../shared/pets.js';
 import { during } from './moves.js';
 
-const QUIET_GAMES = new Set(['campfire', 'school', 'sleepover', 'hide', 'statues', 'ola']);
-const SWEETS = ['gum', 'icecream', 'candy', 'chili'];
+const QUIET_GAMES = new Set(['campfire', 'school', 'sleepover', 'hide', 'statues', 'ola', 'train', 'talent', 'domino', 'chairs']);
+const SWEETS = ['gum', 'icecream', 'candy', 'chili', 'popcorn', 'lemon', 'fizz', 'bigcake', 'tinytea', 'jelly'];
 const PAUSE = { calm: [120, 210], normal: [45, 95], lively: [20, 50] }; // seconds between two of them
 const HANDS_OFF = 40; // this long after the user did something with them
 
@@ -78,7 +78,17 @@ export const HAPPENINGS = {
       yield* wait(14);
     },
   },
-  together: { calm: true, more: 4, min: 3, * run(w, agenda) { yield* together(w, agenda.game()); } },
+  saucer: { * run(w) { const it = w.bring('ufo'); yield* wait(Math.min(38, 18 + w.pets.length * 5)); yield* leave(w, it); } },
+  holes: { * run(w) { const it = w.bring('portal'); yield* wait(14); w.use(it); yield* wait(13); w.use(it); yield* wait(6); yield* leave(w, it); } },
+  cannon: { * run(w) { const it = w.bring('cannon'); yield* wait(Math.min(42, 14 + w.pets.length * 6)); yield* leave(w, it); } },
+  pinata: { * run(w) { yield* whilst(here(w, w.bring('pinata')), 50); yield* wait(8); } },
+  disco: { * run(w) { yield* whilst(here(w, w.bring('disco')), 32); } },
+  snow: { calm: true, * run(w) { const it = w.bring('snowcloud'); yield* wait(24); if (w.mood !== 'calm') w.use(it); yield* wait(10); yield* leave(w, it); } },
+  skateboard: { * run(w) { const it = w.bring('skateboard'); yield* wait(Math.min(42, 16 + w.pets.length * 6)); yield* leave(w, it); } },
+  magic: { * run(w) { const it = w.bring('magichat'); yield* wait(w.between(26, 34)); yield* leave(w, it); } },
+  duck: { calm: true, * run(w) { const it = w.bring('duck'); for (let i = 0; i < 4; i++) { yield* wait(8); if (w.items.includes(it)) w.use(it); } yield* wait(8); yield* leave(w, it); } },
+  bigball: { * run(w) { const it = w.bring('bigball'); yield* wait(w.between(26, 34)); yield* leave(w, it); } },
+  together: { calm: true, more: 7, min: 3, * run(w, agenda) { yield* together(w, agenda.game()); } },
 };
 
 /** Clear something away, unless the user has it now. */

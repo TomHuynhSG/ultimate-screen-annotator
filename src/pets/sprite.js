@@ -2,6 +2,7 @@
 // for every pet. No DOM in here: a sprite is { width, height, data } with RGBA bytes.
 
 import { ghost, ninja, robot, slime, topping } from './creatures.js';
+import { PROPS, propSprite } from './props.js';
 
 export const GRID = 48;            // sprites are square
 export const FOOT = { x: 24, y: 42 }; // the point of a sprite that stands on the ground
@@ -550,7 +551,7 @@ export function petSprite(kind, given = {}) {
   if (make) make(c, look, pose, { at: HEADS[shape][pose.body] ?? HEADS[shape].stand, paws: PAWS[shape], face: (x, y) => face(c, look, pose, x, y) });
   else if (shape === 'penguin') penguin(c, look, pose);
   else quadruped(c, look, pose, shape);
-  if (shape !== kind) { // it always gives itself away
+  if (shape !== kind && LOOKS[kind].cream) { // it always gives itself away
     const [x, y] = HEADS[anatomy(shape)][pose.body] ?? HEADS[anatomy(shape)].stand;
     topping(c, LOOKS[kind], pose, x + pose.headX, Math.round(y + pose.headY - pose.bob - hatOf(shape) + 1));
   }
@@ -655,7 +656,7 @@ const ART = {
   bubble: ['...kkkkkkkkkkkk...', '.kkwwwwwwwwwwwwkk.', '.kwwwwwwwwwwwwwwk.', 'kwwwwwwwwwwwwwwwwk', 'kwwwwwwwwwwwwwwwwk', 'kwwwwwwwwwwwwwwwwk', 'kwwwwwwwwwwwwwwwwk', 'kwwwwwwwwwwwwwwwwk', 'kwwwwwwwwwwwwwwwwk', 'kwwwwwwwwwwwwwwwwk', 'kwwwwwwwwwwwwwwwwk', 'kwwwwwwwwwwwwwwwwk', 'kwwwwwwwwwwwwwwwwk', '.kwwwwwwwwwwwwwwk.', '.kkwwwwwwwwwwwwkk.', '...kkkkkkkkkkkk...', '......kwwk........', '.......kk.........', '..................', '.....kk...........', '.....kk...........'],
 };
 
-export const THINGS = [...Object.keys(ART), 'orb', 'rainbow2', 'aura1', 'aura2'];
+export const THINGS = [...Object.keys(ART), ...PROPS, 'orb', 'rainbow2', 'aura1', 'aura2'];
 
 /** A bubble big enough for a pet. */
 function orb() {
@@ -694,6 +695,7 @@ export function thingSprite(name) {
   if (name === 'orb') return orb();
   if (name === 'rainbow2') return bow();
   if (name === 'aura1' || name === 'aura2') return aura(name === 'aura1' ? 0 : 1);
+  if (!ART[name]) return propSprite(name);
   const rows = ART[name], width = Math.max(...rows.map((r) => r.length)), height = rows.length;
   const data = new Uint8ClampedArray(width * height * 4);
   rows.forEach((row, y) => [...row].forEach((c, x) => {

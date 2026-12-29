@@ -8,11 +8,11 @@ const towards = (from, to, rate, dt) => from + (to - from) * (1 - Math.exp(-rate
 const HEIGHT = { stand: 2, hang: 2, climb: 2, sit: 1, lie: 0, back: 0 };
 const STIFF = 420, DAMP = 15; // of the spring that a body is
 
-export const newBody = (dir) => ({ face: dir, stretch: 0, push: 0, lean: 0, speed: 0, x: null, head: null, paw: null, tail: 0, posture: '', hover: 0, time: 0, fade: 1 });
+export const newBody = (dir) => ({ face: dir, stretch: 0, push: 0, lean: 0, speed: 0, x: null, head: null, paw: null, tail: 0, posture: '', hover: 0, time: 0, fade: 1, size: 1 });
 
 /** Work out what to show of a pet now. */
 export function animate(p, u, dt) {
-  const b = p.body, { pose } = p, posture = pose.body ?? 'stand', kind = anatomy(p.guise || p.id), heads = HEADS[kind];
+  const b = p.body, { pose } = p, posture = pose.body ?? 'stand', as = p.guise || p.spell?.as || '', kind = anatomy(as || p.id), heads = HEADS[kind];
 
   // Turning round takes a moment.
   b.face += clamp(p.dir - b.face, -15 * dt, 15 * dt);
@@ -23,7 +23,7 @@ export function animate(p, u, dt) {
   b.posture = posture;
   const goal = p.mode === 'air' ? clamp(Math.abs(p.vy) / u / 1300, 0, 0.16) : p.stretchTo ?? 0;
   b.push += ((goal - b.stretch) * STIFF - b.push * DAMP) * dt;
-  b.stretch = clamp(b.stretch + b.push * dt, -0.34, 0.3);
+  b.stretch = clamp(b.stretch + b.push * dt, Math.min(-0.34, goal - 0.04, b.stretch), 0.3); // only a script can make it flatter than that
 
   // Leaning: forward when it speeds up, back when it brakes.
   const speed = b.x === null || !dt ? 0 : (p.x - b.x) / dt;
@@ -40,6 +40,7 @@ export function animate(p, u, dt) {
   b.time += dt;
   b.hover = towards(b.hover, floating ? (HEIGHT[posture] ? 5 : 2) + Math.sin(b.time * 2.3) * 1.6 : 0, 7, dt);
   b.fade = towards(b.fade, p.fade, 9, dt);
+  b.size = towards(b.size, p.size * (p.spell?.size ?? 1), 8, dt);
 
   // The head keeps its own course, so it follows the body a moment later.
   const [hx, hy] = heads[posture] ?? heads.stand, bob = pose.bob ?? 0;
@@ -60,7 +61,8 @@ export function animate(p, u, dt) {
   p.shown = {
     hover: b.hover,
     fade: b.fade,
-    pose: { ...pose, as: p.guise === p.id ? '' : p.guise, headX: Math.round(b.head.x - hx), headY: Math.round(b.head.y - hy + bob), pawX, pawY, tail: Math.round(b.tail * 2) / 2 },
+    size: b.size,
+    pose: { ...pose, as: as === p.id ? '' : as, headX: Math.round(b.head.x - hx), headY: Math.round(b.head.y - hy + bob), pawX, pawY, tail: Math.round(b.tail * 2) / 2 },
     face: Math.sign(b.face || p.dir) * Math.max(0.5, Math.abs(b.face)), // never as thin as paper
     stretch: b.stretch,
     lean: b.lean,
