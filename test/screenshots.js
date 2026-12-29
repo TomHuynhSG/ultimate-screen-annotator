@@ -669,6 +669,21 @@ step('presenting: a window is shown with drawings, and followed', { skip: proces
   assert.equal(ringImage.toBitmap()[(Math.round(size.height / 2) * size.width + Math.round(size.width / 2)) * 4 + 3], 0, 'see-through inside');
   await shot(outline, 'outline');
   await sees([[1, at.height / 2, blue], [at.width - 2, at.height / 2, blue]], 'no outline in the shared picture');
+  // Settings take effect while presenting.
+  const change = (present) => js(it.toolbar, `annotator.updateSettings({ present: ${JSON.stringify(present)} })`);
+  const edge = async () => { const im = await outline.webContents.capturePage(); return pixel(im, im.getSize().width / 2, Math.round(8 * s)); };
+  await change({ color: '#00c040', thickness: 10 });
+  await until(() => win32.bounds(ring).width === win32.bounds(target).width + 2 * Math.round(10 * s), 'a thicker outline');
+  await until(async () => near(await edge(), [0, 192, 64], 12), 'the new colour');
+  const rate = () => js(win, `document.querySelector('video').srcObject.getVideoTracks()[0].getSettings().frameRate`);
+  assert.equal(await rate(), 30);
+  await change({ fps: 10 });
+  await until(async () => await rate() === 10, 'the lower frame rate');
+  await sees([[at.width / 2, at.height - 20, blue]], 'still a picture');
+  await change({ outline: false });
+  await until(() => !outline.isVisible(), 'no outline');
+  await change({ outline: true, color: '#ff8a1f', thickness: 4, fps: 30 });
+  await outlined('the outline to come back');
   const cover = new BrowserWindow({ x: SPOT.x + 40, y: SPOT.y + 40, width: 300, height: 200, title: 'Cover' });
   const coverId = Number(cover.getNativeWindowHandle().readBigInt64LE());
   cover.moveTop();

@@ -27,7 +27,7 @@ step('starts idle, with settings open on first run', async () => {
 });
 
 step('settings: every tab renders', async () => {
-  for (const tab of ['fade', 'screenshots', 'colours', 'toolbar', 'general', 'about', 'shortcuts']) {
+  for (const tab of ['fade', 'screenshots', 'colours', 'toolbar', 'presenting', 'general', 'about', 'shortcuts']) {
     await js(it.settingsWindow, `document.querySelector('[data-tab=${tab}]').click()`);
     await sleep(100);
     await shot(it.settingsWindow, `settings-${tab}`);

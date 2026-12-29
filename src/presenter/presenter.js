@@ -61,14 +61,18 @@ present.onInk(({ display, ...ink }) => {
 });
 
 try {
+  const { id, fps } = await present.source();
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: false,
     video: {
       mandatory: {
-        chromeMediaSource: 'desktop', chromeMediaSourceId: await present.source(), maxWidth: 16384, maxHeight: 16384, maxFrameRate: 30,
+        chromeMediaSource: 'desktop', chromeMediaSourceId: id, maxWidth: 16384, maxHeight: 16384, maxFrameRate: 60,
       },
     },
   });
+  const setFps = (max) => stream.getVideoTracks()[0].applyConstraints({ frameRate: { max } }).catch((err) => console.error(err));
+  await setFps(fps);
+  present.onFps(setFps);
   const picture = $('picture');
   picture.srcObject = stream;
   await picture.play();

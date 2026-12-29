@@ -209,7 +209,9 @@ Windows only. The app makes a live copy of the window, drawings included, for yo
 
 The copy hides right behind the real window and follows it when you move, resize or maximise it. Students see only that window: not your other apps, and not the toolbar. A few things to know:
 
-- **An orange outline shows you what is being shared.** Only you can see it. It moves with the window, so you can put the window wherever you like. Drawings outside the outline are not shared, also on the whiteboard.
+- **An orange outline shows you what is being shared.** Only you can see it. It moves with the window, so you can put the window wherever you like. Drawings outside the outline are not shared, also on the whiteboard. Change its colour and thickness, or turn it off, in **Settings > Presentation window**.
+- **Keep at least part of the real window in view.** Browsers stop updating a page when another window covers it completely, so students would see it freeze until you uncover it.
+- **Slow computer?** Choose **Light** under Performance on the same page. Choose **Smooth** for videos and animations.
 - If you minimise the real window, students keep seeing its last picture until you open it again.
 - Menus and pop-ups that open as separate windows may not show, just as when you share a window directly. Your mouse pointer may not show while you draw; the laser pointer does.
 - A PowerPoint slide show is a window of its own. Start it first, then choose it.
@@ -271,6 +273,7 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 | Screenshots | Their shortcuts, automatic copying, the folder to save in, and your Imgur Client ID |
 | Pens and colours | Fitting the highlighter to text, the style of numbered markers, and the 8 colours |
 | Toolbar | Show, shrink, size, layout, and hiding it from screen shares |
+| Presentation window (Windows) | Its shortcut, the outline's colour and thickness, and how smooth the picture is |
 | General | Clearing when you stop drawing, and opening when you sign in |
 | About me | Who makes the app, and how to support it |
 
@@ -279,8 +282,10 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 | ![Screenshots page: shortcuts for area, window and whole screen, then copying and saving](docs/images/settings-screenshots.png) | ![Auto-fade page: switch, delay, fade length and waiting until you pause](docs/images/settings-fade.png) |
 | **Pens and colours** | **Toolbar** |
 | ![Pens and colours page: text-fitting highlighter switch, marker styles and eight colours](docs/images/settings-colours.png) | ![Toolbar page: show, shrink, size, layout and hiding it from students](docs/images/settings-toolbar.png) |
-| **General** | **About me** |
-| ![General page: clearing drawings, opening at sign-in, and help for Microsoft Teams](docs/images/settings-general.png) | ![About me page: a greeting from Tom Huynh with Ko-fi and GitHub buttons](docs/images/settings-about.png) |
+| **Presentation window** | **General** |
+| ![Presentation window page: start button, shortcut, and an outline with preview, colour and thickness](docs/images/settings-presenting.png) | ![General page: clearing drawings, opening at sign-in, and help for Microsoft Teams](docs/images/settings-general.png) |
+| **About me** | |
+| ![About me page: a greeting from Tom Huynh with Ko-fi and GitHub buttons](docs/images/settings-about.png) | |
 
 ## Development
 

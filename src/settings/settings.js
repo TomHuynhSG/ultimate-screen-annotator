@@ -5,7 +5,7 @@ import { comboFromEvent, comboLabels, comboText } from '../shared/keys.js';
 
 const api = window.annotator;
 const $ = (selector) => document.querySelector(selector);
-const rows = $('#rows'), shotRows = $('#shot-rows'); // the screenshot ones are on both pages
+const rows = $('#rows'), shotRows = $('#shot-rows'), presentRows = $('#present-rows'); // some are on two pages
 let state = null;
 let listening = null; // { id, scope } while recording a shortcut
 
@@ -57,6 +57,7 @@ function renderShortcuts() {
   const list = document.activeElement?.closest('tbody');
   rows.innerHTML = shortcutRows(ACTIONS.filter((a) => !api.isMac || !WINDOWS_ONLY.has(a.id)));
   shotRows.innerHTML = shortcutRows(ACTIONS.filter((a) => a.group.startsWith('Screenshot')));
+  presentRows.innerHTML = shortcutRows(ACTIONS.filter((a) => a.id === 'present'));
   if (id) list?.querySelector(`.record[data-id="${id}"][data-scope="${scope}"]`)?.focus();
 }
 
@@ -91,7 +92,7 @@ async function assign(id, scope, combo) {
   return true;
 }
 
-for (const list of [rows, shotRows]) list.addEventListener('click', (e) => {
+for (const list of [rows, shotRows, presentRows]) list.addEventListener('click', (e) => {
   const remove = e.target.closest('.remove');
   if (remove) { assign(remove.dataset.id, remove.dataset.scope, null); return; }
   const record = e.target.closest('.record');
@@ -139,7 +140,7 @@ for (const button of document.querySelectorAll('[data-link]')) {
 // ---------------------------------------------------------- other settings
 
 const fields = [...document.querySelectorAll('[data-setting]')];
-const amount = (field, v) => (field.dataset.unit === '%' ? `${Math.round(v * 100)}%` : `${Number(v)} s`);
+const amount = (field, v) => ({ '%': `${Math.round(v * 100)}%`, px: `${v} px` })[field.dataset.unit] ?? `${Number(v)} s`;
 
 for (const field of fields) {
   const [section, key] = field.dataset.setting.split('.');
@@ -159,9 +160,13 @@ function renderFields() {
   }
   $('#login input').disabled = !state.packaged;
   $('#login-note').hidden = state.packaged;
-  $('#present-help').hidden = api.isMac;
+  $('#present-help').hidden = $('[data-tab=presenting]').hidden = api.isMac;
+  const { outline, color, thickness } = state.settings.present;
+  $('#outline-preview i').style.outline = outline ? `${thickness}px solid ${color}` : 'none';
+  $('#present-now').textContent = state.presenting ? 'Stop presenting' : 'Choose a window…';
 }
 
+$('#present-now').addEventListener('click', () => api.action('present'));
 $('#choose-folder').addEventListener('click', () => api.chooseFolder());
 
 function renderScreenshots() {

@@ -13,6 +13,7 @@
   <button data-tab="screenshots">Screenshots</button>
   <button data-tab="colours">Pens and colours</button>
   <button data-tab="toolbar">Toolbar</button>
+  <button data-tab="presenting">Presentation window</button>
   <button data-tab="general">General</button>
   <button data-tab="about">About me</button>
   <div class="spacer"></div>
@@ -78,6 +79,25 @@
     <label class="row"><span>Layout</span>
       <select data-setting="toolbar.orientation"><option value="vertical">Vertical</option><option value="horizontal">Horizontal</option></select></label>
     <label class="row"><span>Hide the toolbar from students<small>Leaves it out of screen shares and recordings. Your drawings are still shared. Recent macOS versions may show it anyway.</small></span><input type="checkbox" class="switch" data-setting="toolbar.hideFromCapture"></label>
+  </section>
+
+  <section id="presenting" hidden>
+    <header><h1>Presentation window</h1><button id="present-now" class="plain"></button></header>
+    <p>Share one window in Teams with your drawings on it. Choose the window here or on the toolbar, then share the window called <b>Presentation window</b> in Teams.</p>
+    <table>
+      <thead><tr><th scope="col">Action</th><th scope="col">Any app</th><th scope="col">While drawing</th></tr></thead>
+      <tbody id="present-rows"></tbody>
+    </table>
+    <h2>Outline</h2>
+    <p>Shows you what is being shared. Only you can see it. Changes show at once, also while presenting.</p>
+    <div id="outline-preview" aria-hidden="true"><i></i></div>
+    <label class="row"><span>Show the outline</span><input type="checkbox" class="switch" data-setting="present.outline"></label>
+    <label class="row"><span>Colour</span><input type="color" class="colour" data-setting="present.color"></label>
+    <label class="row"><span>Thickness</span><span class="range"><input type="range" min="2" max="12" step="1" data-setting="present.thickness" data-unit="px"><output></output></span></label>
+    <h2>Performance</h2>
+    <label class="row"><span>Smoothness<small>Choose Light if your computer slows down or its fan gets loud during a call. Choose Smooth for videos and animations.</small></span>
+      <select data-setting="present.fps"><option value="10">Light (10 per second)</option><option value="30">Balanced (30 per second)</option><option value="60">Smooth (60 per second)</option></select></label>
+    <p class="hint">Keep at least part of the shared window in view. Browsers stop updating a page when another window covers it completely, so your students would see it freeze.</p>
   </section>
 
   <section id="general" hidden>

@@ -9,7 +9,6 @@ import { outlineBox } from '../shared/outline.js';
 
 export const PRESENTER_TITLE = 'Presentation window';
 const FOLLOW_MS = 50;
-const THICKNESS = 4; // of the outline, as in outline.css
 
 const handleOf = (win) => Number(win.getNativeWindowHandle().readBigInt64LE());
 
@@ -76,7 +75,7 @@ export function createPresenter(host) {
     win.setIgnoreMouseEvents(true);
     win.setContentProtection(true); // for the user only: not in screen shares or screenshots
     win.loadFile(path.join(host.src, 'outline', 'index.html'));
-    const outline = { win, own: handleOf(win), ready: false, square: null };
+    const outline = { win, own: handleOf(win), ready: false, look: '' };
     win.webContents.once('did-finish-load', () => { outline.ready = true; });
     return outline;
   }
@@ -86,15 +85,18 @@ export function createPresenter(host) {
   function placeOutline(at) {
     const { outline, target } = now;
     if (!outline.ready || outline.win.isDestroyed()) return;
+    const { outline: wanted, color, thickness } = host.settings();
+    if (!wanted) { if (outline.win.isVisible()) outline.win.hide(); return; }
     const screens = screen.getAllDisplays().map((d) => ({
       bounds: screen.dipToScreenRect(null, d.bounds), workArea: screen.dipToScreenRect(null, d.workArea),
     }));
     const display = screen.getDisplayMatching(screen.screenToDipRect(null, at));
-    const place = outlineBox(at, Math.round(THICKNESS * display.scaleFactor), screens);
+    const place = outlineBox(at, Math.round(thickness * display.scaleFactor), screens);
     if (!place) { outline.win.hide(); return; }
-    if (place.square !== outline.square) {
-      outline.square = place.square;
-      outline.win.webContents.send('present:outline', { square: place.square });
+    const look = { square: place.square, color, thickness };
+    if (JSON.stringify(look) !== outline.look) {
+      outline.look = JSON.stringify(look);
+      outline.win.webContents.send('present:outline', look);
     }
     if (!outline.win.isVisible()) outline.win.showInactive();
     const layer = host.drawingOn(display.id);
@@ -104,9 +106,11 @@ export function createPresenter(host) {
     if (moved || !win32.isRightBehind(behind, outline.own)) win32.putInFront(outline.own, behind, place.box);
   }
 
-  /** Keep up with the real window. */
+  /** Keep up with the real window, and with the settings. */
   function follow() {
     const { win, own, target } = now;
+    const { fps } = host.settings();
+    if (now.fps !== fps) { now.fps = fps; win.webContents.send('present:fps', fps); }
     if (!win32.exists(target)) { stop(); return; }
     if (win32.isMinimized(target)) { // keep showing the last picture, out of the way
       if (!now.atBottom) win32.putAtBottom(own);
@@ -141,7 +145,7 @@ export function createPresenter(host) {
   }
 
   const isOurs = (e) => now && e.sender === now.win.webContents;
-  ipcMain.handle('present:source', (e) => (isOurs(e) ? now.id : null));
+  ipcMain.handle('present:source', (e) => (isOurs(e) ? { id: now.id, fps: now.fps = host.settings().fps } : null));
   // The picture is running: show the window and start sending it drawings.
   ipcMain.on('present:playing', (e) => {
     if (!isOurs(e) || now.timer) return;

@@ -345,6 +345,13 @@ test('moving and resizing can be undone and redone', () => {
   assert.deepEqual(layered([pen, pic]), [pic, pen]);
 });
 
+test('presentation window settings', () => {
+  const clean = (present) => sanitizeSettings({ present }, false).present;
+  assert.deepEqual(clean(undefined), { outline: true, color: '#ff8a1f', thickness: 4, fps: 30 });
+  assert.deepEqual(clean({ outline: false, color: '#00ff00', thickness: 99, fps: '60' }), { outline: false, color: '#00ff00', thickness: 12, fps: 60 });
+  assert.deepEqual(clean({ color: 'red;', thickness: 'x', fps: 1000 }), clean(undefined));
+});
+
 test('marker styles', () => {
   assert.deepEqual([1, 26, 27, 52, 53, 703].map((n) => stepLabel(n, true)), ['A', 'Z', 'AA', 'AZ', 'BA', 'AAA']);
   assert.equal(stepLabel(12), '12');

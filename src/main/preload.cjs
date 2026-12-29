@@ -52,6 +52,7 @@ contextBridge.exposeInMainWorld('annotator', {
     onFrame: on('present:frame'),
     onInk: on('present:ink'),
     onOutline: on('present:outline'),
+    onFps: on('present:fps'),
   },
 
   imgur: {

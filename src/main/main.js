@@ -598,6 +598,7 @@ if (!app.requestSingleInstanceLock()) {
         chooseWindow: () => screenshots.chooseWindow(),
         changed() { if (!quitting) { broadcast(); refreshTray(); } },
         started: explainPresenting,
+        settings: () => store.data.present,
         drawingOn: (displayId) => (session.drawing ? overlays.get(displayId) : null),
       });
     }

@@ -6,7 +6,10 @@ import { normalizeCombo, isSafeGlobal } from './keys.js';
 /** Stroke widths in pixels, thinnest to thickest. */
 export const SIZES = [3, 5, 8, 12, 18];
 
-export const LIMITS = { fadeDelay: [0.5, 60], fadeDuration: [0.1, 5], toolbarScale: [0.7, 1.6] };
+export const LIMITS = { fadeDelay: [0.5, 60], fadeDuration: [0.1, 5], toolbarScale: [0.7, 1.6], outline: [2, 12] };
+
+/** Pictures per second of the presentation window. */
+export const FRAME_RATES = [10, 30, 60];
 
 export function defaultShortcuts(isMac) {
   return Object.fromEntries(ACTIONS.map((a) => [a.id, {
@@ -29,6 +32,7 @@ export function defaultSettings(isMac) {
     },
     highlighter: { fitText: true },
     steps: { style: 'filled', letters: false },
+    present: { outline: true, color: '#ff8a1f', thickness: 4, fps: 30 },
     screenshot: { autoCopy: true, folder: null, imgurClientId: '', emoji: DEFAULT_EMOJI },
     clearOnExit: false,
     launchAtLogin: false,
@@ -121,6 +125,12 @@ export function sanitizeSettings(raw, isMac) {
     steps: {
       style: STEP_STYLES.some((x) => x.id === obj(s.steps).style) ? s.steps.style : d.steps.style,
       letters: bool(obj(s.steps).letters, d.steps.letters),
+    },
+    present: {
+      outline: bool(obj(s.present).outline, d.present.outline),
+      color: /^#[0-9a-f]{6}$/i.test(obj(s.present).color) ? s.present.color : d.present.color,
+      thickness: Math.round(num(obj(s.present).thickness, LIMITS.outline, d.present.thickness)),
+      fps: FRAME_RATES.includes(Number(obj(s.present).fps)) ? Number(s.present.fps) : d.present.fps,
     },
     screenshot: {
       autoCopy: bool(shot.autoCopy, d.screenshot.autoCopy),
