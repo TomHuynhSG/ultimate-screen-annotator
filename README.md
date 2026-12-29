@@ -57,7 +57,11 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 
 ## What's new
 
-**1.15.0: five more big projects.** The pets can now build a mansion with twelve rooms, travel in a time machine, play light side against dark side with light sabers and a great walker, go on a quest to a dragon, and lay a roller coaster rail by rail and ride it. That makes twelve. [All the projects](#big-projects)
+**1.15: five more big projects.** The pets can now build a mansion with twelve rooms, travel in a time machine, play light side against dark side with light sabers and a great walker, go on a quest to a dragon, and lay a roller coaster rail by rail and ride it. That makes twelve. [All the projects](#big-projects)
+
+| Light vs dark | A hero quest |
+|---|---|
+| ![Pets build two bases and a four-legged walker, dress up, duel with light sabers, capture each other's flag, trip the walker with a cable and make up](docs/images/project-sabers.gif) | ![Pets forge their gear, fight slimes, build a bridge, open a chest that bites, and pull the bad tooth of a dragon](docs/images/project-quest.gif) |
 
 **1.14.0: the pets have big plans.** With three or more pets out, they can take on big projects. For three to four minutes everyone works on the same thing, and you watch it grow part by part.
 
@@ -320,7 +324,7 @@ Small companions for the quiet minutes: a coffee break, people joining a call, o
 
 | The pet box | Near a pet: its care bar |
 |---|---|
-| <img src="docs/images/pets-box.png" width="440" alt="The pet box: sixteen pixel pets, fourteen treats, twenty toys and twenty-one games and seven big projects to play together"> | ![The care bar of Mochi the cat, with its needs, its best friend, treats, toys, a trick and Send home](docs/images/pets-care.png) |
+| <img src="docs/images/pets-box.png" width="440" alt="The pet box: sixteen pixel pets, fourteen treats, twenty toys and twenty-one games and twelve big projects to play together"> | ![The care bar of Mochi the cat, with its needs, its best friend, treats, toys, a trick and Send home](docs/images/pets-care.png) |
 
 - **They have needs and a character.** Food, energy, fun and cuddles run down, and that decides what a pet wants. It naps, reads, digs for treasure, chases butterflies, grows flowers, sings and much more.
 - **Play with them.** Stroke a pet by moving the mouse over it, click to poke it, or drag it to carry and throw it. Wiggle the mouse near the ground and they hunt it. Hold a treat out of reach for too long and they sulk.
@@ -386,6 +390,14 @@ A faint outline shows what it is going to be, and fills in as they carry, lift, 
 | ![Pets carry stone after stone up a growing pyramid, pass the golden top along, and a mummy comes out to dance](docs/images/project-pyramid.gif) | ![Pets build a ship, sail through a storm, make friends with a giant octopus and dig up a treasure](docs/images/project-voyage.gif) |
 | **A tree through four seasons** | **A portrait** |
 | ![Pets plant a tree, water it, pick its apples, jump in its leaves and hang lights in it](docs/images/project-seasons.gif) | ![Pets paint a big portrait of one of them, square by square, and unveil it](docs/images/project-portrait.gif) |
+
+| A mansion | A time machine |
+|---|---|
+| ![Pets build a mansion room by room, furnish it, and move in at night while the lights go on](docs/images/project-mansion.gif) | ![Pets build a time machine that first goes bang, then visit dinosaurs, knights and a city of the future](docs/images/project-timemachine.gif) |
+
+**A roller coaster**
+
+![Pets lay a roller coaster rail by rail, a rubber duck tests it, and then they all ride through the loop](docs/images/project-coaster.gif)
 
 **A chain reaction**
 
