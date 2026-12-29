@@ -238,8 +238,9 @@ step('the special ones, in the sun and in the rain', async () => {
   const wanted = ['slime', 'ghost', 'robot', 'ninja'];
   for (const id of wanted) await js(it.pets.bar, `document.querySelector('[data-take="pet:${id}"]') && 1`).then(() => dragOut(`[data-take="pet:${id}"]`, bounds().x + 450 + wanted.indexOf(id) * 130, bounds().y + bounds().height - 250));
   for (const id of wanted) await lands(id);
-  await dragOut('[data-take=sun]', bounds().x + 520, bounds().y + bounds().height - 420);
-  await dragOut('[data-take=raincloud]', bounds().x + 860, bounds().y + bounds().height - 420);
+  const box = it.pets.bar.getBounds(), beside = box.x + box.width + 70; // the open box would be over the sun
+  await dragOut('[data-take=sun]', beside, bounds().y + bounds().height - 420);
+  await dragOut('[data-take=raincloud]', beside + 340, bounds().y + bounds().height - 420);
   await until(async () => (await look()).some((p) => p.task === 'toy-sun' || p.task === 'toy-raincloud'), 'them to go there');
   await sleep(4500);
   await shot(it.pets.stage, 'pets-weather');
