@@ -203,6 +203,20 @@ function* amazed(p, w) {
       yield* leap(p, w, { up: 130, turn: 1, now: true, pose: { body: 'hang', eyes: 'open' } });
       for (let i = 0; i < 3; i++) w.bit('star', p.x, p.y - 20 * u, { vx: w.between(-40, 40), vy: -w.between(90, 140), life: 0.8 });
       break;
+    case 'kangaroo': // jumps nearly as high
+      yield* leap(p, w, { up: 170, now: true, pose: { eyes: 'love', mouth: 'open', paw: 'up' } });
+      break;
+    case 'koala': // notices when it is over
+      yield* during(1.5, () => { p.pose = { body: 'sit', eyes: 'half', mouth: 'flat' }; });
+      yield* rest(p, w, 0.8, { body: 'sit', lookY: -1, eyes: 'wide', mouth: 'wow' }, still);
+      break;
+    case 'spider':
+      yield* during(1.6, (t) => { p.pose = { body: 'stand', paw: wave(t, 6) ? 'up' : 'lick', lookY: -1, eyes: 'love', mouth: 'open', step: 1 + wave(t, 8, 4) }; });
+      break;
+    case 'book': // paper and fire…
+      yield* during(0.8, (t) => { p.pose = { body: 'lie', eyes: 'shut', bob: wave(t, 14) }; });
+      yield* rest(p, w, 1, { body: 'sit', lookY: -1, eyes: 'love', mouth: 'wow' }, still);
+      break;
     default: // the lamb: into the wool, then one eye, then the other
       yield* during(0.9, (t) => { p.stretchTo = -0.14; p.pose = { body: 'lie', eyes: 'shut', headY: 3, headX: -2, bob: wave(t, 14) }; });
       p.stretchTo = 0;

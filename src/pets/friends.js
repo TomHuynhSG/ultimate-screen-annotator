@@ -1,5 +1,6 @@
 // What pets do to and for each other, two at a time. Every kind has its own idea of fun (ACTS), and
 // every kind answers in its own way (answer), so no two friendships look the same.
+import { localAnswers } from './locals.js';
 import { alive, crowded, down, dancing, during, ease, face, goTo, hearts, leap, meet, prop, rest, sleep, stretch, wave } from './moves.js';
 
 const HAPPY = { body: 'sit', eyes: 'happy', mouth: 'open' };
@@ -80,6 +81,7 @@ export function* answer(p, w, o) {
       hearts(w, p, 1);
       yield* rest(p, w, 0.6, HAPPY, still);
       break;
+    case 'kangaroo': case 'koala': case 'spider': case 'book': yield* localAnswers[p.id](p, w, o); break;
     default: // the lamb hides in its wool, then looks if it is safe
       yield* during(1.2, (t) => { p.stretchTo = -0.12 * ease(t * 4); p.pose = { body: 'lie', eyes: 'shut', headY: 2, headX: -2 }; });
       p.stretchTo = 0;

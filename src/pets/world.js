@@ -75,7 +75,7 @@ export class Pet {
     if (this.script && this.script !== this.running) this.script.return(); // lets it tidy up
     if (this.lift > 12 * this.world.scale && this.mode === 'ground') Object.assign(this, { y: this.y - this.lift, mode: 'air', vx: 0, vy: 0, hardest: 0 }); // was flying
     Object.assign(this, {
-      script: null, task: '', doing: '', firm: false, pastime: false, duo: null, asleep: false, holds: null, lift: 0, angle: 0, stretchTo: 0, leaping: false, fade: 1, guise: '', size: 1, clones: null,
+      script: null, task: '', doing: '', firm: false, pastime: false, duo: null, asleep: false, holds: null, lift: 0, angle: 0, stretchTo: 0, leaping: false, fade: 1, guise: '', size: 1, clones: null, front: false,
     });
   }
 
@@ -86,10 +86,13 @@ export class Pet {
   /** Where it can be touched. */
   get box() {
     const u = this.world.scale * (this.shown.size ?? 1), half = 12 * u, low = ['lie', 'back'].includes(this.pose.body);
-    const height = (low ? 17 : this.id === 'bunny' ? 34 : 28) * u;
+    const height = (low ? 17 : TALL.has(this.id) ? 34 : 28) * u;
     return { x: this.x - half, y: this.y - this.lift - height, width: 2 * half, height };
   }
 }
+
+/** With ears that stick out far above. */
+const TALL = new Set(['bunny', 'kangaroo']);
 
 export class World {
   constructor({ random = Math.random } = {}) {
@@ -601,7 +604,7 @@ export class World {
     const list = [], { pose } = p.shown, kind = anatomy(pose.as || p.id), [hx, hy] = HEADS[kind][pose.body ?? 'stand'];
     const x = hx + (pose.headX ?? 0), y = hy + (pose.headY ?? 0) - (pose.bob ?? 0);
     if (p.wears) list.push(p.wears.name === 'shades' ? { name: 'shades', x: x + 1.5, y: y + 0.5 } : { name: p.wears.name, x: x + 0.5, y: y - hatOf(pose.as || p.id) });
-    if (typeof p.holds === 'string') list.push(pose.paw === 'up' ? { name: p.holds, x, y: y - (p.id === 'bunny' ? 24 : 16) } : { name: p.holds, x: x + 10, y: y + 9 });
+    if (typeof p.holds === 'string') list.push(pose.paw === 'up' ? { name: p.holds, x, y: y - (TALL.has(p.id) ? 24 : 16) } : { name: p.holds, x: x + 10, y: y + 9 });
     else if (p.holds) list.push(p.holds); // knows its own place
     return list;
   }
@@ -617,7 +620,7 @@ export class World {
     }
     for (const i of this.items) if (!i.hidden) put(BEHIND.has(i.type) ? things : front, i.look ?? i.type, i.x, i.y, { angle: Math.round(i.angle * 8) / 8, flip: Boolean(i.flip) });
     for (const b of this.bits) put(front, b.name, b.x, b.y, { alpha: Math.round(Math.min(1, (1 - b.age / b.life) * 2.5) * 5) / 5 });
-    const pets = this.pets.flatMap((p) => {
+    const pets = [...this.pets.filter((p) => !p.front), ...this.pets.filter((p) => p.front)].flatMap((p) => {
       const seen = {
         kind: p.id, pose: p.shown.pose,
         x: half(p.x + (p.mode === 'wall' ? p.dir * (HALF - 10) * u : 0)), // right up against the wall
@@ -631,7 +634,7 @@ export class World {
     for (const p of this.pets) {
       if (!p.thought || !this.thoughts) continue;
       const x = clamp(p.x + p.dir * 13 * u, this.area.x + 10 * u, this.area.x + this.area.width - 10 * u);
-      const y = Math.max(this.area.y + 11 * u, p.y - p.lift - ((p.id === 'bunny' ? 38 : 32) * p.shown.size + 10) * u);
+      const y = Math.max(this.area.y + 11 * u, p.y - p.lift - ((TALL.has(p.id) ? 38 : 32) * p.shown.size + 10) * u);
       put(front, 'bubble', x, y, { flip: p.dir < 0 });
       put(front, p.thought.what, x, y - 2.5 * u);
     }

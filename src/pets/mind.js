@@ -8,18 +8,19 @@ import { alive, clamp, dancing, during, face, goTo, hearts, kick, leap, meet, re
 import { ACTS, greeting, kindness } from './friends.js';
 import { PARTIES, createParty } from './parties.js';
 import { SPECIALS, SPECIAL_ACTS, pokes } from './specials.js';
+import { LOCALS, LOCAL_ACTS, localPokes } from './locals.js';
 import { effects, playing } from './toys.js';
 
 const HUNGRY = 0.12;
 const BORED = 110; // seconds until something is as attractive as before
 
 // What a calm pet does less, and a lively one more; and the other way round.
-const WILD = new Set(['zoomies', 'chaseTail', 'dance', 'butterfly', 'climb', 'slide', 'handstand', 'ball', 'tag', 'race', 'leapfrog', 'duet', 'pass', 'dig', 'fly', 'fire', 'rocket', 'clones', 'split']);
-const QUIET = new Set(['look', 'loaf', 'groom', 'nap', 'snuggle', 'study', 'stargaze', 'wash']);
+const WILD = new Set(['zoomies', 'chaseTail', 'dance', 'butterfly', 'climb', 'slide', 'handstand', 'ball', 'tag', 'race', 'leapfrog', 'duet', 'pass', 'dig', 'fly', 'fire', 'rocket', 'clones', 'split', 'bound']);
+const QUIET = new Set(['look', 'loaf', 'groom', 'nap', 'snuggle', 'study', 'stargaze', 'wash', 'gumtree', 'fable', 'web']);
 /** One starts, and those nearby cannot help joining in. */
 const CATCHING = new Set(['dance', 'sing', 'stretch', 'stargaze', 'bubbles', 'zoomies']);
 /** Everything one pet can do to another in its own way. */
-export const ALL_ACTS = { ...ACTS, ...SPECIAL_ACTS };
+export const ALL_ACTS = { ...ACTS, ...SPECIAL_ACTS, ...LOCAL_ACTS };
 const MOODS = { calm: [0.15, 2.5], normal: [1, 1], lively: [2.5, 0.35] };
 
 // ------------------------------------------------- answering the user
@@ -27,7 +28,8 @@ const MOODS = { calm: [0.15, 2.5], normal: [1, 1], lively: [2.5, 0.35] };
 export const scripts = {
   *boop(p, w) {
     if (w.cursor) face(p, w.cursor.x);
-    if (pokes[p.id]) { yield* pokes[p.id](p, w); return; }
+    const own = pokes[p.id] ?? localPokes[p.id];
+    if (own) { yield* own(p, w); return; }
     p.squash = 1;
     hearts(w, p, w.random() < 0.6 ? 1 : 0);
     yield* leap(p, w, { up: 85, pose: { eyes: 'happy' } });
@@ -260,6 +262,7 @@ function butterfly(w) {
  */
 export const PASTIMES = {
   ...SPECIALS,
+  ...LOCALS,
   /** Nobody has to starve because the user is away: it has brought something. */
   lunch: {
     doing: 'having a packed lunch', icon: 'ask', want: (p) => (p.needs.food < 0.3 ? 1.5 + (0.3 - p.needs.food) * 12 : 0),

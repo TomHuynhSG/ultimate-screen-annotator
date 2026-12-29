@@ -38,7 +38,7 @@ export function* rest(p, w, seconds, pose = { body: 'sit' }, options) {
  */
 export function* goTo(p, w, where, { run = false, gap = 2, patience = 14, pace = 1, pose = {} } = {}) {
   const u = w.scale, { gait } = p.info;
-  let phase = gait === 'hop' ? 0 : p.phase % 1, there = false;
+  let phase = gait === 'hop' ? 0 : p.phase % 1, there = false, moved = false;
   for (let t = 0; t < patience;) {
     const wanted = typeof where === 'function' ? where() : where;
     if (wanted === null || !Number.isFinite(wanted)) break;
@@ -47,6 +47,7 @@ export function* goTo(p, w, where, { run = false, gap = 2, patience = 14, pace =
     p.dir = Math.sign(d);
     const hurry = run ? clamp(Math.abs(d) / (170 * u), 1, 4) : 1; // wide screens are a long way
     const dt = yield;
+    moved = true;
     t += dt;
     let look, going;
     if (gait === 'hop') { // moves only while off the ground
@@ -95,6 +96,7 @@ export function* goTo(p, w, where, { run = false, gap = 2, patience = 14, pace =
     alive(p, w, { ears: 1, ...pose });
   }
   Object.assign(p, { lift: 0, angle: 0, phase });
+  if (!moved) yield; // always takes a moment, so that nobody can try forever without time going by
   return there;
 }
 
@@ -217,6 +219,10 @@ export function groove(p, w) {
     case 'ghost': p.dir = Math.sin(beat * Math.PI / 4) > 0 ? 1 : -1; p.lift = (6 + Math.sin(beat * Math.PI / 2) * 5) * u; p.angle = Math.sin(beat * Math.PI / 2) * 0.2; p.pose = { body: 'stand', eyes: 'happy', mouth: 'wow', paw: s > 0 ? 'up' : 'wave2', tail: s * 2 }; break;
     case 'robot': { const q = Math.floor(beat * 2) % 8; p.angle = 0; p.dir = q < 4 ? 1 : -1; p.pose = { body: 'stand', eyes: q % 4 === 3 ? 'happy' : 'open', mouth: 'flat', paw: ['', 'wave', 'up', 'wave2'][q % 4], headX: [0, 2, 0, -2][q % 4], tail: q % 2 * 2, bob: q % 2 }; break; } // the robot, of course
     case 'ninja': { const k = (beat / 4) % 1; p.angle = k < 0.5 ? Math.PI + Math.sin(beat * Math.PI) * 0.2 : 0; p.dir = Math.floor(beat * (k < 0.5 ? 3 : 1)) % 2 ? 1 : -1; p.lift = k < 0.5 ? 2 * u : hop * 5 * u; p.pose = { body: k < 0.5 ? 'hang' : 'stand', step: wave(beat, 3), eyes: 'half', mouth: 'smile', paw: k < 0.5 ? '' : 'up', tail: s * 2 }; break; } // breakdance
+    case 'kangaroo': p.lift = hop * 15 * u; p.pose = { body: 'stand', eyes: 'happy', mouth: 'open', run: hop > 0.4 ? 2 : 0, paw: s > 0 ? 'wave' : 'wave2', ears: hop > 0.7 ? 1 : 0, tail: s * 2 }; break;
+    case 'koala': p.angle = Math.sin(beat * Math.PI / 2) * 0.2; p.pose = { body: 'stand', eyes: wave(beat, 0.25) ? 'shut' : 'half', mouth: 'smile', paw: wave(beat, 0.5) ? 'up' : '', headX: Math.round(Math.sin(beat * Math.PI / 2) * 2) }; break; // at half speed
+    case 'spider': p.dir = wave(beat, 0.25) ? 1 : -1; p.stretchTo = s * 0.08; p.pose = { body: 'stand', eyes: 'happy', mouth: 'open', step: 1 + wave(beat, 4, 4), paw: s > 0 ? 'up' : 'wave2', bob: hop > 0.5 ? 1 : 0, tail: s * 2 }; break; // tap dance, times eight
+    case 'book': p.angle = s * 0.08; p.pose = { body: 'stand', eyes: 'shut', mouth: 'smile', wings: hop > 0.75 ? 1 : 0, paw: hop > 0.75 ? '' : s > 0 ? 'wave2' : 'lick', walk: 1 + wave(beat, 4, 8), tail: s * 2 }; break;
     default: p.stretchTo = -hop * 0.16 + 0.06; p.lift = 0; p.pose = { body: 'stand', eyes: 'happy', mouth: 'smile', bob: hop > 0.5 ? 0 : 1, headY: wave(beat, 1) ? -1 : 1, step: 1 + wave(beat, 2, 4) };
   }
 }

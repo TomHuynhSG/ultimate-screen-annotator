@@ -45,7 +45,7 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 
 **New:** leave them alone for an hour, and there is still always something going on. [See how](#while-you-are-busy)
 
-| Twelve friends, no plan | Light a firework |
+| Sixteen friends, no plan | Light a firework |
 |---|---|
 | ![Five pixel pets building a tower on each other's heads; it wobbles and falls over](docs/images/pets-tower.gif) | ![A rocket goes up at night and each pet reacts in its own way](docs/images/pets-firework.gif) |
 
@@ -297,7 +297,7 @@ Small companions for the quiet minutes: a coffee break, people joining a call, o
 
 | The pet box | Near a pet: its care bar |
 |---|---|
-| <img src="docs/images/pets-box.png" width="440" alt="The pet box: twelve pixel pets, fourteen treats, twenty toys and twenty-one things to play together"> | ![The care bar of Mochi the cat, with its needs, its best friend, treats, toys, a trick and Send home](docs/images/pets-care.png) |
+| <img src="docs/images/pets-box.png" width="440" alt="The pet box: sixteen pixel pets, fourteen treats, twenty toys and twenty-one things to play together"> | ![The care bar of Mochi the cat, with its needs, its best friend, treats, toys, a trick and Send home](docs/images/pets-care.png) |
 
 - **They have needs and a character.** Food, energy, fun and cuddles run down, and that decides what a pet wants. It naps, reads, digs for treasure, chases butterflies, grows flowers, sings and much more.
 - **Play with them.** Stroke a pet by moving the mouse over it, click to poke it, or drag it to carry and throw it. Wiggle the mouse near the ground and they hunt it. Hold a treat out of reach for too long and they sulk.
@@ -331,12 +331,30 @@ Every pet has its own idea of fun, and every friend takes it differently. The mo
 | Yume the spirit | Slips inside and moves them like a puppet | Fades away through the floor |
 | Pico the robot | Becomes a giant robot with them as the pilot | Error… restarting |
 | Kuro the ninja hamster | Makes clones: which one is real? | Gone in a puff of smoke |
+| Tilly the kangaroo | Takes them along in her pouch | Boxes with the air |
+| Banjo the koala | Hugs them, falls asleep and won't let go | Notices a little later |
+| Ruby the redback spider | Spins a swing and pushes them | Applauds with many legs |
+| Folio the book | Teaches them the alphabet, at length | Makes a note of it |
 
-Some pairs have something special: the cat and the dog argue and make up, the dragon and the fox make fireworks, the penguin and the axolotl slide in figures, and the ninja and the robot fight a very serious duel.
+Some pairs have something special: the cat and the dog argue and make up, the dragon and the fox make fireworks, the penguin and the axolotl slide in figures, the ninja and the robot fight a very serious duel, and the kangaroo and the koala play cricket.
 
 | Floating in a bubble | Flying on a dragon |
 |---|---|
 | ![An axolotl blows a huge bubble that carries the cat up](docs/images/pets-bubble.gif) | ![A bunny rides on the back of a flying dragon](docs/images/pets-flight.gif) |
+
+### Four from Australia
+
+Tilly crosses the screen in huge leaps, with a joey in her pouch. Banjo grows a gum tree, climbs it, eats a few leaves and sleeps until he falls out. Ruby comes down on a thread and spins a web. Folio is a walking book with a monocle: he flies with his pages and tells stories with pictures.
+
+| Travelling by pouch | Cricket, with a sleepy batter |
+|---|---|
+| ![A cat rides in the pouch of a jumping kangaroo](docs/images/pets-pouch.gif) | ![A kangaroo bowls and a koala bats, once in its sleep](docs/images/pets-cricket.gif) |
+
+| A swing made of silk | Up a gum tree |
+|---|---|
+| ![A redback spider with yellow flowers pushes a bunny on a swing](docs/images/pets-swing.gif) | ![A koala climbs a gum tree, falls asleep and drops to the ground](docs/images/pets-gumtree.gif) |
+
+![A green book with a monocle flies by flapping its pages and then shows pictures](docs/images/pets-fable.gif)
 
 ### The special four
 
@@ -513,7 +531,7 @@ No Mac to build on? Run the **Build** workflow from the [Actions tab](https://gi
 | `src/editor` | The screenshot editor |
 | `src/gif` | Recording a GIF: the recording bar, the worker that takes the pictures, and the result. `src/shared/gif.js` writes the file |
 | `src/picker` | Choosing an area or a window |
-| `src/pets` | The pets: `world.js` (gravity and the user's hand), `mind.js` (what they want and do), `agenda.js` (what happens by itself), `friends.js` (games for two), `parties.js`, `games.js` and `group.js` (games for all), `specials.js` (what only the special four can do), `toys.js`, `outdoors.js` and `playthings.js`, `body.js` (smooth movement), `sprite.js`, `creatures.js` and `props.js` (the pixel art), and their windows |
+| `src/pets` | The pets: `world.js` (gravity and the user's hand), `mind.js` (what they want and do), `agenda.js` (what happens by itself), `friends.js` (games for two), `parties.js`, `games.js` and `group.js` (games for all), `specials.js` and `locals.js` (what only the special four and the Australians can do), `toys.js`, `outdoors.js` and `playthings.js`, `body.js` (smooth movement), `sprite.js`, `creatures.js`, `australians.js` and `props.js` (the pixel art), and their windows |
 | `src/toolbar`, `src/settings` | The toolbar and the settings window |
 | `src/shared` | Actions and default shortcuts, settings rules, icons |
 

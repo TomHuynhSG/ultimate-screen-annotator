@@ -200,9 +200,9 @@ step('five of them: toys, and playing together', async () => {
   await shot(it.pets.stage, 'pets-firework');
   await until(async () => !(await items()).length, 'it to be over');
   // A balloon, popped with a click.
-  await dragOut('[data-take=balloon]', bounds().x + 700, bounds().y + 300);
+  await dragOut('[data-take=balloon]', bounds().x + 1000, bounds().y + 300);
   await until(() => js(it.pets.stage, `import('./stage.js').then((m) => m.world.wantsMouse)`), 'the balloon to be clickable');
-  for (const type of ['mouseDown', 'mouseUp']) send(it.pets.stage, type, 700, 300);
+  for (const type of ['mouseDown', 'mouseUp']) send(it.pets.stage, type, 1000, 300);
   await until(async () => !(await items()).length, 'it to pop');
   await until(async () => (await look()).some((p) => p.task === 'shock'), 'them to jump');
   for (const game of ['band', 'tower']) {
@@ -237,6 +237,26 @@ step('the special ones, in the sun and in the rain', async () => {
   await until(() => js(it.pets.stage, `import('./stage.js').then((m) => m.world.wantsMouse)`), 'the sun to be clickable');
   for (const type of ['mouseDown', 'mouseUp']) send(it.pets.stage, type, sun.x, sun.y);
   await until(() => js(it.pets.stage, `import('./stage.js').then((m) => m.world.items.some((i) => i.night))`), 'the moon');
+  it.runAction('clearPets');
+  await until(() => !it.pets.stage, 'an empty screen');
+  if (it.pets.bar?.isVisible()) it.runAction('pets');
+});
+
+step('the four from Australia', async () => {
+  await moveTo(bounds().x + 300, bounds().y + 60);
+  if (!it.pets.bar?.isVisible()) it.runAction('pets');
+  await until(() => it.pets.bar?.isVisible(), 'the pet box');
+  await sleep(200);
+  const wanted = ['kangaroo', 'koala', 'spider', 'book'];
+  for (const id of wanted) await dragOut(`[data-take="pet:${id}"]`, bounds().x + 700 + wanted.indexOf(id) * 110, bounds().y + bounds().height - 250);
+  for (const id of wanted) await lands(id);
+  await js(it.pets.stage, `Promise.all([import('./stage.js'), import('./mind.js')]).then(([{ world: w }, m]) => {
+    for (const p of w.pets) { p.stop(); p.met = true; }
+    for (const [id, what] of [['koala', 'gumtree'], ['spider', 'web'], ['kangaroo', 'bound'], ['book', 'fable']]) m.begin(w.pet(id), w, what, m.PASTIMES[what]);
+  })`);
+  await until(() => js(it.pets.stage, `import('./stage.js').then((m) => ['gumtree3', 'silk'].every((n) => m.world.scenery.some((s) => s.name === n)))`), 'a tree and a thread');
+  await sleep(2500);
+  await shot(it.pets.stage, 'pets-australia');
   it.runAction('clearPets');
   await until(() => !it.pets.stage, 'an empty screen');
   if (it.pets.bar?.isVisible()) it.runAction('pets');

@@ -5,7 +5,7 @@ html, body { margin: 0; overflow: hidden; background: transparent; }
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), 0 0 0 .5px rgba(0, 0, 0, .5), 0 2px 7px rgba(0, 0, 0, .35);
   font: 13px/18px "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif; user-select: none; white-space: nowrap;
 }
-#bar.box { width: 484px; }
+#bar.box { width: 640px; }
 #bar.care { width: 408px; }
 .label { margin: 9px 2px 0; font-size: 11px; line-height: 14px; color: #a9b6b0; }
 .label + .things { margin-top: 3px; }
@@ -25,7 +25,7 @@ button {
 button:hover { background: rgba(255, 255, 255, .1); color: #fff; }
 button:active { background: rgba(255, 255, 255, .17); }
 canvas { image-rendering: pixelated; display: block; pointer-events: none; }
-.pets { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.pets { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
 .pets button { padding: 4px 3px 7px; overflow: hidden; background: rgba(255, 255, 255, .05); cursor: grab; }
 .pets button:hover { background: rgba(255, 255, 255, .13); }
 .pets button.out { color: #6cc79f; box-shadow: inset 0 0 0 1px rgba(108, 199, 159, .55); }

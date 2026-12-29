@@ -6,7 +6,7 @@ import { alive, around, clamp, down, during, ease, face, goTo, groove, headroom,
 
 const still = { watch: false, tail: 4 };
 const JOY = { body: 'sit', eyes: 'happy', mouth: 'open' };
-const BRAVE = ['dragon', 'ninja', 'robot', 'fox', 'dog'];
+const BRAVE = ['dragon', 'ninja', 'robot', 'fox', 'dog', 'kangaroo', 'spider'];
 
 const lies = (w, item) => w.items.includes(item) && w.carry?.item !== item; // out there, and not in the user's hand
 const damp = (i, dt, much = 3) => { i.vx *= Math.exp(-dt * much); i.vy *= Math.exp(-dt * much); i.x += i.vx * dt; i.y += i.vy * dt; };
@@ -546,7 +546,7 @@ export const playthings = {
           yield* rest(p, w, 1.2, { ...JOY, paw: 'up' }, still);
           continue;
         }
-        const x = magician ? item.x + side * 20 * u : around(p, w, item.x, 38);
+        const beside = item.x + side * 20 * u, x = magician ? (beside < w.left || beside > w.right ? item.x - side * 20 * u : beside) : around(p, w, item.x, 38);
         if (Math.abs(p.x - x) > 12 * u) { yield* goTo(p, w, () => (there() ? x : null), { run: true, gap: 3, patience: 4 }); continue; }
         face(p, item.x);
         if (!magician || !item.resting || w.time - (item.magic ?? 0) < 6) { yield* rest(p, w, 0.4, { body: 'sit', eyes: 'wide', headX: 1, mouth: wave(w.time, 1) ? 'open' : 'smile' }, still); continue; }

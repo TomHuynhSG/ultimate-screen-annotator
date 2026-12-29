@@ -2,11 +2,11 @@
 // of its own. Drawn with the same brush and the same poses as the others in sprite.js.
 
 const TAU = 2 * Math.PI;
-const pace = (pose) => (pose.run ? ((pose.run - 1) / 6) * TAU : pose.walk ? ((pose.walk - 1) / 8) * TAU : pose.step ? ((pose.step - 1) / 4) * TAU : null);
-const LOW = ['lie', 'back'];
+export const pace = (pose) => (pose.run ? ((pose.run - 1) / 6) * TAU : pose.walk ? ((pose.walk - 1) / 8) * TAU : pose.step ? ((pose.step - 1) / 4) * TAU : null);
+export const LOW = ['lie', 'back'];
 
 /** Two arms from the shoulders to where the paws are, or hanging down. */
-function hands(pose, at, [hx, hy], rest) {
+export function hands(pose, at, [hx, hy], rest) {
   const place = at[pose.paw];
   const right = place ? [hx + place[0] + pose.pawX, hy + place[1] + pose.pawY] : rest[1];
   const left = pose.paw === 'up' ? [hx - place[0] - pose.pawX, hy + place[1] + pose.pawY] : rest[0];

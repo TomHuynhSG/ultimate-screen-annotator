@@ -67,6 +67,27 @@ export const PETS = [
     drain: { food: 1.2, energy: 1.1, fun: 1.3, company: 0.8 },
     likes: { clones: 1.8, climb: 1.8, zoomies: 1.4, handstand: 1.8, chaseTail: 0, loaf: 0.6 },
   },
+  // From Australia: three that live there, and one that teaches.
+  {
+    id: 'kangaroo', name: 'Tilly', gait: 'hop', favourite: 'carrot', climbs: false,
+    drain: { food: 1.2, energy: 1, fun: 1.3, company: 1.1 },
+    likes: { bound: 1.8, zoomies: 1.5, race: 1.6, leapfrog: 1.6, groom: 0.6, chaseTail: 0.3 },
+  },
+  {
+    id: 'koala', name: 'Banjo', gait: 'waddle', favourite: 'cookie', climbs: true,
+    drain: { food: 1, energy: 1.8, fun: 0.7, company: 1.4 },
+    likes: { gumtree: 1.8, nap: 2, loaf: 1.8, snuggle: 1.8, climb: 1.4, zoomies: 0.3, handstand: 0.3 },
+  },
+  {
+    id: 'spider', name: 'Ruby', gait: 'walk', favourite: 'berry', climbs: true,
+    drain: { food: 0.8, energy: 0.9, fun: 1.1, company: 1.4 },
+    likes: { web: 1.8, climb: 2, dance: 1.6, garden: 1.3, wave: 1.6, chaseTail: 0, dig: 0.5 },
+  },
+  {
+    id: 'book', name: 'Folio', gait: 'march', favourite: 'cookie', climbs: false,
+    drain: { food: 0.7, energy: 1, fun: 0.9, company: 1.2 },
+    likes: { fable: 1.8, study: 2.2, stargaze: 1.5, look: 1.4, zoomies: 0.4, groom: 0.3, chaseTail: 0, dig: 0.3 },
+  },
 ];
 
 export const TREATS = [

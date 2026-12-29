@@ -409,9 +409,9 @@ test('a pet falls to the ground, and keeps inside a window that shrinks, grows a
 
 test('left alone, pets do many different things, and never get stuck or leave', () => {
   const done = new Set();
-  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]) {
     const w = petWorld(seed);
-    for (const id of [['cat', 'dog'], ['bunny', 'penguin'], ['dragon', 'fox'], ['axolotl', 'lamb'], ['slime', 'ghost'], ['robot', 'ninja']][seed % 6]) w.send(`pet:${id}`);
+    for (const id of [['cat', 'dog'], ['bunny', 'penguin'], ['dragon', 'fox'], ['axolotl', 'lamb'], ['slime', 'ghost'], ['robot', 'ninja'], ['kangaroo', 'koala'], ['spider', 'book']][seed % 8]) w.send(`pet:${id}`);
     const since = new Map();
     live(w, 480, (i) => {
       if (i === 9000) w.send('ball');
@@ -729,6 +729,43 @@ test('the wild toys do what they promise', () => {
   let flat = 0, top = 0;
   live(w, 46, () => { for (const p of pets) { flat = Math.min(flat, p.shown.stretch); if (item.user === p) top++; } });
   assert.ok(flat < -0.55 && top > 60, `as flat as ${flat}, ${top} frames on top`);
+});
+
+test('the four from Australia do what no other can', () => {
+  const see = (id, what, each, seconds) => {
+    const w = petWorld(6), [p] = settled(w, [id]);
+    begin(p, w, what, PASTIMES[what]);
+    live(w, seconds, () => { if (p.task === what) each(p, w); sound(w, what); });
+    assert.ok(p.task !== what && p.fade === 1 && p.size === 1 && !w.scenery.some((s) => /gumtree|web|silk/.test(s.name)), `${what} is over`);
+  };
+  const seen = new Set(), note = (p, w) => { for (const s of w.scenery) seen.add(s.name); };
+  let high = 0, flown = 0;
+  see('kangaroo', 'bound', (p, w) => { high = Math.max(high, w.floor - p.y); }, 16);
+  assert.ok(high > 100, `jumps ${high}`);
+  see('koala', 'gumtree', note, 26);
+  see('spider', 'web', note, 24);
+  see('book', 'fable', (p) => { if (p.pose.wings) flown = Math.max(flown, p.lift); }, 18);
+  assert.ok(['gumtree3', 'web3', 'silk'].every((n) => seen.has(n)) && flown > 40, `${[...seen]} ${flown}`);
+  // A friend travels in the pouch, small and in front, and comes out as it was.
+  const w = petWorld(5), [roo, cat] = settled(w, ['kangaroo', 'cat']);
+  begin(roo, w, 'pouch', ACTS.pouch, cat);
+  let inside = 0;
+  live(w, 22, () => { if (cat.front && cat.size < 1 && w.picture().pets.at(-1).kind === 'cat') inside++; });
+  assert.ok(inside > 200 && cat.size === 1 && !cat.front, `${inside}`);
+  for (const id of ['kangaroo', 'koala', 'spider', 'book']) {
+    const x = petWorld(3), [p] = settled(x, [id]);
+    x.poke(p);
+    live(x, 6, () => sound(x, id));
+    assert.ok(p.task !== 'boop', id);
+  }
+});
+
+test('a magic hat at the very edge does not stop the world', () => {
+  for (const x of [0, 1600]) {
+    const w = petWorld(4), pets = settled(w, ['cat', 'dog', 'robot']), hat = w.item('magichat', x, w.floor - 30);
+    live(w, 25);
+    assert.ok(hat.shows > 0 && pets.every((p) => p.x >= w.left && p.x <= w.right), `${hat.shows} spells at ${x}`);
+  }
 });
 
 test('spells, sizes and disguises wear off, also when a pet is picked up halfway', () => {

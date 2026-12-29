@@ -97,6 +97,15 @@ const glow = (color, width, height) => [width, height, { ...flat(oval, width / 2
 const cloud = () => [34, 20, oval(8, 12, 7, 6, '#ffffff', '#cfe3f5', '#7f9fc4'), oval(26, 12, 7, 6, '#ffffff', '#cfe3f5', '#7f9fc4'), oval(17, 9, 9, 8, '#ffffff', '#ffffff', '#7f9fc4'), flat(box, 7, 9, 20, 9, '#ffffff', '#cfe3f5'), flat(box, 7, 18, 20, 1, '#7f9fc4'),
   spot(12.5, 10, 1.3, INK), spot(20.5, 10, 1.3, INK), spot(10, 13, 1.4, '#9ddcff'), spot(23, 13, 1.4, '#9ddcff'), flat(bar, 15, 13, 18, 13, 1.3, INK)];
 
+const gum = () => [40, 74, bar(20, 73, 20, 34, 6, '#f0e6d6'), bar(20, 40, 10, 24, 3.4, '#f0e6d6'), bar(20, 38, 31, 22, 3.4, '#f0e6d6'), flat(bar, 21.6, 72, 21.6, 40, 1.4, '#cbbba6'), flat(bar, 18, 62, 20, 60, 1.2, '#cbbba6'), flat(bar, 18.4, 50, 20.6, 48.6, 1.2, '#cbbba6'),
+  oval(10, 20, 9, 7.5, '#8fc49a', '#6ba67c'), oval(30, 18, 9, 7.5, '#8fc49a', '#6ba67c'), oval(20, 11, 11, 9.5, '#a5d6ac', '#7db78b'), ...[[14, 8], [23, 7], [8, 18], [31, 15], [19, 14], [27, 21]].map(([x, y]) => flat(bar, x, y, x + 2.4, y + 1.4, 1.2, '#d3efd3'))];
+/** Spokes, and more rings as it grows. */
+const web = (rings) => {
+  const line = '#b9c4dc', at = (i, r) => [22 + Math.cos((i / 8) * 2 * Math.PI + 0.2) * r, 22 + Math.sin((i / 8) * 2 * Math.PI + 0.2) * r];
+  return [44, 44, ...range(8, (i) => flat(bar, 22, 22, ...at(i, 20), 1, line)), ...range(rings * 2, (k) => range(8, (i) => flat(bar, ...at(i, 3 + k * 3.1), ...at(i + 1, 3 + k * 3.1), 1, line))).flat()];
+};
+const glyph = (rows, color) => [11, 13, ...rows.flatMap((row, y) => [...row].map((c, x) => (c === 'x' ? { ...box(1 + x * 2 - 0.1, 1 + y * 2 - 0.1, 2.2, 2.2, color), line: null } : null))).filter(Boolean)];
+
 const DRAWINGS = {
   // toys
   ufo1: ufo(0), ufo2: ufo(1),
@@ -132,6 +141,17 @@ const DRAWINGS = {
   tile: [12, 19, box(1.5, 1.5, 9, 16, '#fff7ec', '#e6d3bd'), flat(bar, 3, 9.5, 9, 9.5, 1, INK), spot(6, 5.4, 1.2, INK), spot(4, 12, 1, INK), spot(8, 15, 1, INK)],
   knot: [18, 14, bar(1.5, 5, 16.5, 9, 2.8, '#d99a55'), oval(9, 7, 3.6, 3.6, '#ffe0b0', '#d99a55'), box(7.6, 9, 3, 4.4, '#e8425a', '#b62843')],
   card10: card('10', '#58b95a'), card9: card('9', '#2f74bd'), card3: card('3', '#e8425a'),
+  // the bush
+  gumtree1: [40, 74, bar(20, 73, 20, 62, 3, '#e8dccb'), oval(20, 59, 5, 4, '#8fc49a', '#6ba67c')],
+  gumtree2: [40, 74, bar(20, 73, 20, 40, 5, '#e8dccb'), oval(15, 38, 8, 6, '#8fc49a', '#6ba67c'), oval(26, 34, 8, 7, '#9fd0a6', '#6ba67c')],
+  gumtree3: gum(), gumleaf: [8, 5, flat(oval, 4, 2.5, 3.6, 1.6, '#8fc49a', '#6ba67c')],
+  silk: [1, 1, flat(box, -1, -1, 3, 3, '#b9c4dc')],
+  web1: web(1), web2: web(2), web3: web(3),
+  wattle: [10, 12, flat(bar, 5, 11, 5, 5, 1.2, '#6fb36a'), oval(3, 5, 2, 2, '#ffd23f', '#e5ac25'), oval(7, 5, 2, 2, '#ffd23f', '#e5ac25'), oval(5, 2.8, 2, 2, '#ffe58a', '#ffd23f')],
+  bat: [8, 26, bar(4, 2, 4, 8, 2.4, '#5aa9ee'), box(1, 8, 6, 17, '#f0d29a', '#d9b06c')],
+  wicket: [14, 24, ...[2.5, 7, 11.5].map((x) => bar(x, 3, x, 23, 1.8, '#f0d29a')), bar(2, 1.8, 12, 1.8, 1.4, '#d9b06c')],
+  cricketball: [9, 9, oval(4.5, 4.5, 3.4, 3.4, '#e8425a', '#b62843'), flat(bar, 3, 3, 6, 6, 0.9, '#ffffff')],
+  lettera: glyph(['.xx.', 'x..x', 'xxxx', 'x..x', 'x..x'], '#ff6f91'), letterb: glyph(['xxx.', 'x..x', 'xxx.', 'x..x', 'xxx.'], '#4f8fe0'), letterc: glyph(['.xxx', 'x...', 'x...', 'x...', '.xxx'], '#58b95a'),
   spot1: glow('#ff6f91', 34, 8), spot2: glow('#ffd84a', 34, 8), spot3: glow('#5aa9ee', 34, 8), spot4: glow('#a8e86a', 34, 8),
 };
 
