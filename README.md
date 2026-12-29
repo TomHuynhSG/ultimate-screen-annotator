@@ -4,7 +4,7 @@
 
 # Ultimate Screen Annotator
 
-Draw on top of anything on your screen while you teach,<br>
+Draw on top of anything on your screen while you present, teach or explain,<br>
 take screenshots you can mark up, censor and paste anywhere,<br>
 and record short GIFs.
 
@@ -15,7 +15,9 @@ and record short GIFs.
 
 </div>
 
-![A lesson slide with a highlighted sentence, numbered markers, a circle and an arrow drawn over it, and the floating toolbar on the left](docs/images/drawing.png)
+For talks, meetings, demos, lessons, video calls and tutorials: anywhere you show your screen and want people to see what you mean.
+
+![A slide with a highlighted sentence, numbered markers, a circle and an arrow drawn over it, and the floating toolbar on the left](docs/images/drawing.png)
 
 - **Draw over any app** with a pen, highlighter, laser pointer, shapes, text and numbered markers, without leaving your slides or video call.
 - **Quick to reach:** every tool has a shortcut, and you can change all of them.
@@ -25,20 +27,22 @@ and record short GIFs.
 - **Share a link:** upload a screenshot to Imgur with one click, and its link is copied for you.
 - **Share one window in Teams, drawings included**, without sharing your whole screen (Windows).
 - **Whiteboard and blackboard** one key away.
-- **Pixel pets** to keep everyone company while students think. They have a life of their own, start a band, build a tower and love fireworks.
+- **Pixel pets** to keep everyone company in a break or before you start. They have a life of their own, for a minute or a whole hour: they start a band, build a tower and love fireworks.
 - **Private by design:** works offline, with no account and no tracking. Nothing leaves your computer unless you click **Upload to Imgur**.
 
 ## See it in use
 
 **New: record an area as a GIF.** Show how something is done, and draw on it while you do. This one was recorded with the app itself. [How it works](#recording-a-gif)
 
-![A lesson slide looks for 23 in a list by halving it; the answer is then circled in red, with an arrow and the words Found it!](docs/images/record.gif)
+![A slide looks for 23 in a list by halving it; the answer is then circled in red, with an arrow and the words Found it!](docs/images/record.gif)
 
 | Choose the frame rate, then drag over an area | Stop when you are done |
 |---|---|
 | ![Selecting part of a slide, with 5, 10, 15, 20 and 30 frames per second to choose from at the top](docs/images/record-pick.png) | ![A red outline around the recorded area, and a bar with the time, the file size, Stop and Discard](docs/images/record-bar.png) |
 
-**Pixel pets for the quiet minutes.** Let them out while students work on a question, and see what they get up to. [Meet them](#pets)
+**Pixel pets for the quiet minutes.** Let them out during a break, while people arrive or while they work on a question, and see what they get up to. [Meet them](#pets)
+
+**New:** leave them alone for an hour, and there is still always something going on. [See how](#while-you-are-busy)
 
 | Twelve friends, no plan | Light a firework |
 |---|---|
@@ -46,9 +50,9 @@ and record short GIFs.
 
 **Share one window in Teams, with your drawings on it.** An orange outline that only you can see shows what is being shared. [How it works](#share-one-window-with-its-drawings)
 
-| On your screen | What students get in Teams |
+| On your screen | What everyone else sees in Teams |
 |---|---|
-| ![A lesson slide with drawings, the toolbar, and an orange outline around the shared window](docs/images/presenting.png) | ![The same slide and drawings, without the toolbar or the outline](docs/images/presented.png) |
+| ![A slide with drawings, the toolbar, and an orange outline around the shared window](docs/images/presenting.png) | ![The same slide and drawings, without the toolbar or the outline](docs/images/presented.png) |
 
 | Explain on a whiteboard | Walk through an idea on a blackboard |
 |---|---|
@@ -68,7 +72,7 @@ and record short GIFs.
 - [Drawing on the screen](#drawing-on-the-screen)
 - [Screenshots](#screenshots)
   - [Recording a GIF](#recording-a-gif)
-- [Teaching in Microsoft Teams](#teaching-in-microsoft-teams)
+- [Presenting in Microsoft Teams](#presenting-in-microsoft-teams)
 - [Pets](#pets)
 - [All shortcuts](#all-shortcuts)
 - [Settings](#settings)
@@ -235,9 +239,9 @@ The first time, you are asked for a Client ID, which Imgur gives to each app or 
 > [!WARNING]
 > Anyone with the link can see an uploaded picture. Check it for names, grades and other private details first.
 
-## Teaching in Microsoft Teams
+## Presenting in Microsoft Teams
 
-There are two ways to let students see your drawings.
+There are two ways to let the people in your meeting, webinar or online class see your drawings.
 
 ### Share your whole screen
 
@@ -251,27 +255,27 @@ Windows only. The app makes a live copy of the window, drawings included, for yo
 2. In Teams, share the window called **Presentation window**.
 3. Keep working in the real window and draw on it as usual. Press **Alt+Shift+P** again to stop.
 
-![Choosing which window to present: a lesson and a page of quiz results](docs/images/present-picker.png)
+![Choosing which window to present: slides and a page of quiz results](docs/images/present-picker.png)
 
-The copy hides right behind the real window and follows it when you move, resize or maximise it. Students see only that window: not your other apps, and not the toolbar. A few things to know:
+The copy hides right behind the real window and follows it when you move, resize or maximise it. Your audience sees only that window: not your other apps, and not the toolbar. A few things to know:
 
 - **An orange outline shows you what is being shared.** Only you can see it. It moves with the window, so you can put the window wherever you like. Drawings outside the outline are not shared, also on the whiteboard. Change its colour and thickness, or turn it off, in **Settings > Presentation window**.
-- **Keep at least part of the real window in view.** Browsers stop updating a page when another window covers it completely, so students would see it freeze until you uncover it.
+- **Keep at least part of the real window in view.** Browsers stop updating a page when another window covers it completely, so your audience would see it freeze until you uncover it.
 - **Slow computer?** Choose **Light** under Performance on the same page. Choose **Smooth** for videos and animations.
-- If you minimise the real window, students keep seeing its last picture until you open it again.
+- If you minimise the real window, your audience keeps seeing its last picture until you open it again.
 - Menus and pop-ups that open as separate windows may not show, just as when you share a window directly. Your mouse pointer may not show while you draw; the laser pointer does.
 - A PowerPoint slide show is a window of its own. Start it first, then choose it.
 
 ### Good to know in both cases
 
-- Students do not see the toolbar. Recent macOS versions may show it anyway; if so, hide it with **Ctrl+Alt+T** and use shortcuts.
+- Your audience does not see the toolbar. Recent macOS versions may show it anyway; if so, hide it with **Ctrl+Alt+T** and use shortcuts.
 - Videos and slides keep running underneath while you draw. To click or scroll them, press **Esc** first; your drawings stay.
 
 ## Pets
 
 ![Five pets playing in a band, with a drum, a guitar, a microphone, a maraca and a horn](docs/images/pets-band.gif)
 
-Small companions for the quiet minutes while students work on a question. Click the paw on the toolbar, or press **Alt+Shift+K**, and **drag a pet onto the screen**. It falls to the bottom edge and starts a life of its own.
+Small companions for the quiet minutes: a coffee break, people joining a call, or a class working on a question. Click the paw on the toolbar, or press **Alt+Shift+K**, and **drag a pet onto the screen**. It falls to the bottom edge and starts a life of its own.
 
 | The pet box | Near a pet: its care bar |
 |---|---|
@@ -280,6 +284,16 @@ Small companions for the quiet minutes while students work on a question. Click 
 - **They have needs and a character.** Food, energy, fun and cuddles run down, and that decides what a pet wants. It naps, reads, digs for treasure, chases butterflies, grows flowers, sings and much more.
 - **Play with them.** Stroke a pet by moving the mouse over it, click to poke it, or drag it to carry and throw it. Wiggle the mouse near the ground and they hunt it. Hold a treat out of reach for too long and they sulk.
 - **Clear all pets** is in the pet box and in the tray menu.
+
+### While you are busy
+
+Let them out, walk away, and they keep themselves busy for as long as a break, workshop or lesson takes. They do things alone, play in pairs, and get together for group games. Every few minutes something happens by itself as well: the sun comes out, it rains, night falls and everyone has a sleepover, a present drops from the sky, there are fireworks or a picnic. They bring their own lunch.
+
+| A night with a sleepover (sped up) | A picnic |
+|---|---|
+| ![The sun turns into the moon, five pets fall asleep next to each other, and the sun comes up again](docs/images/pets-night.gif) | ![Favourite treats fall from the sky, and five pets eat them and jump for joy](docs/images/pets-picnic.gif) |
+
+None of this gets in your way: nothing new starts while you draw or play with them. The screen stays on for up to an hour after you last used the mouse or keyboard. That also means the computer does not lock itself in that time, unless your school or workplace has set it to lock anyway. Both can be turned off in **Settings > Pets**.
 
 ### Friends
 
@@ -356,9 +370,9 @@ Click one in the pet box or care bar to give it, or drag it to where you want it
 
 ### Where they live
 
-They use the whole screen. While you [present a window](#share-one-window-with-its-drawings), they stay inside that window, and students see them in the shared picture. The pet box and care bar are hidden from students like the toolbar. While you draw, the mouse belongs to your pen: pets come and watch, and chase the laser pointer. They are never in screenshots.
+They use the whole screen. While you [present a window](#share-one-window-with-its-drawings), they stay inside that window, and your audience sees them in the shared picture. The pet box and care bar are hidden from your audience like the toolbar. While you draw, the mouse belongs to your pen: pets come and watch, and chase the laser pointer. They are never in screenshots.
 
-Their size, names and character, and whether students can see them, are in **Settings > Pets**.
+Their size, names and character, and whether your audience can see them, are in **Settings > Pets**.
 
 ## All shortcuts
 
@@ -416,7 +430,7 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 | Display | Which buttons both toolbars have, and in what order |
 | Toolbar | Show, shrink, size, layout, and hiding it from screen shares |
 | Presentation window (Windows) | Its shortcut, the outline's colour and thickness, and how smooth the picture is |
-| Pets | Their size, names and character, thoughts, the care bar, and whether students see them |
+| Pets | Their size, names and character, what happens by itself, keeping the screen on, thoughts, the care bar, and whether your audience sees them |
 | General | Clearing when you stop drawing, and opening when you sign in |
 | About me | Who makes the app, and how to support it |
 
@@ -424,13 +438,13 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 |---|---|
 | ![Screenshots page: shortcuts for area, window, whole screen and recording a GIF, then those of the editor](docs/images/settings-screenshots.png) | ![Auto-fade page: switch, delay, fade length and waiting until you pause](docs/images/settings-fade.png) |
 | **Pens and colours** | **Toolbar** |
-| ![Pens and colours page: text-fitting highlighter switch, marker styles and eight colours](docs/images/settings-colours.png) | ![Toolbar page: show, shrink, size, layout and hiding it from students](docs/images/settings-toolbar.png) |
+| ![Pens and colours page: text-fitting highlighter switch, marker styles and eight colours](docs/images/settings-colours.png) | ![Toolbar page: show, shrink, size, layout and hiding it from your audience](docs/images/settings-toolbar.png) |
 | **Presentation window** | **General** |
 | ![Presentation window page: start button, shortcut, and an outline with preview, colour and thickness](docs/images/settings-presenting.png) | ![General page: clearing drawings, opening at sign-in, and help for Microsoft Teams](docs/images/settings-general.png) |
 | **About me** | **Display** |
 | ![About me page: a greeting from Tom Huynh with Ko-fi and GitHub buttons](docs/images/settings-about.png) | ![Display page: both toolbars, with three buttons hidden from the floating one](docs/images/settings-display.png) |
 | **Pets** | |
-| ![Pets page: shortcuts, a preview, size, names and character](docs/images/settings-pets.png) | |
+| ![Pets page: shortcuts, a preview, size, names and character](docs/images/settings-pets.png) | ![Pets page, further down: things happen by themselves, keep the screen on, the care bar, thoughts and who sees them](docs/images/settings-pets-alone.png) |
 
 ## Development
 
@@ -457,7 +471,7 @@ No Mac to build on? Run the **Build** workflow from the [Actions tab](https://gi
 | `src/editor` | The screenshot editor |
 | `src/gif` | Recording a GIF: the recording bar, the worker that takes the pictures, and the result. `src/shared/gif.js` writes the file |
 | `src/picker` | Choosing an area or a window |
-| `src/pets` | The pets: `world.js` (gravity and the user's hand), `mind.js` (what they want and do), `friends.js` and `parties.js` (games for two and for all), `specials.js` (what only the special four can do), `toys.js` and `outdoors.js`, `body.js` (smooth movement), `sprite.js` and `creatures.js` (the pixel art), and their windows |
+| `src/pets` | The pets: `world.js` (gravity and the user's hand), `mind.js` (what they want and do), `agenda.js` (what happens by itself), `friends.js` and `parties.js` (games for two and for all), `specials.js` (what only the special four can do), `toys.js` and `outdoors.js`, `body.js` (smooth movement), `sprite.js` and `creatures.js` (the pixel art), and their windows |
 | `src/toolbar`, `src/settings` | The toolbar and the settings window |
 | `src/shared` | Actions and default shortcuts, settings rules, icons |
 
@@ -473,7 +487,7 @@ For a pull request, run `npm test` and `npm run test:app` first. To add a comman
 
 ## Support this project
 
-Ultimate Screen Annotator is free and open source. If it helps your teaching, you can buy me a coffee:
+Ultimate Screen Annotator is free and open source. If it helps you present, teach or explain things, you can buy me a coffee:
 
 [![Support me on Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/tomhuynh)
 

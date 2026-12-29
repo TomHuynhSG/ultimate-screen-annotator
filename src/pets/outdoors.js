@@ -67,7 +67,7 @@ export const OUTDOOR_TOYS = {
   butterfly: {
     lasts: 50, floats: true,
     step(i, w, dt) {
-      const u = w.scale, c = w.passive || w.overBar ? null : w.cursor;
+      const u = w.scale, c = w.passive || w.overBar || w.mouseLeft ? null : w.cursor;
       i.age = (i.age ?? w.random() * 5) + dt;
       i.look = wave(i.age, i.on ? 2 : 9) ? 'butterfly1' : 'butterfly2';
       if (i.on) { // on somebody's nose

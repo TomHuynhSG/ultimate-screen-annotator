@@ -2,6 +2,7 @@
 // What the pets want and do is in mind.js. No DOM in here, so it can be unit-tested.
 import { isToy, isTreat, petById } from '../shared/pets.js';
 import { animate, newBody } from './body.js';
+import { createAgenda } from './agenda.js';
 import { HEADS, anatomy, hatOf } from './sprite.js';
 import { choose, landed, party, reactions, scripts } from './mind.js';
 import { TOYS } from './toys.js';
@@ -105,7 +106,10 @@ export class World {
     this.names = {};
     this.bonds = new Map(); // how close two pets are, from 0 to 1
     this.lastParty = 0;
-    this.asked = null; // { id, until }: a party the user wants
+    this.asked = null; // { id, since, until, patience }: a party for everyone
+    this.surprises = false; // things happen by themselves, see agenda.js
+    this.touched = -Infinity; // when the user last did something with them
+    this.mouseMoved = 0;  // and last moved the mouse
     this.press = null;    // { pet or item, x, y } from mouse down until it moves or comes up
     this.carry = null;    // { pet } or { item } in the user's hand
     this.care = null;     // { pet, left } while its little toolbar shows
@@ -115,7 +119,11 @@ export class World {
     this.bursts = 0;      // fireworks so far
     this.wiggle = 0;      // rises while the mouse goes quickly to and fro, like a toy on a string
     this.heading = 0;
+    this.agenda = createAgenda(this);
   }
+
+  /** Nobody has a hand on the mouse: it just lies there. */
+  get mouseLeft() { return this.time - this.mouseMoved > (this.overBar ? 60 : 15); }
 
   get floor() { return this.area.y + this.area.height; }
   get left() { return this.area.x + HALF * this.scale; }
@@ -172,6 +180,7 @@ export class World {
 
   setCursor(point, overBar = false) {
     const before = this.cursor;
+    if (point?.x !== before?.x || point?.y !== before?.y) this.mouseMoved = this.time;
     this.cursor = point;
     this.overBar = overBar;
     if (!point) return;
@@ -200,6 +209,7 @@ export class World {
   pressed(point) {
     if (this.passive || this.carry) return;
     const found = this.at(point);
+    if (found) this.touched = this.time;
     if (found) this.press = { ...found, ...point };
   }
 
@@ -237,6 +247,7 @@ export class World {
 
   /** Take something out of the pet box, by its name there. A pet that is already out comes to hand. */
   take(what, point) {
+    this.touched = this.time;
     if (this.carry) this.letGo();
     this.press = null;
     this.setCursor(point);
@@ -246,15 +257,15 @@ export class World {
 
   /** Send something in from above, without carrying it there. */
   send(what, forPet = null) {
+    this.touched = this.time;
     if (what.startsWith('pet:')) {
       const id = what.slice(4), here = this.pet(id);
       if (here) { here.think('friend'); this.poke(here); } else this.add(id, this.someX(), this.area.y + 4 * this.scale);
       return;
     }
     const pet = this.pet(forPet);
-    const x = pet ? clamp(pet.x + pet.dir * 15 * this.scale, this.left, this.right) : this.someX();
-    const item = this.item(what, x, pet ? Math.max(this.area.y, pet.y - 45 * this.scale) : this.area.y + 6 * this.scale);
-    if (['sun', 'raincloud', 'butterfly'].includes(what)) item.y = Math.max(this.area.y + 16 * this.scale, this.floor - 95 * this.scale); // up in the air
+    const item = this.bring(what, pet ? clamp(pet.x + pet.dir * 15 * this.scale, this.left, this.right) : this.someX());
+    if (pet && !['sun', 'raincloud', 'butterfly'].includes(what)) item.y = Math.max(this.area.y, pet.y - 45 * this.scale);
     item.for = pet && isTreat(what) ? pet.id : null;
     if (pet && pet.asleep) this.poke(pet);
   }
@@ -316,6 +327,7 @@ export class World {
 
   /** The user wants them to play something together, now: whatever they are doing ends here. */
   play(id) {
+    this.touched = this.time;
     this.asked = { id, since: this.time, until: this.time + 8 };
     for (const p of this.pets) {
       if (!p.met || p.mode === 'held' || (p.mode === 'air' && !p.leaping) || ['goodbye', 'eat'].includes(p.task)) continue;
@@ -330,6 +342,12 @@ export class World {
     const pet = new Pet(this, id, clamp(x, this.left, this.right), y);
     this.pets.push(pet);
     return pet;
+  }
+
+  /** A treat or toy falls from the top of the screen, or hangs in the air if that is where it belongs. */
+  bring(what, x = this.someX()) {
+    const inAir = ['sun', 'raincloud', 'butterfly'].includes(what), u = this.scale;
+    return this.item(what, clamp(x, this.left, this.right), inAir ? Math.max(this.area.y + 16 * u, this.floor - 95 * u) : this.area.y + 6 * u);
   }
 
   item(type, x, y) {
@@ -359,6 +377,8 @@ export class World {
   }
 
   clear() {
+    this.agenda.stop();
+    this.asked = null;
     for (const p of [...this.pets]) this.remove(p);
     this.items = []; this.scenery = [];
     this.carry = this.press = null;
@@ -412,7 +432,8 @@ export class World {
     this.wiggle = Math.max(0, this.wiggle - dt * 2.5);
     this.follow(dt);
     this.attention(dt);
-    if (this.asked && (party(this, this.asked.id, this.time - this.asked.since > 4) || this.asked.until < this.time)) this.asked = null;
+    this.agenda.step(dt);
+    if (this.asked && (party(this, this.asked.id, this.time - this.asked.since > (this.asked.patience ?? 4)) || this.asked.until < this.time)) this.asked = null;
     for (const p of [...this.pets]) {
       this.stepPet(p, dt);
       if (this.pets.includes(p)) this.moveBody(p, dt);
@@ -437,14 +458,14 @@ export class World {
       p.teased = Math.max(0, p.teased - dt * 0.5);
     }
     if (this.passive || this.carry || this.press) { this.care = this.near = null; return; }
-    const c = this.cursor, grown = (p, by) => ({ x: p.box.x - by, y: p.box.y - by, width: p.box.width + 2 * by, height: p.box.height + 2 * by });
+    const c = this.mouseLeft ? null : this.cursor, grown = (p, by) => ({ x: p.box.x - by, y: p.box.y - by, width: p.box.width + 2 * by, height: p.box.height + 2 * by });
     if (c) {
       const over = this.at(c)?.pet, last = this.stroke;
       if (over && last?.pet === over) over.stroked = Math.min(130, over.stroked + Math.hypot(c.x - last.x, c.y - last.y) * 0.6);
       this.stroke = over ? { pet: over, ...c } : null;
     }
     if (this.care) {
-      const stay = this.overBar || this.has(c, grown(this.care.pet, 26));
+      const stay = c && (this.overBar || this.has(c, grown(this.care.pet, 26)));
       this.care.for += dt;
       this.care.left = stay ? CARE_LINGERS : this.care.left - dt;
       if (this.care.left > 0 && !['held', 'air'].includes(this.care.pet.leaping ? '' : this.care.pet.mode)) return;
@@ -467,6 +488,7 @@ export class World {
     if (p.duo && !p.duo.on) { p.duo = null; p.stop(); }
     const wanted = p.free ? reactions(p, this) : null;
     if (wanted && wanted.task !== p.task) p.start(wanted.task, wanted.script(), wanted);
+    if (!p.script && p.mode === 'wall') { this.dropPet(p); return; } // the game ended while it was up there
     if (!p.script && p.mode === 'ground') choose(p, this);
     if (p.mode === 'air') this.fly(p, dt);
     const { script } = p;

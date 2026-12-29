@@ -44,6 +44,7 @@ step('setup', async () => { // always, also with ONLY
   it.settingsWindow?.close();
   mouse = { x: bounds().x + 500, y: bounds().y + 100 };
   it.pets.cursor = () => mouse;
+  it.store.update({ pets: { surprises: false } }); // has a step of its own
 });
 
 step('the box opens from the toolbar', async () => {
@@ -239,6 +240,39 @@ step('the special ones, in the sun and in the rain', async () => {
   it.runAction('clearPets');
   await until(() => !it.pets.stage, 'an empty screen');
   if (it.pets.bar?.isVisible()) it.runAction('pets');
+});
+
+step('left alone: the screen stays on, and things happen by themselves', async () => {
+  if (!it.pets.stage) {
+    it.runAction('pets');
+    await until(() => it.pets.bar?.isVisible(), 'the pet box');
+    await sleep(200);
+    for (const id of ['cat', 'robot', 'ghost']) await dragOut(`[data-take="pet:${id}"]`, bounds().x + 700, bounds().y + bounds().height - 200);
+    for (const id of ['cat', 'robot', 'ghost']) await lands(id);
+    it.runAction('pets');
+  }
+  it.pets.idle = () => 45 * 60;
+  assert.ok(it.pets.awake, 'on, 45 minutes after the last key');
+  it.pets.idle = () => 61 * 60;
+  assert.ok(!it.pets.awake, 'as usual after an hour');
+  it.pets.idle = () => 0;
+  assert.ok(it.pets.awake);
+  it.store.update({ pets: { keepAwake: false } });
+  it.pets.refresh();
+  assert.ok(!it.pets.awake, 'switched off');
+  it.store.update({ pets: { keepAwake: true, surprises: true } });
+  it.pets.refresh();
+  assert.ok(it.pets.awake);
+  await until(() => js(it.pets.stage, `import('./stage.js').then((m) => m.world.surprises)`), 'the pets to know');
+  const past = await js(it.pets.stage, `import('./stage.js').then(({ world: w }) => { for (let i = 0; i < 60 * 600; i++) w.step(1 / 60); return w.agenda.past; })`); // ten minutes
+  assert.ok(past.length >= 3, past.join());
+  assert.equal((await look()).length, it.pets.state.out);
+  console.log('   in ten minutes:', past.join(', '));
+  await shot(it.pets.stage, 'pets-alone');
+  it.store.update({ pets: { surprises: false } });
+  it.runAction('clearPets');
+  await until(() => !it.pets.stage, 'an empty screen');
+  assert.ok(!it.pets.awake, 'nothing keeps the screen on without pets');
 });
 
 step('presenting: they move into the window, and students see them', { skip: process.platform !== 'win32' }, async () => {

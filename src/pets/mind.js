@@ -10,6 +10,7 @@ import { PARTIES, createParty } from './parties.js';
 import { SPECIALS, SPECIAL_ACTS, pokes } from './specials.js';
 import { effects, playing } from './toys.js';
 
+const HUNGRY = 0.12;
 const BORED = 110; // seconds until something is as attractive as before
 
 // What a calm pet does less, and a lively one more; and the other way round.
@@ -259,6 +260,18 @@ function butterfly(w) {
  */
 export const PASTIMES = {
   ...SPECIALS,
+  /** Nobody has to starve because the user is away: it has brought something. */
+  lunch: {
+    doing: 'having a packed lunch', icon: 'ask', want: (p) => (p.needs.food < 0.3 ? 1.5 + (0.3 - p.needs.food) * 12 : 0),
+    * run(p, w) {
+      yield* during(1, (t) => { p.pose = { body: 'sit', headY: 3, eyes: 'half', paw: 'lick', bob: wave(t, 5) }; }); // where was it…
+      w.puff(p.x + p.dir * 11 * w.scale, p.y - 4 * w.scale, 3);
+      const mine = w.item(p.info.favourite, p.x + p.dir * 11 * w.scale, p.y - 6 * w.scale);
+      const { food } = p.needs;
+      yield* eat(p, w, mine);
+      p.needs.food = Math.max(p.needs.food, Math.min(1, food + 0.6));
+    },
+  },
   wander: {
     doing: 'going for a walk', want: () => 0.5,
     * run(p, w) {
@@ -332,7 +345,7 @@ export const PASTIMES = {
     },
   },
   beg: {
-    doing: 'hoping for a snack', want: (p) => (p.needs.food < 0.4 ? 1 + (0.4 - p.needs.food) * 5 : 0),
+    doing: 'hoping for a snack', want: (p, w) => (p.needs.food < 0.4 && !w.mouseLeft ? 1 + (0.4 - p.needs.food) * 5 : 0),
     * run(p, w) {
       p.think(p.info.favourite, 6);
       if (w.has(w.cursor)) yield* goTo(p, w, () => w.cursor?.x ?? null, { gap: 14, patience: 5 });
@@ -814,6 +827,7 @@ const partyMood = (w) => Math.min(6, (w.time - w.lastParty) / 11);
 /** Pick what to do next by chance: the more it needs and likes something, the more likely, unless it just did that. */
 export function choose(p, w) {
   if (w.asked && p.met) { p.start('ready', rest(p, w, 1, { body: 'sit', eyes: 'happy', headY: -1 }, { watch: false, tail: 5 }), { doing: 'ready to play' }); return; } // any moment now
+  if (p.met && p.needs.food < HUNGRY) { begin(p, w, 'lunch', PASTIMES.lunch); return; } // nothing is fun on an empty stomach
   const options = [];
   const [wild, quiet] = MOODS[w.mood];
   const consider = (id, want, extra) => {
@@ -826,7 +840,7 @@ export function choose(p, w) {
     const catching = CATCHING.has(id) && w.others(p).some((o) => o.task === id && near(o)); // like yawning
     consider(id, a.want(p, w) * (catching ? 9 : 1), { alone: a });
   }
-  const friends = w.others(p).filter((o) => o.idle && o.met);
+  const friends = w.others(p).filter((o) => o.idle && o.met && o.needs.food >= HUNGRY); // let them eat first
   for (const friend of friends) {
     const fond = (0.55 + w.bond(p, friend) * 0.9) / Math.max(1, friends.length * 0.6);
     for (const [id, g] of Object.entries(GAMES)) consider(id, g.want(p, w, friend) * fond, { game: g, friend });

@@ -308,7 +308,8 @@ const GAMES = {
         yield* goTo(p, w, x, { run: true, gap: 1.5, patience: 5, pose: { eyes: 'wide' } });
         yield* leap(p, w, { up: 70, pose: { eyes: 'happy', paw: 'up' } });
         const giggle = w.between(0, 5);
-        for (let t = 0; p.found !== g && t < 50;) { // keeps low, and cannot resist a look
+        const sought = () => g.seeker.duo === g; // nobody looks for them if the seeker has left
+        for (let t = 0; p.found !== g && sought() && t < 50;) { // keeps low, and cannot resist a look
           const peek = Math.sin(t * 1.1 + giggle) > 0.75;
           p.stretchTo = peek ? 0 : -0.12;
           p.lift = 2 * u; // on the bottom of the box
@@ -319,7 +320,7 @@ const GAMES = {
         p.stretchTo = p.lift = 0;
         confetti(w, p.x, p.y - 16 * u, 6);
         yield* leap(p, w, { up: 135, now: true, pose: { eyes: 'happy', paw: 'up' } });
-        for (let t = 0; !g.over && t < 45;) { face(p, g.seeker.x); alive(p, w, { body: 'sit', eyes: 'happy', headY: -4 }, still); t += yield; }
+        for (let t = 0; !g.over && sought() && t < 45;) { face(p, g.seeker.x); alive(p, w, { body: 'sit', eyes: 'happy', headY: -4 }, still); t += yield; }
         if (g.last === p) { p.wears = { name: 'crown', until: w.time + 45 }; hearts(w, p, 2); }
       }
       yield* cheer(p, w, 1);

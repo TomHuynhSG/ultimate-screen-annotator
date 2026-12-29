@@ -374,7 +374,7 @@ test('marker styles', () => {
 test('pet settings', () => {
   const clean = (pets) => sanitizeSettings({ pets }, false).pets;
   const names = Object.fromEntries(PETS.map((p) => [p.id, p.name]));
-  assert.deepEqual(clean(undefined), { size: 1, mood: 'normal', thoughts: true, careBar: true, aboveTaskbar: false, shared: true, names });
+  assert.deepEqual(clean(undefined), { size: 1, mood: 'normal', thoughts: true, careBar: true, aboveTaskbar: false, shared: true, surprises: true, keepAwake: true, names });
   const odd = clean({ size: 99, mood: 'wild', shared: 0, names: { cat: '  Sir   Purrs-a-lot the Third ', dog: '', lion: 'Leo' } });
   assert.deepEqual([odd.size, odd.mood, odd.shared, odd.names], [2, 'normal', true, { ...names, cat: 'Sir Purrs-a-lot' }]);
 });
@@ -678,6 +678,80 @@ test('the weather, a butterfly and a trampoline', () => {
   let landed = false, high = 0;
   live(w, 3, () => { if (cat.y > w.floor - 25) landed = true; else if (landed) high = Math.max(high, w.floor - cat.y); });
   assert.ok(high > 120, `${high}`);
+});
+
+test('a lesson of forty minutes, and nobody touches the mouse', () => {
+  for (const [seed, count, mood] of [[1, 1, 'normal'], [2, 3, 'normal'], [3, 5, 'normal'], [4, 5, 'calm'], [5, 12, 'lively']]) {
+    const w = petWorld(seed), what = `${count} ${mood}`;
+    Object.assign(w, { surprises: true, mood });
+    for (const { id } of [...PETS].reverse().slice(0, count)) w.send(`pet:${id}`);
+    w.setCursor({ x: 800, y: w.floor - 20 }); // left lying where they walk
+    const seen = { alone: 0, pair: 0, group: 0, toy: 0 }, quarters = [new Set(), new Set(), new Set(), new Set()];
+    let hungry = 0, waiting = 0, most = 0, everyone = 0;
+    live(w, 2400, (i) => {
+      if (i % 30) return;
+      if (w.pets.every((p) => p.duo?.members?.length === count)) everyone++;
+      most = Math.max(most, w.items.length + w.scenery.length + w.bits.length);
+      for (const p of w.pets) {
+        quarters[Math.floor(i / 36000)].add(p.task);
+        seen[p.duo?.members ? 'group' : p.duo ? 'pair' : p.task.startsWith('toy-') ? 'toy' : 'alone']++;
+        if (p.needs.food < 0.02) hungry++;
+        if (['attend', 'jealous'].includes(p.task)) waiting++;
+      }
+    });
+    const all = Object.values(seen).reduce((a, b) => a + b), happened = new Set(w.agenda.past);
+    assert.equal(w.pets.length, count, what);
+    assert.ok(happened.size >= (mood === 'calm' ? 6 : 10), `${what}: ${[...happened]}`);
+    assert.ok(quarters.every((q) => q.size >= (count < 3 ? 14 : 25)), `${what}: ${quarters.map((q) => q.size)} different things in each ten minutes`);
+    assert.ok(hungry / all < 0.05 && waiting / all < 0.02, `${what}: hungry ${hungry}, waiting for the user ${waiting} of ${all}`);
+    assert.ok(seen.alone / all > 0.1 && seen.toy / all > 0.03 && most < 400, `${what}: ${JSON.stringify(seen)} ${most}`);
+    if (count >= 3) assert.ok(seen.pair / all > 0.1 && seen.group / all > 0.1 && everyone > 60, `${what}: ${JSON.stringify(seen)}, everyone ${everyone}`);
+  }
+});
+
+test('a pet on the wall does not stay there when its game ends', () => {
+  const w = petWorld(4), [cat, dog] = settled(w, ['cat', 'dog']);
+  const duo = { on: true };
+  cat.start('climbing', (function* () { cat.mode = 'wall'; for (;;) yield; }()), { duo });
+  dog.start('climbing', (function* () { for (;;) yield; }()), { duo });
+  live(w, 0.2);
+  cat.y -= 200;
+  assert.equal(cat.mode, 'wall');
+  dog.stop();
+  live(w, 4);
+  assert.ok(cat.mode === 'ground' && cat.y === w.floor && cat.task, `${cat.mode} ${cat.task}`);
+});
+
+test('hide and seek is over when the seeker leaves', () => {
+  const w = petWorld(4), pets = settled(w, ['cat', 'dog', 'bunny', 'fox', 'robot']);
+  party(w, 'hide');
+  live(w, 7);
+  const { seeker } = pets.find((p) => p.duo?.members).duo;
+  seeker.stop();
+  live(w, 12);
+  assert.ok(pets.every((p) => p.task !== 'hide' || p.duo?.seeker !== seeker), pets.map((p) => p.task).join());
+});
+
+test('what happens by itself keeps out of the way of the user', () => {
+  const w = petWorld(3);
+  w.surprises = true;
+  w.send('pet:cat'); w.send('pet:dog');
+  live(w, 200, (i) => { if (i % 600 === 0) w.send('cookie'); });
+  assert.deepEqual(w.agenda.past, [], 'not while the user plays with them');
+  w.passive = true;
+  live(w, 200);
+  assert.deepEqual(w.agenda.past, [], 'not while drawing');
+  w.passive = false;
+  live(w, 120);
+  assert.ok(w.agenda.past.length, 'but after that');
+  w.clear();
+  live(w, 120);
+  assert.ok(!w.pets.length && !w.items.length, 'an empty screen stays empty');
+  w.surprises = false;
+  w.send('pet:cat');
+  const { length } = w.agenda.past;
+  live(w, 300);
+  assert.equal(w.agenda.past.length, length, 'switched off');
 });
 
 test('waiting for the trampoline, while whoever is on it finishes', () => {

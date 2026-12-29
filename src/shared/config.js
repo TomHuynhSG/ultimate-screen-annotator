@@ -48,7 +48,7 @@ export function defaultSettings(isMac) {
     layout: { toolbar: cleanLayout('toolbar', null), editor: cleanLayout('editor', null) },
     present: { outline: true, color: '#ff8a1f', thickness: 4, fps: 30 },
     pets: {
-      size: 1, mood: 'normal', thoughts: true, careBar: true, aboveTaskbar: false, shared: true, names: petNames(null),
+      size: 1, mood: 'normal', thoughts: true, careBar: true, aboveTaskbar: false, shared: true, surprises: true, keepAwake: true, names: petNames(null),
     },
     screenshot: { autoCopy: true, folder: null, imgurClientId: '', emoji: DEFAULT_EMOJI },
     gif: { fps: 15 },
@@ -157,6 +157,8 @@ export function sanitizeSettings(raw, isMac) {
       thoughts: bool(obj(s.pets).thoughts, d.pets.thoughts),
       careBar: bool(obj(s.pets).careBar, d.pets.careBar),
       shared: bool(obj(s.pets).shared, d.pets.shared),
+      surprises: bool(obj(s.pets).surprises, d.pets.surprises),
+      keepAwake: bool(obj(s.pets).keepAwake, d.pets.keepAwake),
       names: petNames(obj(s.pets).names),
       aboveTaskbar: bool(obj(s.pets).aboveTaskbar, d.pets.aboveTaskbar),
     },

@@ -1,11 +1,12 @@
 // Pets on the screen: a see-through window for them to live in, and a small one that is the pet box
 // (opened from the toolbar) or the care bar (next to the pet that the mouse is near).
 // While a window is being presented they live inside that window, and its live copy shows them too.
-import { BrowserWindow, ipcMain, screen } from 'electron';
+import { BrowserWindow, ipcMain, powerMonitor, powerSaveBlocker, screen } from 'electron';
 import path from 'node:path';
 import { isParty, isPrize } from '../shared/pets.js';
 
 const TICK_MS = 16;
+const AWAKE_SECONDS = 60 * 60; // the screen stays on for them this long after the last key or mouse movement
 const SMALLEST = { width: 160, height: 120 }; // a window smaller than this is no place for a pet
 const NORMAL_SIZE = 3; // screen pixels for one of theirs
 
@@ -25,6 +26,8 @@ export function createPets(host) {
   let out = [];        // who is on the screen
   let carrying = false;
   let hiddenForShot = false;
+  let awake = null;    // what keeps the screen on
+  let idleSeconds = () => powerMonitor.getSystemIdleTime();
   let readCursor = () => screen.getCursorScreenPoint();
 
   function floatingWindow(page, extra) {
@@ -63,6 +66,8 @@ export function createPets(host) {
     win.setIgnoreMouseEvents(true);
     win.webContents.on('render-process-gone', () => { if (stage === current) closeStage(); });
     current.timer = setInterval(tick, TICK_MS);
+    current.awakeTimer = setInterval(stayAwake, 5000);
+    stayAwake();
     tick();
   }
 
@@ -71,6 +76,8 @@ export function createPets(host) {
     stage = null;
     if (!was) return;
     clearInterval(was.timer);
+    clearInterval(was.awakeTimer);
+    stayAwake();
     if (!was.win.isDestroyed()) was.win.destroy();
     out = [];
     carrying = false;
@@ -78,6 +85,13 @@ export function createPets(host) {
     host.mirror(null);
     showBar();
     host.changed();
+  }
+
+  /** With pets to look at, the screen should not go dark in the middle of a lesson. */
+  function stayAwake() {
+    const wanted = Boolean(stage) && host.settings().keepAwake && !host.covered() && idleSeconds() < AWAKE_SECONDS;
+    if (wanted === (awake !== null)) return;
+    if (wanted) awake = powerSaveBlocker.start('prevent-display-sleep'); else { powerSaveBlocker.stop(awake); awake = null; }
   }
 
   function tell(channel, data) {
@@ -99,9 +113,9 @@ export function createPets(host) {
       stage.win.setBounds(display.bounds);
       stage.win.setBounds(display.bounds); // again: Windows can mis-size it when displays differ in scale
     }
-    const { size, thoughts, careBar, mood, names, shared: visible } = host.settings();
+    const { size, thoughts, careBar, mood, names, surprises, shared: visible } = host.settings();
     const place = {
-      display: display.id, shared, mirrored: shared && visible, visible, thoughts, careBar, mood, names, scale: NORMAL_SIZE * size,
+      display: display.id, shared, mirrored: shared && visible, visible, thoughts, careBar, mood, names, surprises, scale: NORMAL_SIZE * size,
       passive: host.drawing(), asleep: host.covered(),
       area: { x: area.x - x, y: area.y - y, width: area.width, height: area.height },
     };
@@ -253,7 +267,7 @@ export function createPets(host) {
     raise,
     get state() { return { box: boxOpen, out: out.length }; },
     /** Something they depend on has changed, such as drawing or a setting. */
-    refresh() { if (stage) { tick(); showStage(); } else if (bar) showBar(); },
+    refresh() { stayAwake(); if (stage) { tick(); showStage(); } else if (bar) showBar(); },
     /** Pets stay out of screenshots. True if there was something to hide. */
     hideForShot(hidden) {
       const visible = Boolean(stage?.win.isVisible() || bar?.win.isVisible());
@@ -270,5 +284,7 @@ export function createPets(host) {
     get stage() { return stage?.win ?? null; },
     get bar() { return bar?.win ?? null; },
     set cursor(read) { readCursor = read; },
+    get awake() { return awake !== null && powerSaveBlocker.isStarted(awake); },
+    set idle(read) { idleSeconds = read; stayAwake(); },
   };
 }

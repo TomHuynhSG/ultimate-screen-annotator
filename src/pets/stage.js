@@ -23,7 +23,7 @@ const whole = (scale) => Math.max(1, Math.round(scale * devicePixelRatio)) / dev
 pets.onPlace((next) => {
   const before = place;
   place = next;
-  Object.assign(world, { thoughts: next.thoughts, careBar: next.careBar, mood: next.mood, names: next.names });
+  Object.assign(world, { thoughts: next.thoughts, careBar: next.careBar, mood: next.mood, surprises: next.surprises, names: next.names });
   world.passive = next.passive;
   world.setScale(whole(next.scale));
   if (!before || before.display !== next.display) world.arrive(next.area);
