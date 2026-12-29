@@ -5,6 +5,7 @@ import { findTextLine, toGray } from './textline.js';
 import { PREVIEW_HALF_WIDTH } from './draw.js';
 import { comboFromEvent, normalizeCombo } from '../shared/keys.js';
 import { LOOKS } from '../shared/looks.js';
+import { applyTransparency } from '../shared/toolbox.js';
 
 const api = window.annotator;
 const $ = (id) => document.getElementById(id);
@@ -98,10 +99,10 @@ function sendPictures(objects) {
   pictured = new Set([...pictured, ...shown.map((o) => o.key)]);
 }
 
-function mirror({ objects, opacities, ...live }) {
+function mirror({ objects, opacities, revision, ...live }) {
   if (!state?.presenting) { sent = null; pictured.clear(); return; }
   const shown = state.hidden ? [] : objects;
-  const ids = `${board}:${moves}:${shown.map((o) => o.id)}`;
+  const ids = `${board}:${moves}:${revision}:${shown.map((o) => o.id)}`;
   sendPictures(shown);
   api.present.ink({
     ...(state.hidden ? {} : live),
@@ -132,6 +133,14 @@ const surface = createSurface({
   pen: () => ({ active: Boolean(state?.drawing), tool: state?.tool, color: state?.color, size: state?.size }),
   look: (tool) => state.settings[LOOKS[tool].setting],
   emoji: () => state?.settings.screenshot.emoji,
+  moves: true,
+  textLook: () => state.settings.text,
+  shapeLook: () => state.settings.shapes,
+  palette: () => state.settings.palette,
+  remember(setting, patch) {
+    Object.assign(state.settings[setting], patch); // at once; the main process confirms it
+    api.updateSettings({ [setting]: patch });
+  },
   hold: () => Boolean(state?.settings.fade.together),
   fade: () => {
     const { fade } = state.settings;
@@ -145,7 +154,9 @@ const pictures = createPictures({
   live: $('live'),
   frame: $('frame'),
   scene: () => scenes[board === 'none' ? 'screen' : board],
-  active: () => Boolean(state?.drawing) && state.tool === 'image',
+  active: () => Boolean(state?.drawing) && (state.tool === 'image' || state.tool === 'move'),
+  adding: () => state?.tool === 'image',
+  taken: (e) => surface.isThing(e),
   use: (on) => api.picture.use(on),
   moving() { moves++; surface.redraw(); },
   changed() { moves++; surface.redraw(); api.drew(); },
@@ -154,6 +165,8 @@ const pictures = createPictures({
 // The button or the key: choose a file, or first take hold of what is there already.
 api.picture.onStart((again) => { if (again || !pictures.any()) api.picture.choose(); else pictures.pick(); });
 api.picture.onAdd((files) => pictures.add(files.map(({ name, bytes }) => new File([bytes], name))));
+
+api.shapes.onDrag(({ shape, x, y, state: how }) => surface.offer(shape, { clientX: x, clientY: y }, how));
 
 const PASTE = normalizeCombo('CommandOrControl+V', api.isMac);
 const REPEATABLE = new Set(['undo', 'redo', 'thinner', 'thicker']);
@@ -167,7 +180,7 @@ window.addEventListener('keydown', (e) => {
   if (!id && combo === PASTE) return; // so that the page gets a paste event, see pictures.js
   e.preventDefault();
   if (combo === 'Escape' && (surface.cancel() || pictures.cancel())) return; // abandon the shape in progress first
-  if (!id && (combo === 'Delete' || combo === 'Backspace')) pictures.remove();
+  if (!id && (combo === 'Delete' || combo === 'Backspace') && !surface.remove()) pictures.remove();
   if (id && (!e.repeat || REPEATABLE.has(id))) api.action(id);
 });
 
@@ -177,6 +190,7 @@ api.onState((next) => {
   if (state?.drawing !== next.drawing) strip = null; // the screen may have changed meanwhile
   if (!state?.presenting) sent = null; // a new presentation window starts empty
   state = next;
+  applyTransparency(state.settings);
   if (nextBoard !== board) { board = nextBoard; surface.redraw(); }
 
   document.body.classList.toggle('drawing', next.drawing);
@@ -188,6 +202,10 @@ api.onState((next) => {
 });
 
 api.onCommand((command) => {
+  if (!['clear', 'undo', 'redo'].includes(command)) { // a colour or a thickness
+    surface.pick(command, command.startsWith('color') ? state.settings.palette[Number(command.slice(5)) - 1] : null);
+    return;
+  }
   pictures.settle();
   moves++; // undo can move things back
   surface.command(command);

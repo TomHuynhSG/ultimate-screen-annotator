@@ -43,12 +43,18 @@ async function played(file, points = []) {
       for (ctx.drawImage(video, 0, 0); !ctx.getImageData(0, 0, 1, 1).data[3]; ctx.drawImage(video, 0, 0)) await new Promise((ok) => setTimeout(ok, 20));
       pixels.push([...ctx.getImageData(Math.round(x * width), Math.round(y * height), 1, 1).data].slice(0, 3));
     }
-    let loud = null;
+    let loud = null, tone = null; // how loud each hundredth of a second is, and the tone of 880 Hz around it
     try {
       const sound = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(bytes.slice(0)), one = sound.getChannelData(0);
       loud = Array.from({ length: Math.floor(one.length / 480) }, (_, i) => Math.max(...one.subarray(i * 480, i * 480 + 480).map(Math.abs)));
+      tone = loud.map((_, i) => {
+        const part = one.subarray(Math.max(0, i * 480 - 960), i * 480 + 1440); // 50 ms: other notes hardly count
+        let re = 0, im = 0;
+        part.forEach((v, j) => { const w = 2 * Math.PI * 880 * j / 48000; re += v * Math.cos(w); im += v * Math.sin(w); });
+        return Math.hypot(re, im) * 2 / part.length;
+      });
     } catch { /* no sound in it */ }
-    return { width, height, duration, pixels, loud };
+    return { width, height, duration, pixels, loud, tone };
   })()`);
 }
 
@@ -135,12 +141,15 @@ step('sound is recorded, in step with the picture', { skip: !windows }, async ()
   const win = await finished();
   if (problem) { console.log('   this computer gives no sound'); assert.match(await say(win), /without/); await close(win); return; }
   const at = Array.from({ length: 80 }, (_, i) => [i / 30 + 0.01, 0.5, 0.2]);
-  const { duration, pixels, loud } = await played(newest(), at);
+  const { duration, pixels, loud, tone } = await played(newest(), at);
   const seen = pixels.findIndex((p) => near(p, RED, 30)) / 30;
-  // Whoever uses the computer may be playing something too, so look for the tone where it should be.
-  const heard = loud.findIndex((v, i) => v > 0.008 && loud.slice(i, i + 20).every((w) => w > 0.005)) / 100;
+  // Whoever uses the computer may be playing something too, so listen for the tone itself. It is half as
+  // strong where it starts, and its strength depends on the volume of the computer.
+  const strongest = Math.max(...tone);
+  const start = tone.findIndex((v, i) => v > strongest / 2 && tone.slice(i, i + 30).every((w) => w > strongest / 3)), heard = start / 100;
+  console.log(`   the tone: ${strongest.toFixed(4)}; before it: ${Math.max(...tone.slice(0, Math.max(1, start - 10))).toFixed(4)}, everything there ${Math.max(...loud.slice(0, Math.max(1, start - 10))).toFixed(4)}`);
   console.log(`   seen at ${seen.toFixed(2)} s, heard at ${heard.toFixed(2)} s; ${duration.toFixed(2)} s, sound ${(loud.length / 100).toFixed(2)} s`);
-  assert.ok(seen > 0 && heard > 0, 'both are there');
+  assert.ok(seen > 0 && heard > 0 && strongest > 0.004, 'both are there');
   assert.ok(Math.abs(seen - heard) < 0.15, 'in step');
   assert.ok(Math.abs(loud.length / 100 - duration) < 0.1, 'as long as the pictures');
   assert.equal(await say(win), 'Saved');

@@ -10,16 +10,9 @@ body.board-black { background: #1d2421; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #live { touch-action: none; }
 body.concealed canvas { visibility: hidden; }
-#editor {
-  position: absolute; margin: 0; padding: 0;
-  border: 0; outline: 1.5px dashed currentColor; outline-offset: 5px;
-  background: transparent; resize: none; overflow: hidden; white-space: pre;
-  font-weight: 600; line-height: 1.25;
-}
-#editor[hidden] { display: none; }
 /* Around the selected picture. The mouse goes through it, to pictures inside. */
 #frame { position: absolute; outline: 2px solid #6cc79f; outline-offset: 1px; pointer-events: none; }
-#frame[hidden], body.concealed #frame { display: none; }
+#frame[hidden], body.concealed #frame, body.concealed .select-box, body.concealed .style-bar { display: none; }
 #frame i, #frame button { position: absolute; pointer-events: auto; touch-action: none; }
 #frame i { width: 14px; height: 14px; border: 2px solid #12382a; border-radius: 50%; background: #6cc79f; }
 #frame i[data-corner^="n"] { top: -9px; }

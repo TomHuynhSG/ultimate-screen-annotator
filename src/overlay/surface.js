@@ -1,12 +1,17 @@
 // Pointer, text and rendering logic for drawing on a pair of canvases.
 // Used by the screen overlay and by the screenshot editor.
 import { constrain, hits, layered } from './scene.js';
-import { drawObject, drawLaser, drawBandPreview, textSize, FONT, LINE_HEIGHT, LASER_TRAIL_MS } from './draw.js';
-import { SIZES } from '../shared/config.js';
+import { drawObject, drawLaser, drawBandPreview, LINE_HEIGHT, LASER_TRAIL_MS } from './draw.js';
+import { createSelection } from './selection.js';
+import { createTextBox } from './textbox.js';
+import { SIZES, strokeWidth as widthOf } from '../shared/config.js';
+import { ratioOf } from '../shared/shapes.js';
+import { textSize } from '../shared/text.js';
 
 const ERASER_RADIUS = 14;
-const ELSEWHERE = new Set(['image', 'move']); // tools that draw nothing: see editor/images.js
-const SHAPES = new Set(['arrow', 'line', 'rectangle', 'ellipse', 'triangle', 'blur', 'censor']);
+const ELSEWHERE = new Set(['image', 'move']); // tools that draw nothing: see selection.js, pictures.js and editor/images.js
+const SHAPES = new Set(['arrow', 'line', 'rectangle', 'ellipse', 'triangle', 'shape', 'blur', 'censor']);
+const SHAPE_SIZE = 110; // CSS pixels: the longest side of a shape that is only clicked or dropped
 const now = () => performance.now();
 
 /**
@@ -18,16 +23,24 @@ const now = () => performance.now();
  * textLine(p, busy): the line of text at p as { top, bottom }, or null, for the
  *            highlighter to fit; busy while a stroke is in progress
  * look(tool): { style, letters } for numbered markers, { style } for arrows
+ * textLook(): how new text looks, as in the settings
+ * shapeLook(): { shape, fill } for new shapes from the library
+ * remember(setting, patch): change 'text' or 'shapes' in the settings
+ * palette():  the colours to choose from
+ * owner:     { select(o), remove() } of the drawing given to attach()
+ * moves:     the move tool selects drawings here; the editor does that by itself
  * emoji():   the emoji to place, for the emoji tool
  * picture(): the screenshot being drawn on, if any, as drawObject() takes it
  * density(): pixels of that screenshot per CSS pixel of the screen it came from
  * onRender(view): everything now on the canvases, for showing it elsewhere too
  * onTyping(): the text box changed size
+ * onMoving(still): a drawing is being changed: show it, but keep the view still unless told otherwise
  * onChange(reason): 'draw' after drawing or erasing, 'command' after undo, redo or clear
  */
 export function createSurface({
   page, live, editor, scene, pen, onChange, fade = () => null, hold = () => false, textLine = () => null,
   look = () => ({}), emoji = () => null, picture = () => null, density = () => 1, onTyping = () => {}, onRender = null,
+  textLook, shapeLook, remember, palette, owner = null, moves = false, onMoving = () => {},
 }) {
   const pageCtx = page.getContext('2d');
   const liveCtx = live.getContext('2d');
@@ -38,13 +51,32 @@ export function createSurface({
   let anchor = null;         // where the current gesture started
   let erasing = false;
   let erased = false;
-  let editing = null;        // text being typed: { a, width, size, k, color }
+  let area = null;           // dragging out a box for text: { a, b, quiet }
+  let revision = 0;          // raised when a drawing has changed
   let hover = null;          // highlighter over text: { p, band }
   let ghost = null;          // where the emoji would go
+  let offered = null;        // a shape being dragged here from the list
   let laser = { trail: [], head: null, down: false };
   let pageDirty = true;
   let frame = 0;
   let wakeTimer = 0;
+
+  const changed = () => { revision++; redraw(); onChange('draw'); };
+  const text = createTextBox({
+    live, editor, scene, changed,
+    view: () => ({ scale, origin }),
+    add: (o) => commit(o),
+    onTyping() { redraw(); onTyping(); },
+    style: (what) => selection.toggle(what),
+  });
+  const selection = createSelection({
+    live, text, scene, moves, palette, owner, pointOf, changed,
+    view: () => ({ scale, origin, width, height }),
+    tool: () => (pen().active ? pen().tool : null),
+    redraw() { revision++; redraw(); },
+    moving: onMoving,
+    remember,
+  });
 
   // ------------------------------------------------------------- rendering
 
@@ -58,7 +90,7 @@ export function createSurface({
       const z = ratio / scale;
       ctx.setTransform(z, 0, 0, z, -origin.x * z, -origin.y * z);
     }
-    if (editing) placeEditor();
+    text.place();
     redraw();
   }
 
@@ -73,18 +105,21 @@ export function createSurface({
     const s = scene();
 
     // Mid-stroke, hold back the countdown so a sentence does not vanish as it is written.
-    if ((current || editing) && hold()) s.touch(t);
+    if ((current || text.draft) && hold()) s.touch(t);
+    for (const o of [text.original, selection.kept]) if (o) o.born = t; // nor what is selected
     if (s.expire(t)) pageDirty = true;
 
     const next = s.nextChange(t);
     if (pageDirty || next === 0) {
       pageCtx.clearRect(origin.x, origin.y, width * scale, height * scale);
-      for (const o of layered(s.objects)) drawObject(pageCtx, o, s.opacity(o, t), picture);
+      for (const o of layered(s.objects)) if (o !== text.original) drawObject(pageCtx, o, s.opacity(o, t), picture);
       pageDirty = false;
     }
 
     liveCtx.clearRect(origin.x, origin.y, width * scale, height * scale);
     if (current) drawObject(liveCtx, current, 1, picture);
+    else if (area) drawArea();
+    else if (offered) drawObject(liveCtx, offered, 0.6);
     else if (ghost) drawObject(liveCtx, emojiAt(ghost), 0.6);
     else if (hover?.band) drawBandPreview(liveCtx, hover.p.x, hover.band, pen().color, scale);
     laser.trail = laser.trail.filter((p) => t - p.t < LASER_TRAIL_MS);
@@ -92,11 +127,14 @@ export function createSurface({
       drawLaser(liveCtx, laser.trail, laser.head, pen().color, SIZES[pen().size], t);
     }
 
+    selection.refresh();
+    const objects = s.objects.filter((o) => o !== text.original);
     onRender?.({
-      objects: s.objects,
-      opacities: s.objects.map((o) => s.opacity(o, t)),
+      objects,
+      revision,
+      opacities: objects.map((o) => s.opacity(o, t)),
       current,
-      typing: editing && editor.value ? { type: 'text', ...editing, text: editor.value } : null,
+      typing: text.draft?.text ? text.draft : null,
       laser: laser.head || laser.trail.length ? {
         head: laser.head, trail: laser.trail.map((p) => ({ ...p, t: p.t - t })), color: pen().color, width: SIZES[pen().size],
       } : null,
@@ -109,19 +147,26 @@ export function createSurface({
   // --------------------------------------------------------------- drawing
 
   /** Width in CSS pixels, as it looks on screen. */
-  function strokeWidth() {
-    const { tool, size } = pen();
-    return tool === 'highlighter' ? SIZES[size] * 3 + 6 : SIZES[size];
-  }
+  const strokeWidth = () => widthOf(pen().tool, pen().size);
 
   const emojiAt = (p) => ({ type: 'emoji', a: p, text: emoji(), size: (16 + strokeWidth() * 4) * scale, color: pen().color });
 
   function commit(obj) {
     const t = now();
     if (hold()) scene().touch(t);
-    scene().add({ k: scale, ...obj }, t, fade());
+    const o = scene().add({ k: scale, ...obj }, t, fade());
     redraw();
     onChange('draw');
+    return o;
+  }
+
+  /** A shape from the library at its usual size, around p. */
+  function shapeAt(p, shape) {
+    const ratio = ratioOf({ shape }), w = (SHAPE_SIZE * scale * Math.min(1, ratio)) / 2, h = w / ratio;
+    return {
+      type: 'shape', ...shapeLook(), shape, turn: 0, a: { x: p.x - w, y: p.y - h }, b: { x: p.x + w, y: p.y + h },
+      color: pen().color, width: SIZES[pen().size] * scale, k: scale,
+    };
   }
 
   function finishStroke() {
@@ -129,6 +174,11 @@ export function createSurface({
     current = null;
     schedule();
     if (!obj) return;
+    if (obj.type === 'shape') { // a click will do; then it can be adjusted at once
+      const small = Math.max(Math.abs(obj.b.x - obj.a.x), Math.abs(obj.b.y - obj.a.y)) < 8 * scale;
+      selection.select(commit(small ? shapeAt(anchor, obj.shape) : obj));
+      return;
+    }
     const tiny = (SHAPES.has(obj.type) || obj.type === 'band')
       && Math.hypot(obj.b.x - obj.a.x, obj.type === 'band' ? 0 : obj.b.y - obj.a.y) < 3 * scale;
     if (!tiny) commit(obj);
@@ -181,13 +231,18 @@ export function createSurface({
     const { active, tool, color } = pen();
     if (!active || e.button !== 0 || current) return;
     const p = pointOf(e);
-    if (editing) { commitText(); return; }
-    if (ELSEWHERE.has(tool)) return;
+    const busy = Boolean(text.draft || selection.own);
+    const typed = Boolean(text.draft);
+    text.commit();
+    if (selection.press(p)) { live.setPointerCapture(e.pointerId); return; }
+    if (ELSEWHERE.has(tool) || (typed && tool !== 'text')) return;
     live.setPointerCapture(e.pointerId);
     anchor = p;
     const style = { color, width: strokeWidth() * scale };
     switch (tool) {
-      case 'text': openEditor(p); return;
+      case 'text': // a click after typing or selecting only ends that
+        area = { a: p, b: p, quiet: busy };
+        return;
       case 'step':
         commit({ type: 'step', a: p, number: scene().nextStepNumber(), ...look(tool), ...style });
         return;
@@ -221,7 +276,7 @@ export function createSurface({
       }
       default:
         current = SHAPES.has(tool)
-          ? { type: tool, a: p, b: p, k: scale, block: 16 * density(), ...(tool === 'arrow' ? look(tool) : {}), ...style }
+          ? { type: tool, a: p, b: p, k: scale, block: 16 * density(), ...(tool === 'arrow' ? look(tool) : tool === 'shape' ? { ...shapeLook(), turn: 0 } : {}), ...style }
           : { type: tool, points: [p], k: scale, ...style };
         schedule();
     }
@@ -231,7 +286,10 @@ export function createSurface({
     const { active, tool } = pen();
     if (!active) return;
     const p = pointOf(e);
-    if (tool === 'laser') {
+    if (selection.dragging) selection.dragTo(p, e.shiftKey);
+    else if (area) { area.b = p; schedule(); } else if (selection.owns()) {
+      live.style.cursor = selection.thingAt(p) ? 'move' : tool === 'text' ? 'text' : 'default';
+    } else if (tool === 'laser') {
       laser.head = p;
       if (laser.down) {
         for (const c of e.getCoalescedEvents()) laser.trail.push({ ...pointOf(c), t: now() });
@@ -257,13 +315,22 @@ export function createSurface({
       }
       schedule();
     } else if (current) {
-      current.b = e.shiftKey ? constrain(current.type, current.a, p) : p;
+      current.b = !e.shiftKey ? p : current.type === 'shape' ? inProportion(current, p) : constrain(current.type, current.a, p);
       schedule();
     } else if (tool === 'highlighter') hoverAt(p);
     else if (tool === 'emoji') { ghost = p; schedule(); }
+    else if (tool === 'shape') live.style.cursor = selection.over(p) ? 'move' : 'crosshair';
   });
 
+  /** Shift: the far corner that keeps a shape as wide for its height as it was designed. */
+  function inProportion(o, p) {
+    const dx = p.x - o.a.x, dy = p.y - o.a.y, ratio = ratioOf(o), w = Math.max(Math.abs(dx), Math.abs(dy) * ratio);
+    return { x: o.a.x + (dx < 0 ? -w : w), y: o.a.y + ((dy < 0 ? -w : w) / ratio) };
+  }
+
   function endGesture() {
+    selection.finish();
+    area = null;
     laser.down = false;
     finishStroke();
     if (erasing) {
@@ -272,7 +339,9 @@ export function createSurface({
     }
   }
   live.addEventListener('pointerup', (e) => {
+    const drawn = area;
     endGesture();
+    if (drawn) openText(drawn);
     if (pen().tool === 'highlighter') hoverAt(pointOf(e));
   });
   live.addEventListener('pointercancel', endGesture);
@@ -281,64 +350,43 @@ export function createSurface({
 
   // ------------------------------------------------------------------ text
 
-  function openEditor(p) {
-    const size = textSize(strokeWidth()) * scale;
-    editing = { a: { x: p.x, y: p.y - (size * LINE_HEIGHT) / 2 } };
-    editor.value = '';
-    editor.hidden = false;
-    styleEditor();
-    editor.focus();
-  }
+  /** The size of new text, in drawing units. */
+  const newSize = () => (textLook().size ?? textSize(SIZES[pen().size])) * scale;
 
-  function measure(text, size) {
-    pageCtx.save();
-    pageCtx.font = `600 ${size}px ${FONT}`;
-    const lines = text.split('\n');
-    const w = Math.max(...lines.map((l) => pageCtx.measureText(l).width));
-    pageCtx.restore();
-    return { w, h: lines.length * size * LINE_HEIGHT };
-  }
+  /** How wide a box is being dragged out; 0 for a click, or nearly one. */
+  const widthOfArea = ({ a, b }) => (Math.abs(b.x - a.x) >= Math.max(newSize(), 24 * scale) ? Math.abs(b.x - a.x) : 0);
 
-  /** Take on the current colour and thickness. */
-  function styleEditor() {
-    const width = strokeWidth();
-    Object.assign(editing, {
-      color: pen().color, k: scale, width: width * scale, size: textSize(width) * scale,
-    });
-    placeEditor();
-  }
-
-  function placeEditor() {
-    const { a, size, color } = editing;
-    const { w, h } = measure(editor.value, size);
-    Object.assign(editor.style, {
-      color,
-      font: `600 ${size / scale}px/${LINE_HEIGHT} ${FONT}`,
-      left: `${(a.x - origin.x) / scale}px`,
-      top: `${(a.y - origin.y) / scale}px`,
-      width: `${(Math.max(w, size) + size) / scale}px`,
-      height: `${h / scale}px`,
+  /** After a click, a line of text goes on for as long as it takes. In a box, it stays within its width. */
+  function openText({ a, b, quiet }) {
+    const { size: _, ...look } = textLook(), size = newSize(), wrap = widthOfArea({ a, b });
+    if (!wrap && quiet) return;
+    text.open({
+      ...look, size, wrap, k: scale, color: pen().color, width: SIZES[pen().size] * scale,
+      a: wrap ? { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y) } : { x: a.x, y: a.y - (size * LINE_HEIGHT) / 2 },
     });
   }
 
-  function commitText() {
-    if (!editing) return;
-    const { color, ...rest } = editing;
-    const text = editor.value.replace(/\s+$/, '');
-    editing = null;
-    editor.hidden = true;
-    if (!text) { onTyping(); return; }
-    commit({ type: 'text', ...rest, text, color, ...measure(text, rest.size) });
-  }
-
-  editor.addEventListener('input', () => { placeEditor(); onTyping(); schedule(); });
-  editor.addEventListener('keydown', (e) => {
-    e.stopPropagation(); // typing must never trigger shortcuts
-    if (e.isComposing) return;
-    if (e.key === 'Escape' || (e.key === 'Enter' && !e.shiftKey)) {
-      e.preventDefault();
-      commitText();
+  function drawArea() {
+    if (!widthOfArea(area)) return;
+    const { a, b } = area;
+    liveCtx.save();
+    liveCtx.lineWidth = 1.5 * scale;
+    for (const [color, dash] of [['#12382a', []], ['#6cc79f', [5 * scale, 4 * scale]]]) { // to be seen on any background
+      liveCtx.strokeStyle = color;
+      liveCtx.setLineDash(dash);
+      liveCtx.strokeRect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));
     }
+    liveCtx.restore();
+  }
+
+  live.parentElement.addEventListener('dblclick', (e) => {
+    const { active, tool } = pen();
+    if (!active || (tool !== 'text' && tool !== 'move') || e.target.closest('.style-bar, .select-box, #editor')) return;
+    const o = selection.thingAt(pointOf(e));
+    if (o?.type !== 'text') return;
+    selection.finish();
+    if (selection.own) selection.letGo();
+    text.edit(o);
   });
 
   // ---------------------------------------------------------------- cursor
@@ -355,7 +403,7 @@ export function createSurface({
   /** Call after the tool, colour, size or active state changes. */
   function penChanged() {
     const { active, tool } = pen();
-    if (editing) styleEditor();
+    if (!active) { text.commit(); selection.letGo(); }
     if (!active || tool !== 'laser') laser = { trail: [], head: null, down: false };
     if (!active || tool !== 'highlighter') hover = null;
     if (!active || tool !== 'emoji') ghost = null;
@@ -386,27 +434,48 @@ export function createSurface({
     /** The answer from textLine() may have changed; look again. */
     recheckText() { if (hover && !current) hoverAt(hover.p); },
     /** The text being typed, as an object to measure, or null. */
-    typing: () => (editing && editor.value
-      ? { type: 'text', a: editing.a, color: editing.color, ...measure(editor.value, editing.size) } : null),
+    typing: () => (text.draft?.text ? text.draft : null),
+    /** The drawing on the page that is being typed in, or null. */
+    typingIn: () => text.original,
+    /** Handles and a bar for a drawing selected elsewhere, or null. */
+    attach: selection.attach,
+    /** The drawing selected here, or null. */
+    selected: () => selection.own,
+    /** Is there a drawing here for the move tool? */
+    isThing: (e) => Boolean(selection.owns() && selection.thingAt(pointOf(e))),
+    remove: selection.remove,
+    /** A colour or thickness was chosen: `id` is the action, `color` the colour if it is one. */
+    pick(id, color = null) {
+      if (!selection.pick(id, color) && !color && pen().active && pen().tool === 'text') remember('text', { size: null });
+    },
+    /** A shape is dragged here from the list: `at` is the mouse, `state` is 'move', 'drop' or 'cancel'. */
+    offer(shape, at, state) {
+      offered = state === 'move' ? shapeAt(pointOf(at), shape) : null;
+      schedule();
+      if (state !== 'drop') return;
+      text.commit();
+      selection.select(commit(shapeAt(pointOf(at), shape)));
+    },
     /** Where the height preview is showing now, or null. */
     previewX: () => (hover?.band ? hover.p.x : null),
     /** Keep whatever is half-finished; call before switching tool or page. */
-    settle() { commitText(); endGesture(); },
+    settle() { text.commit(); endGesture(); selection.letGo(); },
     /** Abandon the shape in progress. True if there was one. */
     cancel() {
-      const had = Boolean(current);
-      current = null;
+      const had = Boolean(current || area);
+      current = area = null;
       schedule();
-      return had;
+      return had || selection.cancel();
     },
     command(name) {
       if (name === 'clear') {
-        current = null;
-        editing = null;
-        editor.hidden = true;
+        current = area = null;
+        text.drop();
         scene().clear();
-      } else if (name === 'undo') scene().undo(now());
+      } else text.commit();
+      if (name === 'undo') scene().undo(now());
       else if (name === 'redo') scene().redo(now());
+      revision++;
       redraw();
       onChange('command');
     },

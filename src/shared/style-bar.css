@@ -1,0 +1,63 @@
+/* Typing on the page, and the handles and the bar of a selected drawing. For the overlay and the editor. */
+#editor {
+  position: absolute; margin: 0; padding: 0;
+  border: 0; outline: 1.5px dashed currentColor; outline-offset: 5px;
+  background: transparent; resize: none; overflow: hidden;
+  font-weight: 600; line-height: 1.25;
+  text-decoration-thickness: .07em; text-underline-offset: .1em; text-decoration-skip-ink: none;
+}
+#editor[hidden] { display: none; }
+#editor, .text-ruler { box-sizing: content-box; overflow-wrap: break-word; tab-size: 1; letter-spacing: 0; text-rendering: geometricPrecision; }
+.text-ruler { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
+
+.select-box { position: absolute; box-sizing: border-box; pointer-events: none; }
+.select-box:not(.bare) { outline: 2px solid #12382a; outline-offset: 5px; }
+.select-box:not(.bare)::before { content: ''; position: absolute; inset: -7px; border: 2px dashed #6cc79f; } /* light on dark, to be seen on any background */
+.select-box i {
+  position: absolute; box-sizing: border-box; width: 14px; height: 14px; margin: -7px;
+  border: 2px solid #12382a; border-radius: 50%; background: #6cc79f; pointer-events: auto; touch-action: none; cursor: crosshair;
+}
+.select-box i[data-grip="nw"], .select-box i[data-grip="ne"] { top: -6px; }
+.select-box i[data-grip="sw"], .select-box i[data-grip="se"] { bottom: -6px; }
+.select-box i[data-grip="nw"], .select-box i[data-grip="sw"] { left: -6px; }
+.select-box i[data-grip="ne"], .select-box i[data-grip="se"] { right: -6px; }
+.select-box i[data-grip="nw"], .select-box i[data-grip="se"] { cursor: nwse-resize; }
+.select-box i[data-grip="ne"], .select-box i[data-grip="sw"] { cursor: nesw-resize; }
+.select-box i.across { cursor: ew-resize; }
+.select-box[hidden], .style-bar[hidden] { display: none; }
+
+.style-bar {
+  position: absolute; z-index: 1; box-sizing: border-box; width: max-content; display: flex; align-items: center; gap: 2px; padding: 4px;
+  border: 1px solid #56626b; border-radius: 9px; background: #20262a; color: #dfe5e2; box-shadow: 0 4px 16px rgba(0, 0, 0, .4);
+  font: 13px/1 "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif; user-select: none;
+}
+.style-bar, .topbar { opacity: var(--bar-opacity, 1); transition: opacity .15s; }
+.style-bar:hover, .style-bar:has(.menu), .topbar:hover, .topbar:focus-within { opacity: 1; }
+.style-bar button {
+  all: unset; box-sizing: border-box; display: grid; place-items: center; min-width: 28px; height: 30px; padding: 0 4px;
+  border-radius: 6px; cursor: pointer; white-space: nowrap;
+}
+.style-bar button:hover { background: #343d43; }
+.style-bar button.on { background: #41515a; }
+.style-bar.light button.look { background: #cfd8d3; }
+.style-bar.light button.look.on { background: #ffffff; outline: 2px solid #6cc79f; outline-offset: -2px; }
+.style-bar .rule { flex: none; width: 1px; height: 20px; margin: 0 3px; background: #56626b; }
+.style-bar button b { font-weight: 700; }
+.style-bar button.wide { display: flex; justify-content: space-between; width: 106px; padding: 0 8px; }
+.style-bar button.number { min-width: 34px; font-variant-numeric: tabular-nums; }
+.style-bar button.word { padding: 0 8px; }
+.style-bar button.danger:hover { background: rgba(255, 107, 96, .2); color: #ffaca5; }
+.style-bar .swatch { display: block; width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35); }
+.style-bar canvas { position: static; }
+.style-bar .pop { position: relative; }
+.style-bar .menu {
+  position: absolute; left: 0; top: calc(100% + 8px); box-sizing: border-box; display: grid; gap: 1px; padding: 4px; overflow: hidden auto; scrollbar-width: thin; color-scheme: dark;
+  border: 1px solid #56626b; border-radius: 9px; background: #20262a; box-shadow: 0 4px 16px rgba(0, 0, 0, .4);
+}
+.style-bar .menu.up { top: auto; bottom: calc(100% + 8px); }
+.style-bar .fonts button { justify-items: start; min-width: 140px; padding: 0 10px; font-size: 15px; }
+.style-bar .colors { grid-template-columns: repeat(4, 34px); }
+.style-bar .sizes button { min-width: 48px; height: 24px; }
+
+/* The thicknesses, here and on the bar at the top of the editor. */
+button.thickness i { display: block; border-radius: 50%; background: currentColor; }

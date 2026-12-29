@@ -1,7 +1,7 @@
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { Scene, layered, reshape, snapshot, bounds, constrain, hits, pageAround } from '../src/overlay/scene.js';
+import { Scene, layered, reshape, snapshot, bounds, constrain, grabbed, hits, pageAround } from '../src/overlay/scene.js';
 import { outlineBox } from '../src/shared/outline.js';
 import { EMOJI, emojiIn } from '../src/shared/emoji.js';
 import { emojiName, searchEmoji } from '../src/shared/emoji-search.js';
@@ -18,6 +18,9 @@ import { ALL_ACTS as ACTS, GAMES, PASTIMES, begin, party } from '../src/pets/min
 import { playing } from '../src/pets/toys.js';
 import { PARTIES } from '../src/pets/parties.js';
 import { isThing, petSprite } from '../src/pets/sprite.js';
+import { gripsOf, pull } from '../src/overlay/grips.js';
+import { SHAPES, outlineOf, searchShapes, turned } from '../src/shared/shapes.js';
+import { nextSize } from '../src/shared/text.js';
 import { BARS, cleanLayout, hide, place, shown } from '../src/shared/layout.js';
 import { GifWriter } from '../src/shared/gif.js';
 import { AAC_FRAME, Mp4Writer } from '../src/shared/mp4.js';
@@ -1405,4 +1408,100 @@ test('the changelog covers this version, newest first, and says something about 
   for (const { version: v, date, title, added = [], better = [], fixed = [] } of CHANGELOG) {
     assert.ok(title && [...added, ...better, ...fixed].length && !Number.isNaN(Date.parse(date)), v);
   }
+});
+
+test('the library of shapes: complete, searchable, and placed exactly where it is asked', () => {
+  const all = SHAPES.flatMap((g) => g.list);
+  assert.equal(new Set(all.map((s) => s.id)).size, all.length, 'every id is used once');
+  assert.ok(all.length > 150);
+  for (const s of all) {
+    assert.ok(/^[MLHVCQZ\d\s.-]*$/.test(s.body + s.lines), `${s.id}: only known commands`);
+    assert.ok(s.w > 0 && s.h > 0, s.id);
+    for (let turn = 0; turn < 4; turn++) {
+      const points = outlineOf({ shape: s.id, a: { x: 310, y: 90 }, b: { x: 10, y: 40 }, turn }).flat();
+      const x = points.map((p) => p.x), y = points.map((p) => p.y);
+      [[Math.min(...x), 10], [Math.max(...x), 310], [Math.min(...y), 40], [Math.max(...y), 90]]
+        .forEach(([got, want]) => assert.ok(Math.abs(got - want) < 1e-6, `${s.id} turned ${turn}: ${got}, not ${want}`));
+    }
+  }
+  const first = (query) => searchShapes(query)[0]?.id;
+  assert.deepEqual(['heart', 'Database', 'resis', 'and gate', 'stick figure', 'if', 'nonsense'].map(first), ['heart', 'database', 'resistor', 'andGate', 'actor', 'decision', undefined]);
+  assert.equal(searchShapes('flowchart').length, 22);
+});
+
+test('a shape is hit on its lines, and anywhere when it is filled', () => {
+  const o = { type: 'shape', shape: 'circle', a: { x: 0, y: 0 }, b: { x: 100, y: 100 }, width: 4, fill: 'none', turn: 0 };
+  assert.ok(hits(o, { x: 100, y: 50 }, 3) && !hits(o, { x: 50, y: 50 }, 3) && !hits(o, { x: 2, y: 2 }, 3));
+  assert.ok(hits({ ...o, fill: 'tint' }, { x: 50, y: 50 }, 3));
+  assert.ok(!hits({ ...o, shape: 'ground', fill: 'solid' }, { x: 5, y: 95 }, 2), 'lines alone cannot be filled');
+  assert.equal(grabbed([o], { x: 50, y: 50 }, 1), null);
+  assert.equal(grabbed([o], { x: 50, y: 50 }, 1, o), o, 'once selected, by its middle too');
+  const r = { type: 'rectangle', a: { x: 0, y: 0 }, b: { x: 100, y: 100 }, width: 4 };
+  assert.ok(!hits(r, { x: 50, y: 50 }, 3) && !hits({ ...r, fill: 'none' }, { x: 50, y: 50 }, 3) && hits({ ...r, fill: 'solid' }, { x: 50, y: 50 }, 3));
+  const t = turned({ a: { x: 0, y: 0 }, b: { x: 100, y: 40 }, turn: 3 });
+  assert.deepEqual(t, { turn: 0, a: { x: 30, y: -30 }, b: { x: 70, y: 70 } });
+});
+
+test('handles resize a drawing, and keep the other side where it is', () => {
+  const pulled = (o, grip, dx, dy, options) => { const copy = structuredClone(o); pull(copy, snapshot(o), grip, dx, dy, options); return copy; };
+  const at = (x, y) => ({ x, y });
+  const rectangle = { type: 'rectangle', a: at(10, 10), b: at(110, 60), width: 4 };
+  assert.deepEqual(gripsOf(rectangle).map((g) => g.id), ['nw', 'ne', 'sw', 'se']);
+  let r = pulled(rectangle, 'se', 50, 25);
+  assert.deepEqual([r.a, r.b, r.width], [at(10, 10), at(160, 85), 4], 'the thickness stays');
+  r = pulled(rectangle, 'nw', 20, -10);
+  assert.deepEqual([r.a, r.b], [at(30, 0), at(110, 60)]);
+  r = pulled(rectangle, 'se', -500, -500);
+  assert.deepEqual([r.a, r.b], [at(10, 10), at(18, 18)], 'never inside out');
+  r = pulled(rectangle, 'se', 100, 0, { even: true });
+  assert.deepEqual(r.b, at(210, 110), 'Shift: in proportion');
+  const drawnBackwards = { ...rectangle, a: at(110, 60), b: at(10, 10) };
+  r = pulled(drawnBackwards, 'se', 10, 10);
+  assert.deepEqual([Math.round(r.a.x), Math.round(r.a.y), r.b], [120, 70, at(10, 10)]);
+
+  const arrow = { type: 'arrow', a: at(0, 0), b: at(100, 0), width: 4 };
+  assert.deepEqual(gripsOf(arrow).map((g) => g.id), ['a', 'b']);
+  r = pulled(arrow, 'a', 5, 7);
+  assert.deepEqual([r.a, r.b], [at(5, 7), at(100, 0)]);
+  const { b } = pulled(arrow, 'b', 0, 5, { even: true });
+  assert.ok(Math.abs(b.y) < 1e-9, 'Shift: straight');
+
+  const stroke = { type: 'pen', points: [at(0, 0), at(50, 0), at(100, 0)], width: 4 };
+  assert.deepEqual(pulled(stroke, 'se', 100, 30).points, [at(0, 0), at(100, 0), at(200, 0)], 'a flat stroke stays flat');
+  const emoji = { type: 'emoji', a: at(50, 50), size: 40 };
+  r = pulled(emoji, 'se', 20, 20);
+  assert.deepEqual([r.size, r.a], [60, at(60, 60)]);
+  assert.deepEqual(gripsOf({ type: 'step', a: at(0, 0), width: 4 }), []);
+
+  const text = { type: 'text', a: at(100, 20), w: 200, h: 25, size: 20, wrap: 0, text: 'hello', lines: ['hello'] };
+  r = pulled(text, 'se', -80, 300);
+  assert.deepEqual([r.wrap, r.a], [120, at(100, 20)], 'text only changes its width');
+  r = pulled(text, 'nw', 50, 5);
+  assert.deepEqual([r.wrap, r.a], [150, at(150, 20)]);
+  assert.equal(pulled(text, 'se', -900, 0).wrap, 30, 'room for a letter');
+});
+
+test('undo covers the look of a drawing, and text without a box stays without one', () => {
+  const s = new Scene();
+  const o = s.add({ type: 'text', a: { x: 0, y: 0 }, text: 'a', lines: ['a'], bold: true, size: 20, w: 10, h: 25, wrap: 0, color: '#111111', width: 4 }, 0);
+  const before = snapshot(o);
+  Object.assign(o, { text: 'b', lines: ['b'], bold: false, wrap: 90, color: '#ffffff' });
+  s.change([o], [before]);
+  s.undo(0);
+  assert.deepEqual([o.text, o.lines, o.bold, o.wrap, o.color], ['a', ['a'], true, 0, '#111111']);
+  s.redo(0);
+  assert.deepEqual([o.text, o.bold, o.wrap], ['b', false, 90]);
+  s.undo(0);
+  reshape(o, snapshot(o), 2, 0, 0);
+  assert.equal(o.wrap, 0);
+});
+
+test('settings of text, shapes and transparency', () => {
+  const clean = (raw) => { const { text, shapes, toolbar } = sanitizeSettings(raw, false); return { text, shapes, see: toolbar.transparency }; };
+  const usual = { text: { font: 'system', size: null, bold: true, italic: false, underline: false, strike: false, align: 'left' }, shapes: { shape: 'heart', fill: 'none' }, see: 0 };
+  assert.deepEqual(clean({}), usual);
+  assert.deepEqual(clean({ text: { font: 'x', size: 'big', bold: 1, align: 'up' }, shapes: { shape: 'x', fill: 'x' }, toolbar: { transparency: 'x' } }), usual);
+  assert.deepEqual(clean({ text: { font: 'georgia', size: 1000, italic: true, align: 'right' }, shapes: { shape: 'diode', fill: 'solid' }, toolbar: { transparency: 1 } }),
+    { text: { ...usual.text, font: 'georgia', size: 300, italic: true, align: 'right' }, shapes: { shape: 'diode', fill: 'solid' }, see: 0.8 });
+  assert.deepEqual([nextSize(29, 1), nextSize(29, -1), nextSize(128, 1), nextSize(12, -1), nextSize(20, 1)], [32, 28, 128, 12, 24]);
 });

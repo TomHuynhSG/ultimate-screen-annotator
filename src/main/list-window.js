@@ -1,4 +1,4 @@
-// The list to choose an emoji from while drawing on the screen: a small window beside the toolbar.
+// The lists to choose an emoji or a shape from while drawing on the screen: a small window beside the toolbar.
 // It is made when first needed, and goes when drawing stops. An audience never sees it.
 import { BrowserWindow, ipcMain, screen } from 'electron';
 import path from 'node:path';
@@ -6,12 +6,14 @@ import path from 'node:path';
 const WIDTH = 388, HEIGHT = 512, GAP = 4;
 
 /**
+ * name:            of the messages, and page: the folder with its page
+ * current():       what is chosen now
  * settings():      all settings
  * toolbarBounds(): of the toolbar, or null while it is hidden
- * choose(emoji):   the user's choice
+ * choose(id):      the user's choice
  * done():          the list has closed, so the keyboard can go back to the drawing layer
  */
-export function createEmojiList(host) {
+export function createListWindow({ name, page, current, ...host }) {
   let win = null, ready = false, open = false;
 
   /** Beside the toolbar, or at the mouse if that is hidden or on another screen. */
@@ -45,12 +47,12 @@ export function createEmojiList(host) {
     host.floatAbove(win, 1);
     win.setContentProtection(true);
     win.on('blur', () => close(false)); // the user went on drawing
-    win.loadFile(path.join(host.src, 'emoji', 'index.html'));
+    win.loadFile(path.join(host.src, page, 'index.html'));
   }
 
   function show() {
     if (!open || !ready) return;
-    win.webContents.send('emoji:open', host.settings().screenshot.emoji);
+    win.webContents.send(`${name}:open`, current());
     win.setBounds(place());
     win.show();
     win.focus();
@@ -65,9 +67,9 @@ export function createEmojiList(host) {
   }
 
   const ours = (e) => Boolean(win) && !win.isDestroyed() && e.sender === win.webContents;
-  ipcMain.on('emoji:ready', (e) => { if (ours(e)) { ready = true; show(); } });
-  ipcMain.on('emoji:close', (e) => { if (ours(e)) close(); });
-  ipcMain.on('emoji:choose', (e, emoji) => { if (ours(e)) host.choose(emoji); });
+  ipcMain.on(`${name}:ready`, (e) => { if (ours(e)) { ready = true; show(); } });
+  ipcMain.on(`${name}:close`, (e) => { if (ours(e)) close(); });
+  ipcMain.on(`${name}:choose`, (e, id) => { if (ours(e)) host.choose(id); });
 
   return {
     toggle() {

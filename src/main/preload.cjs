@@ -55,6 +55,16 @@ contextBridge.exposeInMainWorld('annotator', {
     close: () => ipcRenderer.send('emoji:close'),
   },
 
+  // the library of shapes
+  shapes: {
+    ready: () => ipcRenderer.send('shapes:ready'),
+    onOpen: on('shapes:open'),
+    choose: (shape) => ipcRenderer.send('shapes:choose', shape),
+    close: () => ipcRenderer.send('shapes:close'),
+    drag: (drag) => ipcRenderer.send('shapes:drag', drag),
+    onDrag: on('shapes:drag'), // for the drawing layer
+  },
+
   // pictures on the screen and on the boards
   picture: {
     onStart: on('picture:start'),

@@ -4,13 +4,18 @@ import { cleanLayout } from './layout.js';
 import { PETS } from './pets.js';
 import { ARROW_STYLES } from './looks.js';
 import { STEP_STYLES } from './steps.js';
+import { DEFAULT_SHAPE, FILLS, isShape } from './shapes.js';
+import { DEFAULT_TEXT, cleanText } from './text.js';
 import { WALLPAPERS } from './wallpapers.js';
 import { normalizeCombo, isSafeGlobal } from './keys.js';
 
 /** Stroke widths in pixels, thinnest to thickest. */
 export const SIZES = [3, 5, 8, 12, 18];
 
-export const LIMITS = { fadeDelay: [0.5, 60], fadeDuration: [0.1, 5], toolbarScale: [0.7, 1.6], outline: [2, 12], petSize: [0.6, 2], padding: [0.02, 0.25], corners: [0, 40] };
+/** How wide a tool draws with one of these. */
+export const strokeWidth = (tool, size) => (tool === 'highlighter' ? SIZES[size] * 3 + 6 : SIZES[size]);
+
+export const LIMITS = { fadeDelay: [0.5, 60], fadeDuration: [0.1, 5], toolbarScale: [0.7, 1.6], transparency: [0, 0.8], outline: [2, 12], petSize: [0.6, 2], padding: [0.02, 0.25], corners: [0, 40] };
 
 /** The title bar that a framed screenshot can have. */
 export const WINDOW_BARS = ['none', 'mac', 'windows'];
@@ -49,11 +54,13 @@ export function defaultSettings(isMac) {
     palette: ['#e5322d', '#f5871f', '#ffd21f', '#1fa84a', '#1f7ae0', '#8b3fd9', '#ffffff', '#111111'],
     fade: { enabled: false, delay: 5, duration: 1, together: true, onBoard: false },
     toolbar: {
-      visible: true, orientation: 'vertical', collapse: true, hideFromCapture: true, position: null, scale: 1,
+      visible: true, orientation: 'vertical', collapse: true, hideFromCapture: true, position: null, scale: 1, transparency: 0,
     },
     highlighter: { fitText: true },
     steps: { style: 'filled', letters: false },
     arrows: { style: 'open' },
+    shapes: { shape: DEFAULT_SHAPE, fill: 'none' }, // from the library
+    text: { ...DEFAULT_TEXT },
     layout: { toolbar: cleanLayout('toolbar', null), editor: cleanLayout('editor', null) },
     present: { outline: true, color: '#ff8a1f', thickness: 4, fps: 30 },
     pets: {
@@ -153,6 +160,7 @@ export function sanitizeSettings(raw, isMac) {
       collapse: bool(bar.collapse, true),
       hideFromCapture: bool(bar.hideFromCapture, true),
       scale: num(bar.scale, LIMITS.toolbarScale, d.toolbar.scale),
+      transparency: num(bar.transparency, LIMITS.transparency, d.toolbar.transparency), // also of the bars above drawings
       position: Number.isFinite(pos.x) && Number.isFinite(pos.y)
         ? { x: Math.round(pos.x), y: Math.round(pos.y) } : null,
     },
@@ -162,6 +170,11 @@ export function sanitizeSettings(raw, isMac) {
       letters: bool(obj(s.steps).letters, d.steps.letters),
     },
     arrows: { style: ARROW_STYLES.some((x) => x.id === obj(s.arrows).style) ? s.arrows.style : d.arrows.style },
+    shapes: {
+      shape: isShape(obj(s.shapes).shape) ? s.shapes.shape : d.shapes.shape,
+      fill: FILLS.some((x) => x.id === obj(s.shapes).fill) ? s.shapes.fill : d.shapes.fill,
+    },
+    text: cleanText(s.text),
     layout: { toolbar: cleanLayout('toolbar', obj(s.layout).toolbar), editor: cleanLayout('editor', obj(s.layout).editor) },
     present: {
       outline: bool(obj(s.present).outline, d.present.outline),

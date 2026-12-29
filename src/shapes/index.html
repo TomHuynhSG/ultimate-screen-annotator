@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+<title>Shapes</title>
+<link rel="stylesheet" href="../shared/list-panel.css">
+<link rel="stylesheet" href="shapes.css">
+</head>
+<body>
+<div id="shape" role="group" aria-label="Choose a shape" hidden>
+  <input id="shape-search" type="search" aria-label="Search shapes" spellcheck="false" autocomplete="off">
+  <div id="shape-list"></div>
+  <p>Drag a shape onto the screen. Or click one, then click or drag where you want it.</p>
+</div>
+<script type="module" src="shapes.js"></script>
+</body>
+</html>

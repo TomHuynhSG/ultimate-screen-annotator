@@ -1,10 +1,11 @@
-import { arrowDot, arrowHead, arrowWings, trianglePoints, stepRadius } from './scene.js';
+import { FILLABLE, arrowDot, arrowHead, arrowWings, bounds, trianglePoints, stepRadius } from './scene.js';
+import { placed, shapeOf } from '../shared/shapes.js';
 import { stepLabel } from '../shared/steps.js';
+import { SYSTEM_FONT, fontOf } from '../shared/text.js';
 
-export const FONT = '"Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
-export const textSize = (width) => Math.round(16 + width * 2.5);
 export const LINE_HEIGHT = 1.25;
 export const HIGHLIGHTER_OPACITY = 0.3;
+const TINT = 0.25; // of a light fill
 export const LASER_TRAIL_MS = 700;
 export const PREVIEW_HALF_WIDTH = 4;
 
@@ -129,7 +130,7 @@ function drawStep(ctx, o) {
     if (!filled) ctx.stroke();
   }
   const px = r * (style === 'plain' ? 1.6 : [1.1, 1.1, 0.95, 0.75][label.length - 1] ?? 0.6);
-  ctx.font = `700 ${Math.round(px)}px ${FONT}`;
+  ctx.font = `700 ${Math.round(px)}px ${SYSTEM_FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   if (style === 'plain') { // a pale edge keeps it readable on any background
@@ -139,6 +140,56 @@ function drawStep(ctx, o) {
   }
   ctx.fillStyle = filled ? readableOn(o.color) : o.color;
   ctx.fillText(label, o.a.x, o.a.y + r * 0.06);
+}
+
+export function setFont(ctx, o) {
+  ctx.font = `${o.italic ? 'italic ' : ''}${o.bold ? 600 : 400} ${o.size}px ${fontOf(o.font).family}`;
+  ctx.textRendering = 'geometricPrecision'; // the same widths at every zoom
+}
+
+/** Draw something made of several parts as one, or they would show through each other while it fades. */
+function drawAsOne(ctx, o, edge) {
+  const { a: zoom } = ctx.getTransform(), box = bounds(o), left = box.left - edge, top = box.top - edge;
+  const layer = new OffscreenCanvas(Math.ceil((box.right + edge - left) * zoom), Math.ceil((box.bottom + edge - top) * zoom));
+  const c = layer.getContext('2d');
+  c.setTransform(zoom, 0, 0, zoom, -left * zoom, -top * zoom);
+  drawObject(c, o);
+  ctx.drawImage(layer, left, top, layer.width / zoom, layer.height / zoom);
+}
+
+/** A shape from the library: its outline, perhaps filled, and the lines on and around it. */
+function drawShape(ctx, o, opacity) {
+  const { body, lines } = shapeOf(o.shape), filled = body && o.fill !== 'none';
+  if (filled && opacity < 1) { drawAsOne(ctx, o, 1); return; }
+  const at = new DOMMatrix(placed(o));
+  const path = (d) => { const p = new Path2D(); p.addPath(new Path2D(d), at); return p; };
+  if (!filled) { ctx.stroke(path(body + lines)); return; }
+  const outline = path(body), inner = path(lines);
+  if (o.fill === 'tint') ctx.globalAlpha = TINT;
+  ctx.fill(outline);
+  ctx.globalAlpha = 1;
+  ctx.stroke(outline);
+  ctx.stroke(inner);
+  if (o.fill !== 'solid') return;
+  ctx.clip(outline); // on the colour itself they need another one
+  ctx.strokeStyle = readableOn(o.color);
+  ctx.stroke(inner);
+}
+
+/** Text, in the lines that textbox.js has broken it into, each where the textarea had it. */
+function drawText(ctx, o, opacity) {
+  if (opacity < 1 && (o.underline || o.strike)) { drawAsOne(ctx, o, o.size); return; } // slanted letters stick out
+  setFont(ctx, o);
+  const step = o.size * LINE_HEIGHT, part = { left: 0, center: 0.5, right: 1 }[o.align] ?? 0;
+  const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = ctx.measureText('x');
+  const { k = 1 } = o, above = Math.floor((step - up - down) / 2 / k) * k; // the browser rounds this down
+  o.lines.forEach((line, i) => {
+    const length = ctx.measureText(line).width;
+    const x = o.a.x + (o.w - length) * part, y = o.a.y + i * step + above + up;
+    ctx.fillText(line, x, y);
+    if (o.underline) ctx.fillRect(x, y + o.size * 0.1, length, o.size * 0.07);
+    if (o.strike) ctx.fillRect(x, y - o.size * 0.29, length, o.size * 0.07);
+  });
 }
 
 /** A picture of a marker or an arrow, for choosing one. `look` is its style, and for markers `letters`. */
@@ -176,6 +227,18 @@ export function drawObject(ctx, o, opacity = 1, getPicture = null) {
   ctx.strokeStyle = ctx.fillStyle = o.color;
   ctx.lineWidth = o.width;
   ctx.lineCap = ctx.lineJoin = 'round';
+  if (o.dash) ctx.setLineDash([o.width * 1.5 + 3 * (o.k ?? 1), o.width * 2.2 + 4 * (o.k ?? 1)]);
+  const filled = FILLABLE.has(o.type) && o.fill && o.fill !== 'none';
+  if (filled && opacity < 1) { drawAsOne(ctx, o, 1); ctx.restore(); return; }
+  /** The outline just made, perhaps filled. */
+  const close = () => {
+    if (filled) {
+      if (o.fill === 'tint') ctx.globalAlpha = TINT;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    ctx.stroke();
+  };
   ctx.beginPath();
   switch (o.type) {
     case 'pen': case 'highlighter': smoothPath(ctx, o.points); ctx.stroke(); break;
@@ -188,27 +251,22 @@ export function drawObject(ctx, o, opacity = 1, getPicture = null) {
     case 'rectangle': {
       const { a, b } = o;
       ctx.rect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));
-      ctx.stroke();
+      close();
       break;
     }
     case 'ellipse':
       ctx.ellipse((o.a.x + o.b.x) / 2, (o.a.y + o.b.y) / 2,
         Math.abs(o.b.x - o.a.x) / 2, Math.abs(o.b.y - o.a.y) / 2, 0, 0, Math.PI * 2);
-      ctx.stroke();
+      close();
       break;
     case 'triangle': {
       const [p, q, r] = trianglePoints(o);
       ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.lineTo(r.x, r.y); ctx.closePath();
-      ctx.stroke();
+      close();
       break;
     }
-    case 'text': {
-      ctx.font = `600 ${o.size}px ${FONT}`;
-      ctx.textBaseline = 'middle';
-      o.text.split('\n').forEach((line, i) =>
-        ctx.fillText(line, o.a.x, o.a.y + (i + 0.5) * o.size * LINE_HEIGHT));
-      break;
-    }
+    case 'shape': drawShape(ctx, o, opacity); break;
+    case 'text': drawText(ctx, o, opacity); break;
     case 'image':
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(o.image, o.a.x, o.a.y, o.b.x - o.a.x, o.b.y - o.a.y);

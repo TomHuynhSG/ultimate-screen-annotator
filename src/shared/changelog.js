@@ -4,6 +4,23 @@
 
 export const CHANGELOG = [
   {
+    version: '1.18.0', date: '2026-12-29', title: 'A library of shapes, real text boxes, and drawings you can change',
+    added: [
+      'More shapes: press J for a library of more than 150, from hearts, stars and speech bubbles to flowcharts, software diagrams, electronics, logic gates and engineering. Search it, then drag a shape onto the screen or the screenshot.',
+      'Text boxes: with the text tool, drag to draw a box and your text stays within its width. Or click and type as before, and drag a corner later to make the text flow.',
+      'Double-click text to go on typing in it.',
+      'A bar above your text, while you type and when you select it: nine fonts, size, bold, italic, underline, strikethrough, alignment and colour.',
+      'Select, move and change now also works while you draw on the screen: press D and click any drawing. Drag its corners, or the ends of a line or arrow, to resize it.',
+      'A bar above the selected drawing with what suits it: colour, thickness, dashed lines, light or solid fill, arrow and marker styles, turn, duplicate and delete.',
+      'Transparency of the toolbar and of the bars above your drawings. See Settings > Toolbar.',
+    ],
+    better: [
+      'Screenshot editor: choose the thickness on the bar at the top, for every tool that draws lines.',
+      'Choosing a colour or a thickness also changes the drawing that is selected, and no longer ends typing in the screenshot editor.',
+      'Text stays exactly where you typed it.',
+    ],
+  },
+  {
     version: '1.17.0', date: '2026-12-29', title: 'Videos with sound, framed screenshots, and more to draw with',
     added: [
       'Record an area as an MP4 video, with the sound of your computer if you like (sound on Windows only). Press Alt+Shift+5.',

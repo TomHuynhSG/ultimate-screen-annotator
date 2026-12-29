@@ -1,6 +1,8 @@
 // The drawings on one page (the screen, the whiteboard or the blackboard),
 // with undo history and auto-fade. No DOM in here, so it can be unit-tested.
 
+import { outlineOf, shapeOf } from '../shared/shapes.js';
+
 const MOST_UNDO = 200; // steps; cleared drawings are kept for as long as they can come back
 
 export class Scene {
@@ -123,11 +125,12 @@ export class Scene {
 
 // ---------------------------------------------------------------- geometry
 
-const LENGTHS = ['width', 'size', 'w', 'h', 'k', 'block', 'height'];
+const LENGTHS = ['width', 'size', 'w', 'h', 'k', 'block', 'height', 'wrap'];
+const LOOKS = ['color', 'style', 'letters', 'text', 'lines', 'font', 'bold', 'italic', 'underline', 'strike', 'align', 'shape', 'fill', 'turn', 'dash'];
 
-/** Everything about an object's place and size. */
+/** Everything about an object that can be changed: its place, size and looks. */
 export function snapshot(o) {
-  return structuredClone(Object.fromEntries(['a', 'b', 'points', ...LENGTHS].filter((key) => key in o).map((key) => [key, o[key]])));
+  return structuredClone(Object.fromEntries(['a', 'b', 'points', ...LENGTHS, ...LOOKS].filter((key) => key in o).map((key) => [key, o[key]])));
 }
 
 /** Give an object the place and size in a snapshot, made `k` times bigger and then moved. */
@@ -181,6 +184,10 @@ export function arrowWings(o) {
   }));
   return [...wings(b, angle), ...(o.style === 'double' ? wings(a, angle + Math.PI) : [])];
 }
+
+/** Drawings with an inside that can be filled, besides shapes from the library. */
+export const FILLABLE = new Set(['rectangle', 'ellipse', 'triangle']);
+const isFilled = (o) => FILLABLE.has(o.type) && Boolean(o.fill) && o.fill !== 'none';
 
 const FILLED = new Set(['band', 'blur', 'censor', 'image']);
 
@@ -272,11 +279,36 @@ export function hits(o, p, radius) {
     return p.x >= Math.min(o.a.x, o.b.x) - radius && p.x <= Math.max(o.a.x, o.b.x) + radius
       && p.y >= Math.min(o.a.y, o.b.y) - radius && p.y <= Math.max(o.a.y, o.b.y) + radius;
   }
-  const pts = outline(o);
   const reach = radius + o.width / 2;
+  if (o.type === 'shape') {
+    const { left, top, right, bottom } = bounds(o);
+    if (p.x < left - radius || p.x > right + radius || p.y < top - radius || p.y > bottom + radius) return false;
+    return (o.fill !== 'none' && Boolean(shapeOf(o.shape).body)) || outlineOf(o).some((points) => near(points, p, reach));
+  }
+  if (isFilled(o)) {
+    const { left, top, right, bottom } = bounds(o);
+    if (p.x >= left && p.x <= right && p.y >= top && p.y <= bottom) return true;
+  }
+  return near(outline(o), p, reach);
+}
+
+/** Is p within reach of a line through these points? */
+function near(pts, p, reach) {
   if (pts.length === 1) return Math.hypot(p.x - pts[0].x, p.y - pts[0].y) <= reach;
   for (let i = 1; i < pts.length; i++) {
     if (distanceToSegment(p, pts[i - 1], pts[i]) <= reach) return true;
   }
   return false;
+}
+
+const REACH = [3, 8]; // CSS pixels: how far off a drawing can be grabbed, a precise hit first
+
+/** The drawing to take hold of at p, or null. The selected one also by its empty middle. `unit`: drawing units per CSS pixel. */
+export function grabbed(objects, p, unit, selected = null) {
+  for (const reach of REACH) {
+    const found = objects.findLast((o) => hits(o, p, reach * unit));
+    if (found) return found;
+  }
+  const b = selected && bounds(selected);
+  return b && p.x >= b.left && p.x <= b.right && p.y >= b.top && p.y <= b.bottom ? selected : null;
 }

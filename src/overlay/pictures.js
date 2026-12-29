@@ -7,13 +7,15 @@ const SMALLEST = 24, GAP = 12, REACH = 8, STEP = 28; // CSS pixels
 
 /**
  * scene():      the page being drawn on
- * active():     the picture tool is in use
+ * active():     the picture tool or the move tool is in use
+ * adding():     it is the picture tool
+ * taken(e):     a drawing is taken hold of there, not the picture under it
  * use(on):      ask for that tool, or for the one before it
  * moving():     something is being moved: show it
  * changed():    a change is finished
  * say(message): tell the user what went wrong
  */
-export function createPictures({ live, frame, scene, active, use, moving, changed, say }) {
+export function createPictures({ live, frame, scene, active, adding, taken, use, moving, changed, say }) {
   let selected = null;
   let fresh = null; // just added: selected as soon as the picture tool is in use
   let drag = null;  // { corner, x, y, objs, before, box, moved }
@@ -41,7 +43,7 @@ export function createPictures({ live, frame, scene, active, use, moving, change
   }
 
   /** Without any picture there is nothing to do with this tool. */
-  function leave() { if (active() && !pictures().length) use(false); }
+  function leave() { if (active() && adding() && !pictures().length) use(false); }
 
   document.addEventListener('paste', (e) => {
     if (e.target.closest?.('textarea')) return;
@@ -104,10 +106,10 @@ export function createPictures({ live, frame, scene, active, use, moving, change
 
   live.addEventListener('pointerdown', (e) => {
     if (!active() || e.button !== 0) return;
-    selected = pictureAt(e);
+    selected = taken(e) ? null : pictureAt(e);
     if (selected) begin(e, null); else show();
   });
-  live.addEventListener('pointermove', (e) => { if (active() && !drag) live.style.cursor = pictureAt(e) ? 'move' : 'default'; });
+  live.addEventListener('pointermove', (e) => { if (active() && !drag && !taken(e)) live.style.cursor = pictureAt(e) ? 'move' : 'default'; });
   frame.addEventListener('pointerdown', (e) => {
     const { corner } = e.target.dataset;
     if (e.button === 0 && selected && corner) begin(e, corner);

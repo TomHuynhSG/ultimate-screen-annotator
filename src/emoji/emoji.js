@@ -1,4 +1,4 @@
-// The list of emoji beside the toolbar, while drawing on the screen. See main/emoji.js.
+// The list of emoji beside the toolbar, while drawing on the screen. See main/list-window.js.
 import { createEmojiPanel } from '../shared/emoji-panel.js';
 
 const api = window.annotator;

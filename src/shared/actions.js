@@ -2,7 +2,7 @@
 //   global: works from any app      draw: works only while drawing
 export const TOOLS = [
   'pen', 'highlighter', 'laser', 'arrow', 'line', 'rectangle',
-  'ellipse', 'triangle', 'text', 'step', 'emoji', 'eraser',
+  'ellipse', 'triangle', 'shape', 'text', 'step', 'emoji', 'eraser',
 ];
 
 /** Tools that make sense on a still picture. */
@@ -41,13 +41,14 @@ export const ACTIONS = [
   A('rectangle', 'Rectangle', 'Tools', 'Control+Alt+R', 'R'),
   A('ellipse', 'Ellipse', 'Tools', 'Control+Alt+E', 'E'),
   A('triangle', 'Triangle', 'Tools', null, 'G'),
+  A('shape', 'More shapes', 'Tools', null, 'J'),
   A('text', 'Text', 'Tools', null, 'T'),
   A('step', 'Numbered marker', 'Tools', null, 'N'),
   A('emoji', 'Emoji', 'Tools', null, 'M'),
   A('image', 'Add or move a picture', 'Tools', null, 'I'),
+  A('move', 'Select, move and change', 'Tools', null, 'D'),
   A('eraser', 'Eraser', 'Tools', null, 'X'),
 
-  A('move', 'Select and move', 'Screenshot editor only', null, 'D'),
   A('blur', 'Blur an area', 'Screenshot editor only', null, 'U'),
   A('censor', 'Black out an area', 'Screenshot editor only', null, 'K'),
 
@@ -64,7 +65,7 @@ export const ACTIONS = [
 ];
 
 /** These do nothing outside the editor, so they get no system-wide shortcut. */
-export const EDITOR_ONLY = new Set(['move', 'blur', 'censor']);
+export const EDITOR_ONLY = new Set(['blur', 'censor']);
 
 /** Following another app's window has only been built for Windows. */
 export const WINDOWS_ONLY = new Set(['present']);

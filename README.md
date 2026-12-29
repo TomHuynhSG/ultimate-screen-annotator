@@ -20,6 +20,8 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 ![A slide with a highlighted sentence, numbered markers, a circle and an arrow drawn over it, and the floating toolbar on the left](docs/images/drawing.png)
 
 - **Draw over any app** with a pen, highlighter, laser pointer, arrows, shapes, text, numbered markers, emoji and your own pictures, without leaving your slides or video call.
+- **More than 150 shapes** to search and drag onto the screen: hearts, stars and speech bubbles, flowcharts, software diagrams, electronics, logic gates and engineering.
+- **Change anything you have drawn:** move it, drag its corners, and choose its colour, thickness, fill or font on the bar above it.
 - **Quick to reach:** every tool has a shortcut, and you can change all of them.
 - **The mouse is one key away:** click and scroll in your app, then go on drawing. Everything stays where it is.
 - **Cleans up after itself:** drawings can fade away after a few seconds.
@@ -42,7 +44,7 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
   - [Quick start](#quick-start)
   - [Run at startup](#run-at-startup)
 - **Using it**
-  - [Drawing on the screen](#drawing-on-the-screen): tools, emoji, pictures, highlighter, auto-fade, boards, toolbar
+  - [Drawing on the screen](#drawing-on-the-screen): tools, shapes, text, changing a drawing, emoji, pictures, highlighter, auto-fade, boards, toolbar
   - [Screenshots](#screenshots): the editor, comparing pictures, copying, Imgur
   - [Recording a video](#recording-a-video): with or without sound
   - [Recording a GIF](#recording-a-gif)
@@ -61,35 +63,23 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 
 ## What's new
 
-**1.17.0: record videos with sound, frame your screenshots, and much more to draw with.**
+**1.18.0: a library of shapes, real text boxes, and drawings you can change.** All of it works both while you draw on the screen and in the screenshot editor.
 
-**Record an area as a video.** Press **Alt+Shift+5**, choose the frame rate and whether you want sound, and drag over an area. You get an MP4 file that plays nearly everywhere, for up to 3 hours at a time. [Recording a video](#recording-a-video)
+**More shapes.** Press **J** for a library of more than 150: popular shapes, block arrows, flowcharts, software and networks, electronics, logic gates and engineering. Search by name, then drag a shape to where you want it. [More shapes](#more-shapes)
 
-| Choose the frame rate and the sound, then drag | Play the result, copy it or save it elsewhere |
-|---|---|
-| ![Selecting part of a slide, with 15, 30 and 60 frames per second and a With sound button at the top](docs/images/video-pick.png) | ![The finished video in a player, with its size and length, and buttons to delete it, show the file, save it elsewhere or copy it](docs/images/video-result.png) |
+![A whiteboard with a diagram made of shapes from the library, and the list of shapes with its search box next to it](docs/images/shapes.png)
 
-**Frame your screenshots.** Click **Frame** in the screenshot editor to put the picture on a wallpaper in the style of a Mac or of Windows, with round corners, a shadow and, if you like, a window bar. [Framing a screenshot](#framing-a-screenshot)
+**Real text boxes.** Drag with the text tool to draw a box, and your text stays within its width. Double-click any text to go on typing. The bar above it has fonts, size, bold, italic, underline, strikethrough, alignment and colour. [Text](#text)
 
-![The editor with a screenshot on a colourful wallpaper, with round corners, a shadow and the bar of a Mac window, and the panel with all wallpapers](docs/images/frame.png)
+![A text box on a slide while typing, with a handle at each corner and the bar for font, size and style above it](docs/images/text-box.png)
 
-**Emoji on the screen, and six kinds of arrows.** The emoji that you know from the screenshot editor now also work while you draw on the screen. [Emoji](#emoji) · [Tools](#tools)
+**Change what you have drawn.** Press **D** and click a drawing. Drag a corner to resize it, or use the bar above it, which offers what suits that drawing. [Changing a drawing](#changing-a-drawing)
 
-| Emoji while you draw | Arrows for every purpose |
-|---|---|
-| ![A slide with 23 circled in red, a blue arrow and a party popper, and the list of emoji next to it](docs/images/emoji-screen.png) | ![Six arrows in the editor: open, solid, tapered, with two heads, with a dot and dashed, and the bar to choose between them](docs/images/arrows.png) |
+![A selected rectangle with a light fill, a handle at each corner, and a bar with colour, thickness, dashes, fill, duplicate and delete](docs/images/change.png)
 
-**Pictures on the screen and the boards.** Press **I** while drawing to add a photo, diagram or map, or paste one with **Ctrl+V**. Move it, resize it and draw on it. [Pictures](#pictures)
+**See-through bars.** Choose how transparent the toolbar and the bars above your drawings are, in **Settings > Toolbar**. A bar turns solid while you point at it. [Toolbar](#toolbar)
 
-![A blackboard with a picture of mountains, sea and clouds, with arrows and words in chalk that explain the water cycle; the picture is selected and has a handle at each corner](docs/images/picture-board.png)
-
-**And also:**
-
-- **Use the mouse while you draw:** press **O** or click the pointer on the toolbar to click and scroll in your app. Your drawings and tools stay ready. [Toolbar](#toolbar)
-- **Move, copy and paste drawings** in the screenshot editor, also from one screenshot to another. [Moving and copying drawings](#moving-and-copying-drawings)
-- **Borders that match:** the border that makes room for drawings takes the colour of the picture next to it, or is always a colour you choose.
-- **Changelog in Settings:** read what changed in every version so far.
-- **A clean screen when you stop:** in new installations, **Esc** also clears your drawings, and undo brings them back. If you already use the app, your own choice stays as it is.
+**1.17.0: record videos with sound, frame your screenshots, and more to draw with.** Record an area as an [MP4 video](#recording-a-video), with or without the sound of your computer. Put a screenshot on a [wallpaper](#framing-a-screenshot) in the style of a Mac or of Windows. Use [emoji](#emoji), [pictures](#pictures) and six kinds of [arrows](#tools) on the screen. Press **O** to [use the mouse](#toolbar) while your drawings stay.
 
 **1.16.0: lighter on your computer.** What you do not use now costs next to nothing, and what you close gives its memory back. On Windows the app needs about a third less memory while it waits. The pet box also has a new button, **Clear treats and toys**, which leaves the pets where they are. [How it stays light](#light-on-your-computer)
 
@@ -171,11 +161,13 @@ Both always show what your system will really do, also if you change it in Task 
 | Laser pointer | Glowing dot with a short trail while you press; leaves nothing behind |
 | Arrow | Drag to draw. Six styles; choose the tool again for the next one |
 | Line, rectangle, ellipse, triangle | Drag to draw |
-| Text | Click and type. **Enter** finishes, **Shift+Enter** starts a new line |
+| More shapes | A library of more than 150. Drag one out, or choose it and then click or drag |
+| Text | Click and type, or drag to draw a text box first. **Enter** finishes, **Shift+Enter** starts a new line |
 | Numbered marker | Each click places the next number: 1, 2, 3… or A, B, C… Six styles; choose the tool again for the next one |
 | Emoji | Choose one from the list, then click to place it, or drag to make it bigger |
 | Picture | Add one from a file, or paste it, then move, resize and draw on it |
 | Eraser | Drag over drawings to remove them whole |
+| Select, move and change | Click a drawing to move it, resize it or change how it looks |
 
 - Hold **Shift** for straight lines, squares and circles.
 - There are 8 colours, which you can change, and 5 thicknesses. The highlighter remembers its own colour.
@@ -190,6 +182,63 @@ Both always show what your system will really do, also if you change it in Task 
 **Arrows come in six styles too:** with an open or a solid head, tapered, pointing both ways, starting with a dot, or dashed. Choose the arrow again for the next one.
 
 ![Six arrows in the editor: open, solid, tapered, with two heads, with a dot and dashed, and the bar to choose between them](docs/images/arrows.png)
+
+### More shapes
+
+Press **J** while drawing, or click the shapes button on the toolbar.
+
+![A whiteboard with a diagram made of shapes from the library, and the list of shapes with its search box next to it](docs/images/shapes.png)
+
+1. **Find a shape:** scroll through the groups, or just start typing. Other names work too: *if* finds the decision of a flowchart.
+2. **Drag it** to where you want it. Or click it, then click on the screen for the usual size, or drag to choose the size. Hold **Shift** to keep its proportions.
+3. **Make it yours** with the bar above it: colour, thickness, dashed lines, a light or solid fill, and a quarter turn.
+
+| Group | Some of its shapes |
+|---|---|
+| Popular | Heart, star, speech bubbles, cloud, check mark, lightning, shield, map pin |
+| Basic shapes | Diamond, hexagon, parallelogram, ring, cube, cylinder, cone, pyramid |
+| Block arrows | One, two and four ways, curved, chevron |
+| Flowchart | Process, decision, document, data, database, start and end |
+| Software and networks | Server, laptop, phone, browser window, actor, class, firewall, gear |
+| Electronics | Resistor, capacitor, diode, transistor, battery, motor, lamp, ground |
+| Logic gates | AND, OR, NOT, NAND, NOR, XOR, XNOR |
+| Engineering | Spring, damper, pump, valve, tank, beam supports, dimension, axes |
+
+Like the list of emoji, the library is never in screen shares, screenshots or recordings.
+
+### Text
+
+Choose the text tool (**T**), then:
+
+- **Click and type** for text on one line, which grows as you type.
+- **Drag to draw a box** for text of a certain width. Your words go on to the next line inside it, and the box grows downwards.
+- **Change your mind later:** drag a corner of any text to make it flow within a new width.
+- **Double-click** any text to go on typing in it.
+
+![A text box on a slide while typing, with a handle at each corner and the bar for font, size and style above it](docs/images/text-box.png)
+
+The bar above the text is there while you type and when you select it. It has nine fonts, the size, **bold** (Ctrl+B), *italic* (Ctrl+I), underline (Ctrl+U), strikethrough, alignment and colour. Your next text starts with the same style.
+
+### Changing a drawing
+
+Press **D**, or click the four arrows on the toolbar, and click a drawing. Take hold of an empty shape by its outline; once it is selected, anywhere inside will do.
+
+![A selected rectangle with a light fill, a handle at each corner, and a bar with colour, thickness, dashes, fill, duplicate and delete](docs/images/change.png)
+
+- **Drag it** to move it.
+- **Drag a corner** to resize it, or one end of a line or an arrow to point it elsewhere. Hold **Shift** to keep the proportions, or to keep a line straight. The thickness stays the same.
+- **Use the bar above it.** It only offers what suits the drawing:
+
+| Drawing | On its bar |
+|---|---|
+| Pen, line | Colour, thickness, dashed |
+| Rectangle, ellipse, triangle | Colour, thickness, dashed, no, light or solid fill |
+| Shape from the library | The same, and a quarter turn |
+| Arrow | Colour, thickness, six styles |
+| Numbered marker | Colour, thickness, six styles, numbers or letters |
+| Text | Font, size, bold, italic, underline, strikethrough, alignment, colour |
+
+Every bar can also **duplicate** or **delete** the drawing. The keys for colours (**1** to **8**) and thickness (**[** and **]**) change it too. **Delete** removes it, **Esc** lets go of it, and undo covers all of this.
 
 ### Emoji
 
@@ -242,6 +291,7 @@ The floating toolbar has every tool, and shrinks to a few buttons when you are n
 - **Point at any button** to see its name and shortcut.
 - **Move it** by the handle at its end.
 - **Resize it** by dragging its bottom right corner, from 70% to 160%. Double-click the corner for normal size.
+- **See through it:** set **Transparency** in **Settings > Toolbar**, up to 80%. The bars above your drawings follow, also in the screenshot editor. Each one turns solid while you point at it.
 
 ![The toolbar at small, normal and large size](docs/images/toolbar-sizes.png)
 
@@ -276,9 +326,8 @@ On Windows, screenshots, videos, GIFs and the [presentation window](#share-one-w
 
 Each screenshot opens in its own window, with the same tools and keys as the screen (except the laser pointer), plus:
 
-- **Select and move** (**D**): drag anything you have drawn to another place, copy it or delete it. See [Moving and copying drawings](#moving-and-copying-drawings).
-- **Marker styles:** while the numbered marker (**N**) is chosen, a small bar offers its six styles, and numbers or letters.
-- **Arrow styles:** the arrow (**A**) has the same kind of bar, with its six styles.
+- **The bar at the top** has the thickness of the chosen tool, the six styles of arrows (**A**) and numbered markers (**N**), and numbers or letters.
+- **[More shapes](#more-shapes)** (**J**), **[text boxes](#text)** (**T**) and **[changing a drawing](#changing-a-drawing)** (**D**) work as they do on the screen. Here you can also copy drawings. See [Moving and copying drawings](#moving-and-copying-drawings).
 - **Pictures** (**I**): add more pictures and compare them in one image. See [Comparing pictures](#comparing-pictures).
 - **Emoji** (**M**): choose one from the list, or just start typing to search about 1,800 by name (Enter picks the first). Click the picture to place it, or drag to make it bigger. You can also paste any emoji into the search box.
 - **Blur** (**U**): averages an area until the detail is really gone, not just softened.
@@ -297,9 +346,9 @@ Each screenshot opens in its own window, with the same tools and keys as the scr
 
 #### Moving and copying drawings
 
-Press **D**, or click the four arrows on the toolbar. Then:
+Press **D**, or click the four arrows on the toolbar. [Changing a drawing](#changing-a-drawing) tells how to resize it and change its look. Also:
 
-- **Drag** any drawing to move it: a line, shape, text, marker, emoji, highlight, blur or black-out. Take hold of an empty shape by its outline; once it is selected, anywhere inside will do.
+- **Drag** any drawing to move it: a line, shape, text, marker, emoji, highlight, blur or black-out.
 - **Ctrl+C** copies the selected drawing and **Ctrl+V** pastes it, as often as you like, also in the editor of another screenshot.
 - **Delete** removes it, and **Ctrl+Z** undoes any of this.
 - Added pictures can be moved, copied and resized this way too, together with the drawings on them.
@@ -664,12 +713,13 @@ Their size, names and character, and whether your audience can see them, are in 
 | Rectangle | Ctrl+Alt+R | R |
 | Ellipse | Ctrl+Alt+E | E |
 | Triangle | | G |
+| More shapes | | J |
 | Text | | T |
 | Numbered marker | | N |
 | Emoji | | M |
 | Add or move a picture | | I |
 | Eraser | | X |
-| Select and move (editor only) | | D |
+| Select, move and change | | D |
 | Blur (editor only) | | U |
 | Black out (editor only) | | K |
 | Thinner / thicker | | [ and ] |
@@ -692,7 +742,7 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 | Screenshots | Their shortcuts, automatic copying, framing every screenshot, the folder to save in, the frame rate of GIFs and videos, recording sound, and your Imgur Client ID |
 | Pens and colours | Fitting the highlighter to text, the styles of numbered markers and arrows, and the 8 colours |
 | Display | Which buttons both toolbars have, and in what order |
-| Toolbar | Show, shrink, size, layout, and hiding it from screen shares |
+| Toolbar | Show, shrink, size, transparency, layout, and hiding it from screen shares |
 | Presentation window (Windows) | Its shortcut, the outline's colour and thickness, and how smooth the picture is |
 | Pets | Their size, names and character, what happens by itself, keeping the screen on, thoughts, the care bar, and whether your audience sees them |
 | General | Running at startup, and clearing when you stop drawing |
@@ -703,7 +753,7 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 |---|---|
 | ![Screenshots page: shortcuts for area, window, whole screen and recording a GIF or a video, then those of the editor](docs/images/settings-screenshots.png) | ![Auto-fade page: switch, delay, fade length and waiting until you pause](docs/images/settings-fade.png) |
 | **Pens and colours** | **Toolbar** |
-| ![Pens and colours page: text-fitting highlighter switch, marker styles and eight colours](docs/images/settings-colours.png) | ![Toolbar page: show, shrink, size, layout and hiding it from your audience](docs/images/settings-toolbar.png) |
+| ![Pens and colours page: text-fitting highlighter switch, marker styles and eight colours](docs/images/settings-colours.png) | ![Toolbar page: show, shrink, size, transparency, layout and hiding it from your audience](docs/images/settings-toolbar.png) |
 | **Presentation window** | **General** |
 | ![Presentation window page: start button, shortcut, and an outline with preview, colour and thickness](docs/images/settings-presenting.png) | ![General page: running at startup, clearing drawings, and help for Microsoft Teams](docs/images/settings-general.png) |
 | **About me** | **Display** |
@@ -711,7 +761,7 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 | **Pets** | |
 | ![Pets page: shortcuts, a preview, size, names and character](docs/images/settings-pets.png) | ![Pets page, further down: things happen by themselves, keep the screen on, the care bar, thoughts and who sees them](docs/images/settings-pets-alone.png) |
 | **Changelog** | |
-| ![Changelog page: what is new, better and fixed in version 1.17.0, with older versions below](docs/images/settings-changelog.png) | |
+| ![Changelog page: what is new and better in version 1.18.0, with older versions below](docs/images/settings-changelog.png) | |
 
 ## Light on your computer
 
@@ -732,7 +782,7 @@ Built with [Electron](https://www.electronjs.org), plus [Koffi](https://koffi.de
 npm install
 npm start                  # run it
 npm test                   # logic tests
-npm run test:app           # drive the real app, a few minutes (or test:drawing / test:screenshots / test:recording / test:video / test:hdr / test:pets)
+npm run test:app           # drive the real app, a few minutes (or test:drawing / test:changing / test:screenshots / test:recording / test:video / test:hdr / test:pets)
 npm run icons              # redraw the icons
 npm run dist:win           # Windows installer and portable app, in dist/
 npm run dist:mac           # macOS .dmg, in dist/ (must be run on a Mac)
@@ -747,11 +797,12 @@ No Mac to build on? Run the **Build** workflow from the [Actions tab](https://gi
 | Folder | Contents |
 |---|---|
 | `src/main` | Windows, system-wide shortcuts, tray, saved settings, screen capture (`hdr.js` and `hdr-worker.js` for HDR monitors), giving memory back (`memory.js`) |
-| `src/overlay` | The drawing engine, also used by the editor: `surface.js` (input and rendering), `scene.js` (history, fading, geometry), `draw.js` (shapes, blur), `textline.js` (finding lines of text). `pictures.js` is for pictures on the screen |
+| `src/overlay` | The drawing engine, also used by the editor: `surface.js` (input and rendering), `scene.js` (history, fading, geometry), `draw.js` (shapes, blur), `textline.js` (finding lines of text), `textbox.js` (typing), `selection.js` and `grips.js` (the selected drawing, its handles and its bar). `pictures.js` is for pictures on the screen |
 | `src/editor` | The screenshot editor |
 | `src/gif` | Recording: the recording bar and the result, for GIFs and videos, and the worker that takes the pictures of a GIF. `src/shared/gif.js` writes the file |
 | `src/video` | The worker that records a video: pictures and sound, packed by the system. `src/shared/mp4.js` writes the file |
 | `src/emoji` | The list of emoji while drawing on the screen. `src/shared/emoji-panel.js` is the list itself, also used by the editor |
+| `src/shapes` | The library of shapes while drawing on the screen. `src/shared/shapes.js` has the shapes, and `src/shared/shape-panel.js` the list |
 | `src/picker` | Choosing an area or a window |
 | `src/pets` | The pets: `world.js` (gravity and the user's hand), `mind.js` (what they want and do), `agenda.js` (what happens by itself), `friends.js` (games for two), `parties.js`, `games.js` and `group.js` (games for all), `specials.js` and `locals.js` (what only the special four and the Australians can do), `projects` (the big projects: `site.js` runs the work, the others say what is built), `toys.js`, `outdoors.js` and `playthings.js`, `body.js` (smooth movement), `sprite.js`, `creatures.js`, `australians.js`, `shapes.js` and `props.js` (the pixel art), and their windows |
 | `src/toolbar`, `src/settings` | The toolbar and the settings window |

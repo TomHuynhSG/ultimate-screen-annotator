@@ -9,11 +9,12 @@ import { findTextLine, toGray } from '../overlay/textline.js';
 import { EDITOR_TOOLS, TOOLS } from '../shared/actions.js';
 import { defaultSettings, penOf, selectPen } from '../shared/config.js';
 import { createEmojiPanel } from '../shared/emoji-panel.js';
+import { createShapePanel } from '../shared/shape-panel.js';
 import { LOOKS, nextLook } from '../shared/looks.js';
 import { BARS } from '../shared/layout.js';
 import { comboFromEvent, comboText } from '../shared/keys.js';
 import { toPng } from '../shared/png.js';
-import { RULE, refresh, sections } from '../shared/toolbox.js';
+import { RULE, applyTransparency, refresh, sections, thicknesses } from '../shared/toolbox.js';
 
 const api = window.annotator;
 const { shot } = api;
@@ -87,7 +88,16 @@ const surface = createSurface({
   emoji: () => emoji,
   look: (tool) => state.settings[LOOKS[tool].setting],
   density: () => unit,
-  onTyping: layout,
+  textLook: () => state.settings.text,
+  shapeLook: () => state.settings.shapes,
+  palette: () => state.settings.palette,
+  owner: { select: (o) => images.select(o), remove: () => images.remove() },
+  remember(setting, patch) {
+    Object.assign(state.settings[setting], patch); // at once; the main process confirms it
+    api.updateSettings({ [setting]: patch });
+  },
+  onTyping() { layout(); images.show(); },
+  onMoving(still) { layout(still); images.show(); },
   onChange: changed,
 });
 
@@ -110,6 +120,8 @@ const images = createImages({
   main: () => ({ left: 0, top: 0, right: bitmap.width, bottom: bitmap.height }),
   tool: () => last?.tool,
   choose: run,
+  attach: (o) => surface.attach(o),
+  typingIn: () => surface.typingIn(),
   moving(still = true) { layout(still); surface.redraw(); },
   changed() { surface.redraw(); changed(); },
 });
@@ -289,17 +301,24 @@ function buildTools() {
 
 function run(id) {
   if (!SELECTABLE.has(id)) return;
+  if (id.startsWith('color') || id === 'thinner' || id === 'thicker') { // also for what is selected or being typed
+    last = selectPen(last, id);
+    if (TOOLS.includes(last.tool)) api.rememberPen(last);
+    showPen();
+    surface.pick(id, id.startsWith('color') ? state.settings.palette[Number(id.slice(5)) - 1] : null);
+    return;
+  }
   images.settle();
   if (COMMANDS.has(id)) { surface.settle(); surface.command(id); return; }
   surface.settle();
-  const again = id === 'emoji' && last.tool === 'emoji' && emojiPanel.isOpen;
+  const panel = PANELS[id]?.(), again = last.tool === id && panel?.isOpen;
   if (LOOKS[id] && last.tool === id) setLook(id, nextLook(id, state.settings)[LOOKS[id].setting]);
   last = selectPen(last, id);
   // Blur and black-out exist only here; leave the screen tool as it was.
   if (TOOLS.includes(last.tool)) api.rememberPen(last);
   showPen();
-  if (id === 'emoji' && !again) emojiPanel.open();
-  else if (TOOLS.includes(id) || EDITOR_TOOLS.includes(id)) emojiPanel.close();
+  closePanels();
+  if (panel && !again) panel.open();
 }
 
 function showPen() {
@@ -309,12 +328,15 @@ function showPen() {
   surface.penChanged();
 }
 
+tools.addEventListener('mousedown', (e) => e.preventDefault()); // go on typing after choosing a colour
 tools.addEventListener('click', (e) => {
   const el = e.target.closest('[data-action]');
   if (el) { run(el.dataset.action); el.blur(); }
 });
 
-// --------------------------------------- styles of numbered markers and arrows
+// ---------------------------- thickness, and styles of numbered markers and arrows
+
+const STROKES = new Set(['pen', 'highlighter', 'arrow', 'line', 'rectangle', 'ellipse', 'triangle', 'shape', 'step']);
 
 function setLook(tool, patch) {
   const { setting } = LOOKS[tool];
@@ -324,13 +346,13 @@ function setLook(tool, patch) {
 
 function showLooks() {
   const bar = $('look-bar'), { tool } = last;
-  bar.hidden = !LOOKS[tool];
+  bar.hidden = !STROKES.has(tool);
   if (bar.hidden) return;
-  const look = state.settings[LOOKS[tool].setting], { color } = pen();
-  const key = JSON.stringify([tool, look, color]);
+  const look = LOOKS[tool] && state.settings[LOOKS[tool].setting], { color, size } = pen();
+  const key = JSON.stringify([tool, look, color, size]);
   if (bar.dataset.key === key) return;
   bar.dataset.key = key;
-  bar.setAttribute('aria-label', tool === 'arrow' ? 'Arrow style' : 'Marker style');
+  bar.setAttribute('aria-label', { arrow: 'Arrow style', step: 'Marker style' }[tool] ?? 'Thickness');
   bar.classList.toggle('light', tool === 'arrow' && brightness(color) < 50); // or a black arrow would not show
   const choice = (label, on, content, patch, name = '') => {
     const el = document.createElement('button');
@@ -343,15 +365,26 @@ function showLooks() {
     return el;
   };
   bar.replaceChildren(
-    ...LOOKS[tool].styles.map((s) => choice(s.label, s.id === look.style, lookPreview(tool, { ...look, style: s.id }, color), { style: s.id })),
+    ...(LOOKS[tool]?.styles ?? []).map((s) => choice(s.label, s.id === look.style, lookPreview(tool, { ...look, style: s.id }, color), { style: s.id })),
     ...(tool === 'step' ? [
       choice('Numbers', !look.letters, '1 2 3', { letters: false }, 'numbers'),
       choice('Letters', look.letters, 'A B C', { letters: true }, 'numbers'),
     ] : []),
   );
+  bar.insertAdjacentHTML('beforeend', `${LOOKS[tool] ? '<span class="rule"></span>' : ''}${thicknesses(size)}`);
 }
+$('look-bar').addEventListener('click', (e) => {
+  const { thickness } = e.target.closest('button')?.dataset ?? {};
+  if (thickness === undefined) return;
+  last = { ...last, size: Number(thickness) };
+  if (TOOLS.includes(last.tool)) api.rememberPen(last);
+  showPen();
+});
 
-// ------------------------------------------------------------------- emoji
+// -------------------------------------------------------- emoji and shapes
+
+const PANELS = { emoji: () => emojiPanel, shape: () => shapePanel }; // tools that open a list
+const closePanels = () => { for (const panel of Object.values(PANELS)) panel().close(); };
 
 const emojiPanel = createEmojiPanel({
   isMac: api.isMac,
@@ -362,21 +395,35 @@ const emojiPanel = createEmojiPanel({
     surface.penChanged();
   },
 });
-$('live').addEventListener('pointerdown', () => emojiPanel.close(), true);
+const shapePanel = createShapePanel({
+  current: () => state.settings.shapes.shape,
+  choose: chooseShape,
+  drag(shape, e, how) {
+    const r = $('stage').getBoundingClientRect();
+    const outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    if (how === 'drop' && !outside) { chooseShape(shape); shapePanel.close(); }
+    surface.offer(shape, e, outside ? 'cancel' : how);
+  },
+});
+function chooseShape(shape) {
+  state.settings.shapes.shape = shape;
+  api.updateSettings({ shapes: { shape } });
+}
+$('live').addEventListener('pointerdown', closePanels, true);
 
 const main = api.isMac ? 'Command' : 'Control';
 const FIXED = {
-  [`${main}+C`]: () => images.copy() || copyNow(),
+  [`${main}+C`]: () => images.copy(surface.selected()) || copyNow(),
   [`${main}+S`]: () => save(),
   [`${main}+Shift+S`]: () => save(true),
   Escape: () => {
-    if (emojiPanel.isOpen) emojiPanel.close();
+    if (emojiPanel.isOpen || shapePanel.isOpen) closePanels();
     else if (surface.cancel() || images.cancel()) return;
     else if (framePanel.isOpen) framePanel.close();
     else finish();
   },
-  Delete: () => images.remove(),
-  Backspace: () => images.remove(),
+  Delete: () => surface.remove() || images.remove(),
+  Backspace: () => surface.remove() || images.remove(),
 };
 $('image-hint').textContent = `or paste one with ${comboText(`${main}+V`, api.isMac)}, or drop a file here`;
 $('copy').title = `Copy the whole picture  (${comboText(`${main}+C`, api.isMac)})`;
@@ -474,7 +521,7 @@ function drawPage(ctx, page, zoom) {
 function layout(still = false) {
   if (!bitmap) return;
   const typing = surface.typing();
-  const page = pageFor(typing ? [...scene.objects, typing] : scene.objects);
+  const page = pageFor(typing ? [...scene.objects.filter((o) => o !== surface.typingIn()), typing] : scene.objects);
   paper = page.paper;
   const around = framed(page) ?? page;
   const pageWidth = around.right - around.left, pageHeight = around.bottom - around.top;
@@ -514,6 +561,7 @@ new ResizeObserver(() => layout()).observe($('stage'));
 
 api.onState((next) => {
   state = next;
+  applyTransparency(state.settings);
   buildTools();
   emoji ??= state.settings.screenshot.emoji;
   if (!last) {

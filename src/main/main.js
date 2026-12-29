@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { Store } from './store.js';
 import { PRESENTER_TITLE, createPresenter } from './presenter.js';
 import { createPets } from './pets.js';
-import { createEmojiList } from './emoji.js';
+import { createListWindow } from './list-window.js';
 import { screenshotFolder } from './files.js';
 import { createMemory } from './memory.js';
 import { loadWin32 } from './win32.js';
@@ -17,6 +17,7 @@ import { ACTION_IDS, EDITOR_ONLY, TOOLS, WINDOWS_ONLY } from '../shared/actions.
 import { assignShortcut, defaultShortcuts, penOf, selectPen } from '../shared/config.js';
 import { LOOKS, nextLook } from '../shared/looks.js';
 import { isSafeGlobal, normalizeCombo } from '../shared/keys.js';
+import { isShape } from '../shared/shapes.js';
 
 const isMac = process.platform === 'darwin';
 const src = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -38,7 +39,7 @@ let screenshots = null;
 let presenter = null;           // Windows only
 let pets = null;
 let memory = null;
-let emojiList = null;
+let emojiList = null, shapeList = null;
 let startupBlocked = false;     // macOS has not allowed opening at sign-in
 let recording = false;          // the settings page is listening for a new shortcut
 let quitting = false;
@@ -51,8 +52,8 @@ const unavailable = new Set();  // actions whose global shortcut another app own
 
 // pointing: drawing mode is on, but the mouse and keyboard go to the other apps for now
 // hidden: by the user    covered: while one of our screenshot windows is in front
-// placing: the tool is for pictures. It is not remembered, so afterwards the last tool is back
-const session = { drawing: false, pointing: false, placing: false, hidden: false, covered: false, board: 'none', boardDisplay: null };
+// placing: 'image' or 'move' while the tool is for pictures or for selecting. It is not remembered, so afterwards the last tool is back
+const session = { drawing: false, pointing: false, placing: null, hidden: false, covered: false, board: 'none', boardDisplay: null };
 
 const startup = createStartup(app);
 
@@ -69,7 +70,7 @@ function stateFor(displayId = null) {
     pets: pets?.state ?? { box: false, out: 0 },
     displayId,
     ...penOf(s),
-    ...(session.placing ? { tool: 'image' } : {}),
+    ...(session.placing ? { tool: session.placing } : {}),
     settings: s,
     unavailable: [...unavailable],
     screenshotFolder: screenshotFolder(s),
@@ -399,7 +400,7 @@ function setDrawing(on, pointing = false) {
     session.board = 'none';
     session.boardDisplay = null;
   }
-  if (!on) session.placing = false;
+  if (!on) session.placing = null;
   applyDrawing();
   broadcast();
   if (inking()) {
@@ -409,6 +410,7 @@ function setDrawing(on, pointing = false) {
   } else {
     handBack();
     emojiList.dispose();
+    shapeList.dispose();
     if (!on && store.data.clearOnExit) sendCommand('clear');
   }
   refreshTray();
@@ -438,9 +440,9 @@ function toggleBoard(name) {
 
 /** The picture tool: the drawing layer decides whether to ask for a file, as it knows which pictures there are. */
 function usePictures() {
-  const again = inking() && session.placing;
-  session.placing = true;
-  emojiList.close();
+  const again = inking() && session.placing === 'image';
+  session.placing = 'image';
+  closeLists();
   setDrawing(true);
   broadcast();
   send(overlays.get(displayUnderCursor()), 'picture:start', again);
@@ -460,7 +462,7 @@ async function choosePictures(win) {
     });
     const files = canceled ? [] : await Promise.all(filePaths.map(async (file) => ({ name: path.basename(file), bytes: await fs.readFile(file) })));
     if (quitting || win.isDestroyed()) return;
-    if (files.length) { session.placing = true; setDrawing(true); broadcast(); }
+    if (files.length) { session.placing = 'image'; setDrawing(true); broadcast(); }
     send(win, 'picture:add', files);
     focusDrawing();
   } catch (err) {
@@ -468,26 +470,62 @@ async function choosePictures(win) {
   } finally { choosing = false; }
 }
 
+/** Tools that open a list. */
+const LISTS = { emoji: () => emojiList, shape: () => shapeList };
+function closeLists(but = null) {
+  for (const list of Object.values(LISTS)) if (list !== but) list().close();
+}
+
+let dragOver = null; // the drawing layer that a shape from the list is being dragged over
+
+/** A shape is dragged off its list: `state` is 'move', 'drop' or 'cancel'. */
+function dragShape({ shape, x, y, state }) {
+  if (state === 'cancel') { send(dragOver, 'shapes:drag', { shape, state }); dragOver = null; return; }
+  if (!isShape(shape) || !Number.isFinite(x) || !Number.isFinite(y) || !inking()) return;
+  const { id, bounds } = screen.getDisplayNearestPoint({ x: Math.round(x), y: Math.round(y) }), win = overlays.get(id);
+  if (dragOver && dragOver !== win) send(dragOver, 'shapes:drag', { shape, state: 'cancel' });
+  dragOver = state === 'move' ? win : null;
+  if (state === 'drop') {
+    store.update({ shapes: { shape } });
+    broadcast();
+    shapeList.close();
+  }
+  send(win, 'shapes:drag', { shape, x: x - bounds.x, y: y - bounds.y, state });
+}
+
 function runAction(id, source = 'window') {
   if (!ACTION_IDS.has(id) || EDITOR_ONLY.has(id) || (isMac && WINDOWS_ONLY.has(id))) return;
   const { last } = store.data;
 
   if (id === 'image') { usePictures(); return; }
+  if (id === 'move') {
+    if (source === 'global' && inking() && session.placing === id) { setDrawing(false); return; }
+    session.placing = id;
+    closeLists();
+    setDrawing(true);
+    broadcast();
+    return;
+  }
   if (TOOLS.includes(id)) {
     const inUse = inking() && !session.placing && last.tool === id;
-    session.placing = false;
+    session.placing = null;
     // A tool's global shortcut is a switch: press it again to get the mouse back.
     if (source === 'global' && inUse) { setDrawing(false); return; }
     // Choosing the marker or the arrow again gives it the next look.
     if (LOOKS[id] && inUse) store.update(nextLook(id, store.data));
     remember(selectPen(last, id));
     setDrawing(true);
-    if (id === 'emoji') emojiList.toggle(); else emojiList.close();
+    closeLists(LISTS[id]);
+    LISTS[id]?.().toggle();
     return;
   }
   const pen = selectPen(last, id);
-  if (pen) { remember(pen); return; }
-  emojiList.close();
+  if (pen) {
+    remember(pen);
+    for (const win of overlays.values()) send(win, 'command', id); // for the drawing that is selected
+    return;
+  }
+  closeLists();
   switch (id) {
     case 'toggleDraw': setDrawing(!inking()); break;
     case 'mouse': if (session.drawing) setDrawing(true, !session.pointing); break;
@@ -665,8 +703,8 @@ function listen() {
   const overlayOf = (e) => [...overlays.values()].find((win) => win.webContents === e.sender);
   ipcMain.on('picture:choose', (e) => { const win = overlayOf(e); if (win) choosePictures(win); });
   ipcMain.on('picture:use', (e, use) => {
-    if (!overlayOf(e) || !session.drawing || session.placing === Boolean(use)) return;
-    session.placing = Boolean(use);
+    if (!overlayOf(e) || !session.drawing || (session.placing === 'image') === Boolean(use)) return;
+    session.placing = use ? 'image' : null;
     broadcast();
   });
   ipcMain.on('picture:problem', (e, message) => { if (overlayOf(e)) tell('Could not add the picture', String(message), 6000); });
@@ -748,6 +786,7 @@ if (!app.requestSingleInstanceLock()) {
     screenshots?.dispose();
     pets?.dispose();
     emojiList?.dispose();
+    shapeList?.dispose();
     presenter?.stop();
     for (const timer of asleep.values()) clearTimeout(timer);
     // These refuse to be closed, which would otherwise cancel quitting.
@@ -817,7 +856,7 @@ if (!app.requestSingleInstanceLock()) {
       mirror: (message) => presenter?.pets(message),
       changed() { if (!quitting) { broadcast(); refreshTray(); } },
     });
-    emojiList = createEmojiList({
+    const list = {
       src,
       floating,
       floatAbove,
@@ -825,9 +864,19 @@ if (!app.requestSingleInstanceLock()) {
       prepare: lockDown,
       settings: () => store.data,
       toolbarBounds: () => (toolbar?.isVisible() ? toolbar.getBounds() : null),
-      choose(emoji) { store.update({ screenshot: { emoji } }); broadcast(); },
       done: focusDrawing,
+    };
+    emojiList = createListWindow({
+      ...list, name: 'emoji', page: 'emoji',
+      current: () => store.data.screenshot.emoji,
+      choose(emoji) { store.update({ screenshot: { emoji } }); broadcast(); },
     });
+    shapeList = createListWindow({
+      ...list, name: 'shapes', page: 'shapes',
+      current: () => store.data.shapes.shape,
+      choose(shape) { store.update({ shapes: { shape } }); broadcast(); },
+    });
+    ipcMain.on('shapes:drag', (e, drag) => { if (e.sender === shapeList.window?.webContents) dragShape(drag); });
     memory = createMemory({
       window: () => toolbar,
       busy: () => Boolean(session.drawing || pets.stage || presenter?.window || screenshots.recorder.active || screenshots.picker),
@@ -858,6 +907,7 @@ export const internals = {
   get pets() { return pets; },
   get memory() { return memory; },
   get emojiList() { return emojiList; },
+  get shapeList() { return shapeList; },
   get screenshots() { return screenshots; },
   get settingsWindow() { return settingsWindow; },
   get unavailable() { return unavailable; },

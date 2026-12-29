@@ -1,0 +1,15 @@
+/* The lists of emoji and shapes: see list-panel.js. */
+.list-panel { display: flex; flex-direction: column; padding: 14px; border: 1px solid #56626b; border-radius: 10px; background: #20262a; box-shadow: 0 8px 28px rgba(0, 0, 0, .45); user-select: none; }
+.list-panel[hidden] { display: none; }
+.list-panel > div { flex: 0 1 auto; min-height: 0; max-height: 440px; overflow-y: auto; margin: 0 -8px; padding: 0 8px; scrollbar-width: thin; scrollbar-color: #56626b transparent; }
+.list-panel h2 { margin: 10px 0 4px; font-size: 13px; font-weight: 600; color: #a9b6b0; }
+.list-panel .grid { display: grid; grid-template-columns: repeat(var(--columns), 1fr); gap: 2px; }
+.list-panel button { all: unset; box-sizing: border-box; height: 34px; display: grid; place-items: center; border-radius: 7px; font: 22px/1 "Segoe UI Emoji", "Apple Color Emoji", sans-serif; cursor: pointer; }
+.list-panel button:hover { background: #343d43; }
+.list-panel button.on { background: #41515a; }
+.list-panel button:focus-visible, .list-panel input:focus-visible { outline: 2px solid #6cc79f; outline-offset: -1px; }
+.list-panel input { flex: none; width: 100%; font: inherit; color: inherit; background: #161a1d; border: 1px solid #56626b; border-radius: 6px; padding: 6px 10px; }
+.list-panel p { margin: 10px 0 0; color: #a9b6b0; font-size: 13px; }
+#shape button { height: 48px; touch-action: none; }
+#shape button svg { width: 32px; height: 32px; pointer-events: none; }
+.list-panel.dragging, .list-panel.dragging button { cursor: grabbing; }

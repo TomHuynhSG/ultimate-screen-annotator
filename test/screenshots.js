@@ -420,11 +420,11 @@ step('arrows: every style', async () => {
   const { width, height } = copies.at(-1).getSize(), white = [255, 255, 255], red = [229, 50, 45];
   const bar = () => js(win, `document.querySelector('#look-bar').hidden ? null : document.querySelectorAll('#look-bar button').length`);
   await key(win, 'P');
-  assert.equal(await bar(), null, 'nothing to choose for the pen');
+  assert.equal(await bar(), 5, 'only thicknesses for the pen');
   await key(win, 'A');
   await key(win, '1');
   await key(win, ']'); await key(win, ']'); await key(win, ']');
-  assert.equal(await bar(), 6, 'no numbers or letters for arrows');
+  assert.equal(await bar(), 11, 'styles and thicknesses, no numbers or letters for arrows');
   let count = copies.length;
   const styles = ['open', 'solid', 'tapered', 'double', 'dot', 'dashed'];
   const blank = {}; // share of the line itself that is not red

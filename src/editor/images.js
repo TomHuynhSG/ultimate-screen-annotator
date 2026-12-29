@@ -1,11 +1,10 @@
 // Selecting in the screenshot editor. The move tool takes hold of any drawing or added picture,
 // to move, copy or delete it. The picture tool adds pictures, resizes them and lines them up.
-import { bounds, hits, reshape, snapshot } from '../overlay/scene.js';
+import { bounds, grabbed, reshape, snapshot } from '../overlay/scene.js';
 import { around, belongs, beside, firstPlace, matched, next, pasted, resized, snapped } from './arrange.js';
 
 const $ = (id) => document.getElementById(id);
 const SMALLEST = 24; // CSS pixels
-const REACH = [3, 8]; // CSS pixels: how far off a drawing can be grabbed, a precise hit first
 const PASTE_STEP = 18; // CSS pixels between a drawing and its pasted copy
 
 /**
@@ -13,12 +12,14 @@ const PASTE_STEP = 18; // CSS pixels between a drawing and its pasted copy
  * main():     the screenshot's own box
  * tool():     the tool in use
  * choose(id): choose another one
+ * attach(o):  show handles and a bar for this drawing, or for none
+ * typingIn(): the drawing that is being typed in, or null
  * shot:       hold() and held(), for copied drawings
  * moving():   something is being moved: show it, but keep the view still
  * changed():  a change is finished
  * say(message, problem)
  */
-export function createImages({ scene, unit, view, main, tool, choose, shot, moving, changed, say }) {
+export function createImages({ scene, unit, view, main, tool, choose, attach, typingIn, shot, moving, changed, say }) {
   const live = $('live'), frame = $('frame'), bar = $('image-bar'), file = $('image-file');
   let selected = null;
   let drag = null; // { corner, x, y, before, box, objs }
@@ -62,12 +63,13 @@ export function createImages({ scene, unit, view, main, tool, choose, shot, movi
 
   // ---------------------------------------------- copying and pasting drawings
 
-  /** Copy what the move tool has selected; a picture takes the drawings on it along. False if nothing is. */
-  function copy() {
-    if (tool() !== 'move' || !selected) return false;
+  /** Copy what the move tool has selected, or `other`; a picture takes the drawings on it along. False if nothing is. */
+  function copy(other = null) {
+    const thing = other ?? (tool() === 'move' ? selected : null);
+    if (!thing) return false;
     finish();
-    const what = isImage(selected) ? 'picture' : 'drawing';
-    Promise.all(together(selected).map(packed)).then(shot.hold).then(
+    const what = isImage(thing) ? 'picture' : 'drawing';
+    Promise.all(together(thing).map(packed)).then(shot.hold).then(
       () => say(`Copied this ${what}, ready to paste. To copy everything, press Esc first`),
       (err) => say(`Could not copy: ${err.message}`, true),
     );
@@ -174,11 +176,8 @@ export function createImages({ scene, unit, view, main, tool, choose, shot, movi
     const p = { x: (e.clientX - r.left) / zoom + topLeft.x, y: (e.clientY - r.top) / zoom + topLeft.y };
     const within = (o) => { const b = bounds(o); return p.x >= b.left && p.x <= b.right && p.y >= b.top && p.y <= b.bottom; };
     if (tool() === 'move') {
-      for (const reach of REACH) {
-        const drawing = scene.objects.findLast((o) => hits(o, p, reach / zoom));
-        if (drawing) return drawing;
-      }
-      if (selected && within(selected)) return selected; // also by the empty middle of a shape
+      const drawing = grabbed(scene.objects, p, 1 / zoom, selected);
+      if (drawing) return drawing;
     }
     return images().findLast(within) ?? null;
   }
@@ -226,7 +225,8 @@ export function createImages({ scene, unit, view, main, tool, choose, shot, movi
     bar.hidden = tool() !== 'image';
     for (const el of bar.querySelectorAll('.arrange')) el.hidden = !selected;
     $('image-hint').hidden = Boolean(selected);
-    frame.hidden = !selected;
+    attach(selected && !isImage(selected) && !drag?.moved ? selected : null);
+    frame.hidden = !selected || selected === typingIn();
     if (!selected) return;
     frame.classList.toggle('drawing', !isImage(selected)); // no corners
     frame.classList.toggle('through', tool() === 'move' && !drag); // to reach what is inside it
@@ -241,6 +241,8 @@ export function createImages({ scene, unit, view, main, tool, choose, shot, movi
     show,
     copy,
     remove,
+    /** Select a drawing or picture that is on the page. */
+    select(o) { selected = o; },
     settle: () => finish(),
     dragging: () => Boolean(drag?.moved),
     /** Esc: give up the move, or let go of the picture. True if there was either. */

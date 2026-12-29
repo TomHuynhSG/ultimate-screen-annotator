@@ -20,6 +20,15 @@ export const sizes = () => three(
   button('thinner', ICONS.minus), '<div class="size" title="Line thickness"><i></i></div>', button('thicker', ICONS.plus),
 );
 
+/** A button for each thickness; `chosen` is the pressed one. */
+export const thicknesses = (chosen) => SIZES.map((size, i) => {
+  const label = `Thickness ${i + 1}`, on = i === chosen;
+  return `<button tabindex="-1" data-thickness="${i}" title="${label}" aria-label="${label}" aria-pressed="${on}" class="thickness${on ? ' on' : ''}"><i style="width: ${size}px; height: ${size}px"></i></button>`;
+}).join('');
+
+/** Make the floating bars of this window as see-through as the user likes. In CSS: --bar-opacity. */
+export const applyTransparency = ({ toolbar }) => document.documentElement.style.setProperty('--bar-opacity', 1 - toolbar.transparency);
+
 /** Drawings stay after drawing, so this does too, in the last section. */
 const STAYS = new Set(['clear']);
 

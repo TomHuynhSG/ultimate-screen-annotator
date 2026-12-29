@@ -3,7 +3,7 @@ import { WINDOWS_ONLY, actionLabel } from '../shared/actions.js';
 import { LIMITS } from '../shared/config.js';
 import { LOOKS } from '../shared/looks.js';
 import { comboLabels } from '../shared/keys.js';
-import { button, refresh, sections } from '../shared/toolbox.js';
+import { applyTransparency, button, refresh, sections } from '../shared/toolbox.js';
 
 const api = window.annotator;
 const bar = document.getElementById('bar');
@@ -69,6 +69,7 @@ corner.addEventListener('dblclick', () => api.updateSettings({ toolbar: { scale:
 api.onState((s) => {
   const { toolbar, fade } = s.settings;
   drawing = s.drawing;
+  applyTransparency(s.settings);
   const full = s.drawing || !toolbar.collapse;
   const wanted = JSON.stringify([full, s.settings.layout.toolbar]);
   if (layout !== wanted) { build(full, s.settings.layout.toolbar); layout = wanted; }
