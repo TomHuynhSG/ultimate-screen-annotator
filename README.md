@@ -91,7 +91,7 @@ Get the latest version from the [Releases page](https://github.com/TomHuynhSG/ul
 **macOS:** open the `.dmg` and drag the app to Applications. Try to open it once, then allow it in **System Settings > Privacy & Security > Open Anyway**. Screenshots and the text-fitting highlighter need the **Screen Recording** permission, which macOS asks for at your first screenshot. Reopen the app after allowing it.
 
 > [!NOTE]
-> The macOS version is built from the same code but has not been tested on a Mac yet. Reports are welcome.
+> The macOS version is built from the same code. Drawing has been tested on a Mac with Apple silicon, but screenshots and GIF recording have not yet. Reports are welcome.
 
 ## Quick start
 

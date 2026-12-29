@@ -69,7 +69,9 @@ export async function drag(win, ...points) {
   await sleep(120);
 }
 
+/** Press a key. Ctrl on its own is ⌘ on a Mac, as in the app; system-wide Ctrl+Alt shortcuts stay ⌃⌥. */
 export async function key(win, keyCode, modifiers = []) {
+  if (process.platform === 'darwin' && !modifiers.includes('alt')) modifiers = modifiers.map((m) => (m === 'control' ? 'meta' : m));
   win.webContents.sendInputEvent({ type: 'keyDown', keyCode, modifiers });
   if (keyCode.length === 1 && !modifiers.length) win.webContents.sendInputEvent({ type: 'char', keyCode });
   if (!win.isDestroyed()) win.webContents.sendInputEvent({ type: 'keyUp', keyCode, modifiers });
