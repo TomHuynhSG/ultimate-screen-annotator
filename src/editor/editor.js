@@ -6,7 +6,6 @@ import { findTextLine, toGray } from '../overlay/textline.js';
 import { EDITOR_TOOLS, TOOLS } from '../shared/actions.js';
 import { penOf, selectPen } from '../shared/config.js';
 import { EMOJI, emojiIn } from '../shared/emoji.js';
-import { emojiName, searchEmoji } from '../shared/emoji-search.js';
 import { STEP_STYLES, nextStepStyle } from '../shared/steps.js';
 import { BARS } from '../shared/layout.js';
 import { comboFromEvent, comboText } from '../shared/keys.js';
@@ -342,14 +341,16 @@ function showSteps() {
 const emojiPanel = $('emoji'), search = $('emoji-search');
 search.placeholder = 'Search, or paste any emoji';
 let choices = []; // the buttons on show
+let names = null; // emoji-search.js, with its long list: only for those who use emoji
 
 const emojiGrid = (list) => `<div class="grid">${list.map((e) =>
-  `<button data-emoji="${e}" title="${emojiName(e)}" aria-label="${emojiName(e)}"${e === emoji ? ' class="on"' : ''}>${e}</button>`).join('')}</div>`;
+  `<button data-emoji="${e}" title="${names.emojiName(e)}" aria-label="${names.emojiName(e)}"${e === emoji ? ' class="on"' : ''}>${e}</button>`).join('')}</div>`;
 
 /** The usual ones, or whatever matches the search. */
-function listEmoji() {
+async function listEmoji() {
+  names ??= await import('../shared/emoji-search.js');
   const query = search.value.trim();
-  const found = query && searchEmoji(query, { flags: api.isMac }).map((e) => e.emoji);
+  const found = query && names.searchEmoji(query, { flags: api.isMac }).map((e) => e.emoji);
   $('emoji-list').innerHTML = !query ? EMOJI.map(({ name, list }) => `<h2>${name}</h2>${emojiGrid(list)}`).join('')
     : found.length ? `<h2>Enter picks the first one</h2>${emojiGrid(found)}` : '<h2>No emoji found. Try another word.</h2>';
   $('emoji-list').scrollTop = 0;
@@ -513,11 +514,15 @@ api.onState((next) => {
   showPen();
 });
 
-const given = await shot.get();
-unit = given.unit;
-bitmap = await createImageBitmap(new Blob([given.png]));
-$('stage').dataset.picture = JSON.stringify([bitmap.width, bitmap.height]);
-if (given.copied) copied = 0;
-say(given.copied ? 'Copied to clipboard' : 'Draw on the picture, then copy or save it');
+/** Take the screenshot, without holding on to the file it came in. */
+async function receive() {
+  const given = await shot.get();
+  unit = given.unit;
+  bitmap = await createImageBitmap(new Blob([given.png]));
+  $('stage').dataset.picture = JSON.stringify([bitmap.width, bitmap.height]);
+  if (given.copied) copied = 0;
+  say(given.copied ? 'Copied to clipboard' : 'Draw on the picture, then copy or save it');
+}
+await receive();
 layout();
 api.ready();

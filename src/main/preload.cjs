@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('annotator', {
   onState: on('state'),
   onCommand: on('command'),
   drew: () => ipcRenderer.send('drew'),
+  inked: (inked) => ipcRenderer.send('inked', inked),
   screenStrip: (y) => ipcRenderer.invoke('screen:strip', y),
   toolbarSize: (width, height) => ipcRenderer.send('toolbar:size', { width, height }),
   tip: {

@@ -1,16 +1,29 @@
 // Draws a picture made by World.picture(): on the screen, and again in the presentation window.
 import { FOOT, GRID, petSprite, poseKey, thingSprite } from './sprite.js';
 
-const cache = new Map();
+// Many pets strike thousands of poses, most of them only once. Those used lately are kept: when the
+// new ones are many, the ones before that are dropped, except those that were needed again.
+const MOST = 400;
+let recent = new Map(), older = new Map();
 function image(key, make) {
-  let canvas = cache.get(key);
-  if (canvas) return canvas;
-  const { width, height, data } = make();
-  canvas = new OffscreenCanvas(width, height);
-  canvas.getContext('2d').putImageData(new ImageData(data, width, height), 0, 0);
-  if (cache.size > 3000) cache.clear();
-  cache.set(key, canvas);
-  return canvas;
+  let picture = recent.get(key);
+  if (picture) return picture;
+  picture = older.get(key);
+  if (picture) older.delete(key); else picture = bitmap(make());
+  if (recent.size >= MOST) {
+    for (const old of older.values()) old.close();
+    older = recent;
+    recent = new Map();
+  }
+  recent.set(key, picture);
+  return picture;
+}
+
+/** A plain picture. A canvas for each would take a piece of the graphics card, and give it back late. */
+function bitmap({ width, height, data }) {
+  const canvas = new OffscreenCanvas(width, height);
+  canvas.getContext('2d', { willReadFrequently: true }).putImageData(new ImageData(data, width, height), 0, 0);
+  return canvas.transferToImageBitmap();
 }
 
 export const petImage = (kind, pose = {}) => image(poseKey(kind, pose), () => petSprite(kind, pose));

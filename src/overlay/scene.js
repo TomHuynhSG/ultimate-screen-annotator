@@ -1,6 +1,8 @@
 // The drawings on one page (the screen, the whiteboard or the blackboard),
 // with undo history and auto-fade. No DOM in here, so it can be unit-tested.
 
+const MOST_UNDO = 200; // steps; cleared drawings are kept for as long as they can come back
+
 export class Scene {
   constructor() {
     this.objects = [];
@@ -58,6 +60,7 @@ export class Scene {
 
   #record(op) {
     this.undoStack.push(op);
+    if (this.undoStack.length > MOST_UNDO) this.undoStack.shift();
     this.redoStack = [];
   }
 

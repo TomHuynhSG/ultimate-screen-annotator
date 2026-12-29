@@ -133,6 +133,27 @@ step('drawings stay on screen after returning to the mouse', async () => {
   await sleep(100);
 });
 
+step('with nothing drawn the drawing layer sleeps, and wakes at once', { skip: process.platform === 'darwin' }, async () => {
+  const full = JSON.stringify(overlay.getBounds());
+  const asleep = () => until(() => !overlay.isVisible() && overlay.getBounds().width < 200, 'it to sleep');
+  await asleep();
+  it.runAction('undo');
+  await until(() => overlay.isVisible() && JSON.stringify(overlay.getBounds()) === full, 'undo to wake it');
+  await until(async () => await ink(740, 200) > 0, 'the drawing to be back');
+  it.runAction('clear');
+  await asleep();
+  it.runAction('line');
+  assert.ok(overlay.isVisible() && overlay.isFocused() && JSON.stringify(overlay.getBounds()) === full, 'at once when drawing starts');
+  await sleep(100);
+  await drag(overlay, [300, 500], [400, 500]);
+  assert.ok(await ink(350, 500) > 0);
+  it.runAction('exitDraw');
+  await sleep(1800);
+  assert.ok(overlay.isVisible(), 'awake for as long as there is a drawing');
+  it.runAction('clear');
+  await sleep(100);
+});
+
 step('auto-fade removes drawings, and waits while writing', async () => {
   it.store.update({ fade: { enabled: true, delay: 0.8, duration: 0.3 } });
   it.runAction('line');

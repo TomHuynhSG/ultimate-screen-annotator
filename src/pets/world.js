@@ -401,6 +401,17 @@ export class World {
     this.carry = this.press = null;
   }
 
+  /** Away with all treats and toys; the pets stay. */
+  tidy() {
+    this.touched = this.time; // nothing new by itself for a while
+    this.agenda.stop();
+    for (const p of this.pets) if (this.items.some((i) => i.eater === p.id)) p.stop();
+    for (const i of this.items) if (!i.hidden) this.puff(i.x, i.y, 4);
+    this.items = [];
+    if (this.carry?.item) this.carry = null;
+    if (this.press?.item) this.press = null;
+  }
+
   dropPet(p) {
     p.stop();
     Object.assign(p, { mode: 'air', hardest: 0, doing: 'falling' });

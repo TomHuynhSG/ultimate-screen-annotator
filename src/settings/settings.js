@@ -3,7 +3,6 @@ import { GIF_RATES } from '../shared/config.js';
 import { stepPreview } from '../overlay/draw.js';
 import { STEP_STYLES } from '../shared/steps.js';
 import { createDisplay } from './display.js';
-import { createPetSettings } from './pets.js';
 import { comboFromEvent, comboLabels, comboText } from '../shared/keys.js';
 
 const api = window.annotator;
@@ -23,6 +22,7 @@ function openTab(name) {
     document.getElementById(tab.dataset.tab).hidden = !active;
   }
   $('main').scrollTop = 0;
+  showPets(name === 'pets');
 }
 for (const tab of tabs) tab.addEventListener('click', () => openTab(tab.dataset.tab));
 
@@ -55,7 +55,14 @@ function binding(action, scope) {
   </div>${taken ? '<span class="note">Used by another app</span>' : ''}</td>`;
 }
 
+let rowsShown = ''; // what the shortcut tables were made from
+
+/** Made again only when a shortcut has changed, and not for every step of a slider. */
 function renderShortcuts() {
+  const { shortcuts, palette } = state.settings;
+  const wanted = JSON.stringify([shortcuts, palette, state.unavailable, listening]);
+  if (rowsShown === wanted) return;
+  rowsShown = wanted;
   const { id, scope } = document.activeElement?.dataset ?? {};
   const list = document.activeElement?.closest('tbody');
   rows.innerHTML = shortcutRows(ACTIONS.filter((a) => !api.isMac || !WINDOWS_ONLY.has(a.id)));
@@ -185,7 +192,17 @@ function renderScreenshots() {
 
 const display = createDisplay({ isMac: api.isMac, update: api.updateSettings });
 
-const petSettings = createPetSettings({ update: api.updateSettings });
+let petSettings = null, petsOpen = false;
+/** The Pets page is only made when it is opened, and only moves while it is. */
+async function showPets(open) {
+  petsOpen = open;
+  if (open && !petSettings) {
+    const { createPetSettings } = await import('./pets.js');
+    petSettings ??= createPetSettings({ update: api.updateSettings });
+    if (state) petSettings.render(state.settings.pets);
+  }
+  petSettings?.play(petsOpen);
+}
 
 function renderSteps() {
   const { style, letters } = state.settings.steps, color = state.settings.palette[state.settings.last.color];
@@ -232,7 +249,7 @@ api.onState((next) => {
   renderPalette();
   renderSteps();
   display.render(state);
-  petSettings.render(state.settings.pets);
+  petSettings?.render(state.settings.pets);
 });
 
 openTab(location.hash.slice(1) || 'shortcuts');

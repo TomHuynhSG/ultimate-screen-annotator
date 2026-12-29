@@ -93,9 +93,17 @@ function mirror({ objects, opacities, ...live }) {
   sent = ids;
 }
 
+let inked = false; // as the main process knows it: without drawings it puts this window to sleep
+function report() {
+  const now = scenes.screen.objects.length > 0; // the boards only show while drawing
+  if (now === inked) return;
+  inked = now;
+  api.inked(now);
+}
+
 const surface = createSurface({
   textLine,
-  onRender: mirror,
+  onRender(view) { mirror(view); report(); },
   page: $('page'),
   live: $('live'),
   editor: $('editor'),
@@ -139,7 +147,7 @@ api.onState((next) => {
   surface.penChanged();
 });
 
-api.onCommand((command) => surface.command(command));
+api.onCommand((command) => { surface.command(command); report(); });
 
 const fit = () => { surface.settle(); surface.resize(innerWidth, innerHeight); };
 window.addEventListener('resize', fit);

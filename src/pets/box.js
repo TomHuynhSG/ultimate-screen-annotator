@@ -62,7 +62,9 @@ function build() {
         make('div', 'games', ...games(PARTY_LIST.filter((g) => !g.long))),
         make('div', 'label', 'Big projects, 3 to 4 minutes each'),
         make('div', 'games big', ...games(PARTY_LIST.filter((g) => g.long)))),
-      button('clear', 'Clear all pets', { order: 'clear' }, 'Clear all pets'),
+      make('div', 'clearing',
+        button('tidy', 'Clear treats and toys; the pets stay', { order: 'tidy' }, 'Clear treats and toys'),
+        button('clear', 'Clear all pets, treats and toys', { order: 'clear' }, 'Clear all pets')),
     );
     return;
   }
@@ -85,7 +87,10 @@ pets.onBar((next) => {
     for (const el of bar.querySelectorAll('.pets button')) el.classList.toggle('out', next.out.includes(el.dataset.take.slice(4)));
     for (const el of bar.querySelectorAll('.games button')) el.disabled = next.out.length < Number(el.dataset.min);
     bar.querySelector('.together').hidden = next.out.length < 2;
-    bar.querySelector('.clear').style.display = next.out.length ? '' : 'none';
+    // Both stay in place while there is something to clear, so that nothing moves under the mouse.
+    bar.querySelector('.clearing').hidden = !next.out.length && !next.things;
+    bar.querySelector('.tidy').disabled = !next.things;
+    bar.querySelector('.clear').disabled = !next.out.length;
   } else {
     bar.querySelector('.name').textContent = next.care.name;
     bar.querySelector('.doing').textContent = ` · ${next.care.doing}`;

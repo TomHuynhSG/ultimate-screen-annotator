@@ -173,6 +173,22 @@ step('settings: size, names, and keeping them to yourself', async () => {
   w.close();
 });
 
+step('treats and toys can be cleared on their own', async () => {
+  await moveTo(bounds().x + 300, bounds().y + 60);
+  if (!it.pets.bar?.isVisible()) it.runAction('pets');
+  await until(() => it.pets.bar?.isVisible() && js(it.pets.bar, `Boolean(document.querySelector('.tidy'))`), 'the pet box');
+  const off = (name) => js(it.pets.bar, `document.querySelector('.${name}').disabled`);
+  await until(() => off('tidy'), 'nothing to clear yet', 9000);
+  const { out } = it.pets.state;
+  for (const id of ['radio', 'duck', 'candy']) await js(it.pets.bar, `window.annotator.pets.order({ order: 'send', what: '${id}' })`);
+  await until(async () => (await items()).length === 3 && !await off('tidy'), 'three things and a button for them');
+  await shot(it.pets.bar, 'pets-box-clear');
+  await js(it.pets.bar, `document.querySelector('.tidy').click()`);
+  await until(async () => !(await items()).length && await off('tidy'), 'them to be gone');
+  assert.ok(out > 0 && it.pets.state.out === out && !await off('clear'), 'the pets are still there');
+  it.runAction('pets');
+});
+
 step('cost of two pets', async () => {
   app.getAppMetrics();
   await sleep(4000);
@@ -336,6 +352,34 @@ step('presenting: they move into the window, and the audience sees them', { skip
     await until(async () => await pixels() === 0, 'them to leave the shared picture');
     it.runAction('present');
   } finally { other.kill(); }
+});
+
+step('all pets and many toys, cleared: the memory comes back', async () => {
+  const graphics = () => app.getAppMetrics().find((m) => m.type === 'GPU').memory.privateBytes / 1024; // MB
+  const everything = () => app.getAppMetrics().reduce((sum, m) => sum + m.memory.privateBytes, 0) / 1024;
+  const released = async () => { const before = it.memory.released; await until(() => it.memory.released > before, 'memory to be given back', 12000); await sleep(800); };
+  it.runAction('pets'); // open and close it, to start from a tidy state
+  await until(() => it.pets.bar?.isVisible(), 'the pet box');
+  it.runAction('pets');
+  await released();
+  const before = [graphics(), everything()];
+  it.runAction('pets');
+  await until(() => it.pets.bar?.isVisible(), 'the pet box');
+  await sleep(200);
+  const send = (what) => js(it.pets.bar, `window.annotator.pets.order({ order: 'send', what: '${what}' })`);
+  for (const { id } of PETS) await send(`pet:${id}`);
+  for (const id of ['radio', 'disco', 'trampoline', 'raincloud', 'duck', 'balloon', 'gift', 'bigball']) await send(id);
+  await until(() => it.pets.state.out === PETS.length, 'all pets');
+  await sleep(4000);
+  const during = [graphics(), everything()];
+  await js(it.pets.bar, `document.querySelector('.clear').click()`);
+  await until(() => !it.pets.stage, 'an empty screen');
+  it.runAction('pets');
+  await released();
+  const after = [graphics(), everything()];
+  console.log('   MB (graphics, everything):', [before, during, after].map((v) => v.map(Math.round).join(', ')).join(' -> '));
+  assert.ok(after[0] - before[0] < Math.max(50, (during[0] - before[0]) / 2), 'graphics memory');
+  assert.ok(after[1] - before[1] < Math.max(70, (during[1] - before[1]) / 3), 'all memory');
 });
 
 step('clearing leaves nothing behind', async () => {

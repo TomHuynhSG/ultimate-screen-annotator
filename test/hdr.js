@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { copies, drag, it, js, key, profile, run, sleep, step, until } from './harness.js';
-import { captureHdrDisplay, hdrCapture } from '../src/main/hdr.js';
+import { captureHdrDisplay, hdrCapture, hdrThreadRuns } from '../src/main/hdr.js';
 import { loadWin32 } from '../src/main/win32.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -199,6 +199,15 @@ step('ordinary windows are not changed at all', async () => {
   assert.ok(worst <= 1, `off by ${worst}`);
   await closed(win);
   it.runAction('exitDraw');
+});
+
+step('the capturing thread ends when nobody needs it', async () => {
+  if (!hdr) return;
+  assert.ok(hdrThreadRuns(), 'just used');
+  await until(() => !hdrThreadRuns(), 'it to end', 14000);
+  it.runAction('shotScreen');
+  await closed(await editor());
+  assert.ok(hdrThreadRuns(), 'a new one took this picture');
 });
 
 run();

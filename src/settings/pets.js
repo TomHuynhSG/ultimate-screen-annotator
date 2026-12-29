@@ -37,9 +37,14 @@ export function createPetSettings({ update }) {
       ],
     });
   }
-  setInterval(draw, 60);
+  let timer = 0;
 
   return {
+    /** Keep them moving, while the page is open. */
+    play(on) {
+      clearInterval(timer);
+      if (on) { draw(); timer = setInterval(draw, 60); }
+    },
     render(next) {
       settings = next;
       for (const { id, input } of inputs) if (input !== document.activeElement || input.value.trim() === '') input.value = next.names[id];

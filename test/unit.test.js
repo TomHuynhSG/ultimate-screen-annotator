@@ -1151,3 +1151,43 @@ test('pictures of an HDR monitor get their ordinary colours back', () => {
   assert.deepEqual([...toOrdinary(pixels, 8, 1, 2, toneTable(1))], [255, 0, 0, 255, 0, 0, 255, 255]);
   assert.deepEqual([...toOrdinary(pixels, 8, 1, 2, toneTable(1), true)], [0, 0, 255, 255, 255, 0, 0, 255]);
 });
+
+test('undo remembers many steps, but not everything ever drawn', () => {
+  const s = new Scene();
+  for (let i = 0; i < 1000; i++) { s.add({ type: 'pen', points: [{ x: i, y: 0 }] }, i); if (i % 10 === 9) s.clear(); }
+  assert.equal(s.undoStack.length, 200);
+  for (let i = 0; i < 200; i++) s.undo(0);
+  assert.equal(s.undoStack.length, 0);
+  for (let i = 0; i < 200; i++) s.redo(0);
+  assert.equal(s.objects.length, 0, 'as it was');
+});
+
+test('clearing treats and toys leaves the pets, whatever they were doing with them', () => {
+  const toys = TOY_LIST.map((t) => t.id), treats = TREATS.map((t) => t.id);
+  for (const what of [...toys, ...treats]) {
+    let n = 7919 * (what.length + 1);
+    const w = new World({ random: () => (n = (n * 1664525 + 1013904223) >>> 0) / 2 ** 32 });
+    w.arrive({ x: 0, y: 0, width: 1200, height: 800 });
+    for (const id of ['cat', 'dog', 'ghost', 'slime']) w.add(id, w.someX(), 700);
+    const live = (seconds) => { for (let i = 0; i < seconds * 60; i++) w.step(1 / 60); };
+    live(8);
+    for (const seconds of [0.1, 1.5, 4, 9]) {
+      w.send(what);
+      live(seconds);
+      if (seconds === 1.5) w.use(w.items.at(-1));
+      const eating = w.items.map((i) => w.pet(i.eater)).filter(Boolean);
+      w.tidy();
+      assert.deepEqual([w.items.length, w.pets.length], [0, 4], what);
+      assert.ok(eating.every((p) => p.task !== 'eat'), `nobody eats ${what} that is gone`);
+      const seen = new Set(); // a ghost may be invisible for a moment, but nobody stays away
+      for (let i = 0; i < 24; i++) { live(0.5); for (const p of w.pets) if (p.fade > 0.9 && p.size > 0.9) seen.add(p.id); }
+      assert.equal(seen.size, 4, `${what}: only ${[...seen]} came back`);
+      assert.ok(w.pets.every((p) => [p.x, p.y, p.lift, p.angle].every(Number.isFinite) && p.y <= w.floor), what);
+    }
+    w.take(what, { x: 400, y: 300 });
+    w.tidy();
+    assert.ok(!w.carry && !w.items.length, `${what} in the hand`);
+    w.released();
+    live(1);
+  }
+});

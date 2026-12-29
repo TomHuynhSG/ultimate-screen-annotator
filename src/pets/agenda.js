@@ -145,6 +145,7 @@ export function createAgenda(w) {
       if (!last) return;
       bag.splice(bag.indexOf(last), 1);
       agenda.past.push(last);
+      if (agenda.past.length > 200) agenda.past.shift();
       script = HAPPENINGS[last].run(w, agenda);
       script.next();
     },

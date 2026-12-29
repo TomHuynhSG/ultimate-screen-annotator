@@ -10,8 +10,9 @@ const [SWP_NOSIZE, SWP_NOMOVE, SWP_NOACTIVATE] = [0x1, 0x2, 0x10];
 const CF_HDROP = 15;
 const GMEM_MOVEABLE = 0x2;
 
-/** Put a file on the clipboard, as Ctrl+C in Explorer does. */
-export function copyFileWin32(file, win) {
+let clipboardCalls = null; // looked up once, at the first copy
+
+function loadClipboard() {
   const koffi = createRequire(import.meta.url)('koffi');
   const user32 = koffi.load('user32.dll'), kernel32 = koffi.load('kernel32.dll');
   const open = user32.func('__stdcall', 'OpenClipboard', 'bool', ['intptr']);
@@ -23,6 +24,13 @@ export function copyFileWin32(file, win) {
   const unlock = kernel32.func('__stdcall', 'GlobalUnlock', 'bool', ['intptr']);
   const free = kernel32.func('__stdcall', 'GlobalFree', 'intptr', ['intptr']);
   const move = kernel32.func('__stdcall', 'RtlMoveMemory', 'void', ['intptr', 'void *', 'size_t']);
+  return { open, empty, setData, close, alloc, lock, unlock, free, move };
+}
+
+/** Put a file on the clipboard, as Ctrl+C in Explorer does. */
+export function copyFileWin32(file, win) {
+  clipboardCalls ??= loadClipboard();
+  const { open, empty, setData, close, alloc, lock, unlock, free, move } = clipboardCalls;
 
   // DROPFILES: where the list starts, a point and a flag that do not matter, "wide characters";
   // then the names, each ending in a zero, with one more zero at the end.

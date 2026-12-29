@@ -57,6 +57,8 @@ const context = {
   map: method(14, ['intptr', 'uint', 'uint', 'uint', 'void *']),
   unmap: method(15, ['intptr', 'uint'], 'void'),
   copyRegion: method(46, ['intptr', 'uint', 'uint', 'uint', 'uint', 'intptr', 'uint', 'void *'], 'void'),
+  clear: method(110, [], 'void'),
+  flush: method(111, [], 'void'),
 };
 const itemInterop = { forWindow: method(3, ['intptr', 'void *', OUT]), forMonitor: method(4, ['intptr', 'void *', OUT]) };
 const item = { size: method(7, ['void *']) };
@@ -255,6 +257,18 @@ const jobs = {
     open.get(id)?.close();
     open.delete(id);
   },
+  /** Give everything back; without anything to listen to, the thread then ends. */
+  finish() {
+    for (const capture of open.values()) capture.close();
+    open.clear();
+    if (gpu) {
+      call(gpu.context, context.clear);
+      call(gpu.context, context.flush); // Direct3D puts off letting go of things until then
+      for (const object of [gpu.wrapped, gpu.context, gpu.device]) drop(object);
+      gpu = null;
+    }
+    parentPort.close();
+  },
 };
 
 const MULTITHREADED = 1;
@@ -263,6 +277,7 @@ roInitialize(MULTITHREADED);
 parentPort.on('message', async ({ job, call: number, ...about }) => {
   try {
     const result = await jobs[job](about);
+    if (job === 'finish') return;
     parentPort.postMessage({ call: number, result }, result?.data ? [result.data.buffer] : []);
   } catch (err) {
     parentPort.postMessage({ call: number, error: err.message });

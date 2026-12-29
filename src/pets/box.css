@@ -38,8 +38,11 @@ canvas { image-rendering: pixelated; display: block; pointer-events: none; }
 .things .take { cursor: grab; }
 .things .best { box-shadow: inset 0 0 0 1px rgba(255, 157, 179, .75); }
 .close { width: 24px; height: 24px; }
-.clear { margin-top: 8px; padding: 7px 0; width: 100%; background: rgba(255, 255, 255, .07); }
-.clear:hover { background: rgba(255, 107, 96, .2); color: #ffaca5; }
+.clearing { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 8px; }
+.clearing[hidden] { display: none; }
+.clearing button { padding: 7px 0; background: rgba(255, 255, 255, .07); }
+.clearing button:hover { background: rgba(255, 107, 96, .2); color: #ffaca5; }
+.clearing button:disabled { opacity: .35; pointer-events: none; }
 .home:hover { background: rgba(255, 107, 96, .2); color: #ffaca5; }
 .needs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 2px; }
 .needs div { font-size: 11px; line-height: 14px; color: #a9b6b0; }

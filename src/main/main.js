@@ -7,6 +7,7 @@ import { Store } from './store.js';
 import { PRESENTER_TITLE, createPresenter } from './presenter.js';
 import { createPets } from './pets.js';
 import { screenshotFolder } from './files.js';
+import { createMemory } from './memory.js';
 import { createScreenshots } from './screenshots.js';
 import { createStartup } from './startup.js';
 import { ACTION_IDS, EDITOR_ONLY, TOOLS, WINDOWS_ONLY } from '../shared/actions.js';
@@ -33,12 +34,15 @@ let settingsWindow = null;
 let screenshots = null;
 let presenter = null;           // Windows only
 let pets = null;
+let memory = null;
 let startupBlocked = false;     // macOS has not allowed opening at sign-in
 let recording = false;          // the settings page is listening for a new shortcut
 let quitting = false;
 let quitConfirmed = false;       // the user agreed to lose unsaved screenshots
 let lastDrawnDisplay = null;    // undo goes to the screen last drawn on
 const overlays = new Map();     // display id -> BrowserWindow
+const inked = new Set();        // ids of the displays with drawings on them
+const asleep = new Map();       // display id -> timer: overlays with nothing to show, see restOverlays()
 const unavailable = new Set();  // actions whose global shortcut another app owns
 
 // hidden: by the user    covered: while one of our screenshot windows is in front
@@ -73,6 +77,7 @@ function broadcast() {
   send(toolbar, 'state', stateFor());
   send(settingsWindow, 'state', stateFor());
   for (const win of [...screenshots?.windows() ?? [], ...screenshots?.picker?.windows ?? []]) send(win, 'state', stateFor());
+  restOverlays();
   pets?.refresh();
 }
 
@@ -159,19 +164,48 @@ function createOverlay(display) {
   win.setIgnoreMouseEvents(true);
   win.on('focus', raiseAll);
   win.loadFile(path.join(src, 'overlay', 'index.html'));
-  win.once('ready-to-show', () => { win.showInactive(); raiseAll(); });
+  win.once('ready-to-show', () => { win.showInactive(); raiseAll(); restOverlays(); });
+}
+
+/**
+ * A see-through window as large as the screen costs a lot of graphics memory, also when there is
+ * nothing on it. So it sleeps until it is needed: hidden, and tiny, as hiding alone frees nothing.
+ * Waking up takes about ten milliseconds. (Not on macOS, where this has not been tested.)
+ */
+function restOverlays() {
+  if (isMac || quitting) return;
+  let woken = false;
+  for (const [id, win] of overlays) {
+    const needed = session.drawing || inked.has(id) || Boolean(presenter?.window);
+    if (needed && asleep.has(id)) {
+      clearTimeout(asleep.get(id));
+      asleep.delete(id);
+      const display = screen.getAllDisplays().find((d) => d.id === id);
+      if (display) { win.setBounds(display.bounds); win.setBounds(display.bounds); }
+      win.showInactive();
+      woken = true;
+    } else if (!needed && !asleep.has(id) && win.isVisible()) {
+      const after = (ms, step) => asleep.set(id, setTimeout(() => { if (!win.isDestroyed()) step(); }, ms));
+      after(1000, () => {
+        const { x, y } = win.getBounds();
+        win.setBounds({ x, y, width: 8, height: 8 });
+        after(400, () => { win.hide(); memory?.soon(); }); // once it has drawn itself that small
+      });
+    }
+  }
+  if (woken) raiseAll();
 }
 
 function syncOverlays() {
   const displays = screen.getAllDisplays();
   const present = new Set(displays.map((d) => d.id));
   for (const [id, win] of overlays) {
-    if (!present.has(id)) { overlays.delete(id); win.destroy(); }
+    if (!present.has(id)) { overlays.delete(id); inked.delete(id); clearTimeout(asleep.get(id)); asleep.delete(id); win.destroy(); }
   }
   for (const display of displays) {
     const win = overlays.get(display.id);
-    if (win) win.setBounds(display.bounds);
-    else createOverlay(display);
+    if (win && !asleep.has(display.id)) win.setBounds(display.bounds);
+    else if (!win) createOverlay(display);
   }
   if (session.drawing) applyDrawing();
   placeToolbar();
@@ -530,6 +564,12 @@ function listen() {
     if (!display || !session.drawing || !Number.isFinite(y)) return null;
     return screenshots.strip(display, y).catch(() => null);
   });
+  ipcMain.on('inked', (e, any) => {
+    const id = [...overlays].find(([, w]) => w === BrowserWindow.fromWebContents(e.sender))?.[0];
+    if (id === undefined) return;
+    if (any) inked.add(id); else inked.delete(id);
+    restOverlays();
+  });
   ipcMain.on('drew', (e) => {
     const win = BrowserWindow.fromWebContents(e.sender);
     lastDrawnDisplay = [...overlays].find(([, w]) => w === win)?.[0] ?? null;
@@ -615,9 +655,11 @@ if (!app.requestSingleInstanceLock()) {
       return;
     }
     quitting = true;
+    memory?.stop();
     screenshots?.dispose();
     pets?.dispose();
     presenter?.stop();
+    for (const timer of asleep.values()) clearTimeout(timer);
     // These refuse to be closed, which would otherwise cancel quitting.
     for (const win of overlays.values()) win.destroy();
     overlays.clear();
@@ -685,6 +727,10 @@ if (!app.requestSingleInstanceLock()) {
       mirror: (message) => presenter?.pets(message),
       changed() { if (!quitting) { broadcast(); refreshTray(); } },
     });
+    memory = createMemory({
+      window: () => toolbar,
+      busy: () => Boolean(session.drawing || pets.stage || presenter?.window || screenshots.recorder.active || screenshots.picker),
+    });
     readStartup();
     listen();
     registerShortcuts();
@@ -703,12 +749,13 @@ if (!app.requestSingleInstanceLock()) {
 
 /** For the smoke test. */
 export const internals = {
-  runAction, session, overlays,
+  runAction, session, overlays, asleep,
   get store() { return store; },
   get toolbar() { return toolbar; },
   get tooltip() { return tooltip; },
   get presenter() { return presenter; },
   get pets() { return pets; },
+  get memory() { return memory; },
   get screenshots() { return screenshots; },
   get settingsWindow() { return settingsWindow; },
   get unavailable() { return unavailable; },

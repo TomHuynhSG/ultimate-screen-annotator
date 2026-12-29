@@ -8,6 +8,7 @@ export const world = new World(); // for the tests
 let place = null;
 let asked = 0;     // number of the last thing the main process asked for
 let started = false; // something has been here
+let running = true;  // a next frame is on its way
 const told = {};   // what the main process knows already
 
 /** Send only what changed. */
@@ -29,6 +30,7 @@ pets.onPlace((next) => {
   if (!before || before.display !== next.display) world.arrive(next.area);
   else if (JSON.stringify(before.area) !== JSON.stringify(next.area)) world.setArea(next.area, { ride: before.shared && next.shared });
   if (!next.mirrored || !before?.mirrored) told.picture = null; // a new presentation window starts empty
+  if (!next.asleep && !running) { running = true; requestAnimationFrame(frame); }
 });
 pets.onCursor(({ x, y, overBar, laser }) => {
   world.setCursor({ x, y }, overBar);
@@ -45,6 +47,7 @@ pets.onDo(({ do: what, number, ...data }) => {
     case 'trick': world.trick(data.id); break;
     case 'home': world.sendHome(data.id); break;
     case 'clear': world.clear(); break;
+    case 'tidy': world.tidy(); break;
   }
 });
 
@@ -66,17 +69,19 @@ window.addEventListener('resize', fit);
 
 let drawn = null, last = performance.now();
 function frame(now) {
+  running = !place?.asleep; // nobody can see them: wait until they are told that they can
+  if (!running) return;
   requestAnimationFrame(frame);
   if (now - last < 13) return; // a fast screen: about sixty times a second is what everything is made for
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  if (!place || place.asleep) return;
+  if (!place) return;
   world.step(dt);
   tell('mouse', world.wantsMouse);
   document.body.classList.toggle('touchable', world.wantsMouse);
   document.body.classList.toggle('holding', Boolean(world.carry));
   tell('care', world.careInfo());
-  tell('roster', { out: world.pets.map((p) => p.id), carrying: Boolean(world.carry) });
+  tell('roster', { out: world.pets.map((p) => p.id), things: world.items.length > 0, carrying: Boolean(world.carry) });
 
   const picture = world.picture(), text = JSON.stringify(picture);
   if (text !== drawn) {

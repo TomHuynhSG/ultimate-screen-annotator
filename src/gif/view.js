@@ -31,10 +31,14 @@ window.addEventListener('keydown', (e) => {
   if (e.key.toLowerCase() === 'c' && (isMac ? e.metaKey : e.ctrlKey)) { e.preventDefault(); copy(); }
 });
 
-const { data, width, height, time, frames, bytes, unit, file, copied } = await gif.get();
-const picture = $('picture');
-picture.style.width = `${width / unit}px`; // as large as it was on the screen, if there is room
-picture.src = URL.createObjectURL(new Blob([data], { type: 'image/gif' }));
+/** Show it, without holding on to a second copy of the file. */
+async function show() {
+  const { data, ...about } = await gif.get(), picture = $('picture');
+  picture.style.width = `${about.width / about.unit}px`; // as large as it was on the screen, if there is room
+  picture.src = URL.createObjectURL(new Blob([data], { type: 'image/gif' }));
+  return about;
+}
+const { width, height, time, frames, bytes, file, copied } = await show();
 $('info').textContent = `${width} × ${height}  ·  ${(time / 1000).toFixed(1)} s  ·  ${sizeText(bytes)}`;
 $('info').title = `${frames} different pictures`;
 say(copied ? 'Saved and copied' : 'Saved');

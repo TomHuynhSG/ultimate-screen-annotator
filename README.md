@@ -27,6 +27,7 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 - **Share a link:** upload a screenshot to Imgur with one click, and its link is copied for you.
 - **Share one window in Teams, drawings included**, without sharing your whole screen (Windows).
 - **Whiteboard and blackboard** one key away.
+- **Light:** features you never use, such as the pets, take no processing power and next to no memory.
 - **Always ready:** it can open by itself when you sign in, and waits in the system tray or the macOS menu bar.
 - **Pixel pets** to keep everyone company in a break or before you start. They have a life of their own, for a minute or a whole hour: they start a band, love fireworks, and build a giant robot together, part by part.
 - **Private by design:** works offline, with no account and no tracking. Nothing leaves your computer unless you click **Upload to Imgur**.
@@ -48,6 +49,7 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 - **Reference**
   - [All shortcuts](#all-shortcuts)
   - [Settings](#settings)
+  - [Light on your computer](#light-on-your-computer)
 - **About the project**
   - [Development](#development)
   - [Contributing](#contributing)
@@ -56,6 +58,8 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
   - [Author](#author)
 
 ## What's new
+
+**1.16.0: lighter on your computer.** What you do not use now costs next to nothing, and what you close gives its memory back. On Windows the app needs about a third less memory while it waits. The pet box also has a new button, **Clear treats and toys**, which leaves the pets where they are. [How it stays light](#light-on-your-computer)
 
 **1.15.2: right colours on HDR monitors (Windows).** With HDR turned on, a browser showing anything HDR, such as some YouTube videos, came out much too bright, with light parts turned white. Screenshots, GIFs and the presentation window now have the right colours. [More about HDR](#hdr-monitors)
 
@@ -337,7 +341,7 @@ Small companions for the quiet minutes: a coffee break, people joining a call, o
 
 - **They have needs and a character.** Food, energy, fun and cuddles run down, and that decides what a pet wants. It naps, reads, digs for treasure, chases butterflies, grows flowers, sings and much more.
 - **Play with them.** Stroke a pet by moving the mouse over it, click to poke it, or drag it to carry and throw it. Wiggle the mouse near the ground and they hunt it. Hold a treat out of reach for too long and they sulk.
-- **Clear all pets** is in the pet box and in the tray menu.
+- **Clear treats and toys** in the pet box takes those away and leaves the pets. **Clear all pets** clears everything; it is also in the tray menu.
 
 ### While you are busy
 
@@ -586,6 +590,17 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 | **Pets** | |
 | ![Pets page: shortcuts, a preview, size, names and character](docs/images/settings-pets.png) | ![Pets page, further down: things happen by themselves, keep the screen on, the care bar, thoughts and who sees them](docs/images/settings-pets-alone.png) |
 
+## Light on your computer
+
+The app is made to wait in the background all day.
+
+- **Nothing runs while you are not using it.** The pets, the screenshot editor, the GIF recorder, the presentation window and Settings are only loaded when you open them.
+- **Closing gives memory back.** A few seconds after you close something big, or clear the pets, the app returns the graphics memory it used. With every pet and a pile of toys out, it goes back to about where it was before.
+- **An empty screen costs less** (Windows). With nothing drawn, the see-through layer that you draw on goes to sleep. It wakes up in about a hundredth of a second when you pick a tool.
+- **HDR screenshots** (Windows) need a helper that uses a lot of memory. It stops ten seconds after the last picture.
+
+On a 5120 x 1440 monitor, the waiting app went from about 307 MB in total to 212 MB. On a smaller screen it needs less, and saves less.
+
 ## Development
 
 Built with [Electron](https://www.electronjs.org), plus [Koffi](https://koffi.dev) to follow other windows and capture HDR monitors on Windows. Emoji names come from [emojilib](https://github.com/muan/emojilib) and [unicode-emoji-json](https://github.com/muan/unicode-emoji-json). Needs [Node.js](https://nodejs.org) 22.12 or later.
@@ -608,7 +623,7 @@ No Mac to build on? Run the **Build** workflow from the [Actions tab](https://gi
 
 | Folder | Contents |
 |---|---|
-| `src/main` | Windows, system-wide shortcuts, tray, saved settings, screen capture (`hdr.js` and `hdr-worker.js` for HDR monitors) |
+| `src/main` | Windows, system-wide shortcuts, tray, saved settings, screen capture (`hdr.js` and `hdr-worker.js` for HDR monitors), giving memory back (`memory.js`) |
 | `src/overlay` | The drawing engine, also used by the editor: `surface.js` (input and rendering), `scene.js` (history, fading, geometry), `draw.js` (shapes, blur), `textline.js` (finding lines of text) |
 | `src/editor` | The screenshot editor |
 | `src/gif` | Recording a GIF: the recording bar, the worker that takes the pictures, and the result. `src/shared/gif.js` writes the file |

@@ -93,6 +93,19 @@ const windowTarget = (window) => target(({ monitorOf }) => ({ monitor: monitorOf
 
 let thread = null; // { worker, waiting: call number -> { resolve, reject, timer } }
 let count = 0;
+let followers = 0; // who keeps taking pictures
+let idle = 0;      // timer
+const IDLE = 10_000;
+
+/** With nobody using it the thread ends, as it holds on to hundreds of megabytes. The next picture starts a new one. */
+function rest() {
+  clearTimeout(idle);
+  idle = setTimeout(() => {
+    if (!thread || followers || thread.waiting.size) return;
+    thread.worker.postMessage({ job: 'finish' }); // it has things to give back first
+    thread = null;
+  }, IDLE);
+}
 
 function start() {
   const worker = new Worker(new URL('./hdr-worker.js', import.meta.url));
@@ -103,6 +116,7 @@ function start() {
     mine.waiting.delete(number);
     clearTimeout(call.timer);
     use(call);
+    rest();
   };
   const stopped = (err) => {
     if (thread === mine) thread = null; // the next picture starts a new one
@@ -144,9 +158,16 @@ export const captureHdrWindow = (window) => picture(windowTarget(window));
 async function follow(from, options) {
   if (!from) return null;
   const id = ++count;
-  const close = () => { run('close', { id }).catch(() => {}); };
+  let counted = false;
+  const close = () => {
+    if (counted) followers--;
+    counted = false;
+    run('close', { id }).catch(() => {});
+  };
   try {
     await run('open', { id, target: { ...from, cursor: true } });
+    followers++;
+    counted = true;
     let first = true;
     return {
       next() {
@@ -176,3 +197,6 @@ export function hdrStateOf(window) {
   const from = windowTarget(window);
   return from ? `${from.monitor} ${from.white}` : 'ordinary';
 }
+
+/** For the tests: the capturing thread is there. */
+export const hdrThreadRuns = () => Boolean(thread);

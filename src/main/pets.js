@@ -24,6 +24,7 @@ export function createPets(host) {
   let care = null;     // the pet the mouse is near
   let dragging = false; // something is being dragged out of the bar: it must not close now
   let out = [];        // who is on the screen
+  let things = false;  // there are treats or toys too
   let carrying = false;
   let hiddenForShot = false;
   let awake = null;    // what keeps the screen on
@@ -80,7 +81,7 @@ export function createPets(host) {
     stayAwake();
     if (!was.win.isDestroyed()) was.win.destroy();
     out = [];
-    carrying = false;
+    things = carrying = false;
     care = null;
     host.mirror(null);
     showBar();
@@ -161,7 +162,7 @@ export function createPets(host) {
       bar.win.webContents.on('render-process-gone', () => { bar?.win.destroy(); bar = null; dragging = false; boxOpen = false; });
     }
     bar.win.setContentProtection(host.hideFromCapture());
-    const look = { mode, out, care: mode === 'care' ? care : null, names: host.settings().names };
+    const look = { mode, out, things, care: mode === 'care' ? care : null, names: host.settings().names };
     if (bar.ready && !same(look, bar.look)) { bar.look = look; bar.win.webContents.send('pets:bar', look); } // it answers with its size
     else placeBar();
   }
@@ -218,10 +219,10 @@ export function createPets(host) {
   onStage('pets:mouse', (wanted) => stage.win.setIgnoreMouseEvents(!wanted));
   onStage('pets:care', (next) => { care = next; showBar(); });
   onStage('pets:roster', (next) => {
-    const changed = !same(out, next.out);
-    out = next.out;
-    carrying = next.carrying;
-    if (changed) { showBar(); host.changed(); }
+    const changed = !same(out, next.out), news = changed || things !== next.things;
+    ({ out, things, carrying } = next);
+    if (news) showBar();
+    if (changed) host.changed(); // the rest of the app only counts pets
   });
   onStage('pets:picture', (picture) => stage.place.mirrored && host.mirror({ display: stage.display.id, picture }));
   // Nobody left. Unless something was asked for that the stage had not heard of yet.
@@ -256,6 +257,7 @@ export function createPets(host) {
     else if (order === 'trick' && stage) ask('trick', { id });
     else if (order === 'home' && stage) ask('home', { id });
     else if (order === 'clear') clear();
+    else if (order === 'tidy' && stage) ask('tidy');
     else if (order === 'close') toggleBox(false);
   });
 

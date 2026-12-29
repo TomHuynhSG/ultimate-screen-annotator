@@ -1,6 +1,5 @@
 // Shows the chosen window as live video and repeats the drawings on top.
 import { drawLaser, drawObject } from '../overlay/draw.js';
-import { paint as paintPets } from '../pets/paint.js';
 
 const { present, pets: petsApi } = window.annotator;
 const $ = (id) => document.getElementById(id);
@@ -10,6 +9,7 @@ const BOARDS = { white: '#ffffff', black: '#1d2421' }; // as in overlay.css
 let frame = null;          // { width, height, displays: [{ id, x, y, scale }] }
 const inks = new Map();    // display id -> what its overlay last sent
 let petPicture = null;     // { display, picture }, or null when there are none
+let paintPets = null;      // from pets/paint.js, once there are any
 let pageDirty = true, due = false;
 
 function redraw(all) {
@@ -56,6 +56,7 @@ function render() {
 }
 
 function renderPets() {
+  if (!paintPets) return;
   const ctx = pets.getContext('2d');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, pets.width, pets.height);
@@ -66,7 +67,11 @@ function renderPets() {
 }
 
 present.onFrame((next) => { frame = next; redraw(true); });
-petsApi.onMirror((next) => { petPicture = next; renderPets(); });
+petsApi.onMirror(async (next) => {
+  petPicture = next;
+  if (next && !paintPets) paintPets = (await import('../pets/paint.js')).paint;
+  renderPets();
+});
 present.onInk(({ display, ...ink }) => {
   const before = inks.get(display);
   // Finished drawings are only sent when they changed.
