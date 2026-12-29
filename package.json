@@ -20,7 +20,9 @@
     "test:pets": "electron test/pets.js",
     "icons": "electron scripts/make-icons.js",
     "dist:win": "electron-builder --win",
-    "dist:mac": "electron-builder --mac"
+    "dist:mac": "electron-builder --mac",
+    "predist:mac:signed": "security find-identity -v -p codesigning | grep 'Developer ID Application: Nguyen Minh Thong Huynh' || (echo 'No Developer ID Application certificate in the keychain.' && exit 1)",
+    "dist:mac:signed": "electron-builder --mac -c.mac.identity=\"Nguyen Minh Thong Huynh\" -c.mac.hardenedRuntime=true -c.forceCodeSigning=true"
   },
   "build": {
     "appId": "com.ultimatescreenannotator.app",
