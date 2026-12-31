@@ -25,7 +25,8 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 - **Quick to reach:** every tool has a shortcut, and you can change all of them.
 - **The mouse is one key away:** click and scroll in your app, then go on drawing. Everything stays where it is.
 - **Cleans up after itself:** drawings can fade away after a few seconds.
-- **Screenshots** of an area, a window or the whole screen, copied automatically and ready to annotate, blur, black out or decorate with emoji. Move, copy and paste what you have drawn. Put it on a wallpaper with one click. Add more pictures to compare them side by side.
+- **A toolbar that keeps out of the way:** minimise it to one button, resize it, make it see-through, and keep only the buttons you use.
+- **Screenshots** of an area, the whole screen or a window that you point at, copied automatically and ready to annotate, blur, black out or decorate with emoji. Move, copy and paste what you have drawn. Put it on a wallpaper with one click. Add more pictures to compare them side by side.
 - **Record an area as a video**, with the sound of your computer (Windows), your microphone, both or neither, or as a **GIF**, to show how something is done.
 - **Share a link:** upload a screenshot to Imgur with one click, and its link is copied for you.
 - **Share one window in Teams, drawings included**, without sharing your whole screen (Windows).
@@ -45,7 +46,7 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
   - [Run at startup](#run-at-startup)
 - **Using it**
   - [Drawing on the screen](#drawing-on-the-screen): tools, shapes, text, changing a drawing, emoji, pictures, highlighter, auto-fade, boards, toolbar
-  - [Screenshots](#screenshots): the editor, comparing pictures, copying, Imgur
+  - [Screenshots](#screenshots): a window with one click, the editor, framing, comparing pictures, copying, Imgur
   - [Recording a video](#recording-a-video): with the sound of your computer, your voice, or neither
   - [Recording a GIF](#recording-a-gif)
   - [Presenting in Microsoft Teams](#presenting-in-microsoft-teams)
@@ -65,11 +66,15 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 
 **1.21.0: record your voice in videos.** Turn on **Microphone** before you drag over the area, by itself or together with the sound of your computer. A small level shows that it hears you, and a click mutes it for a while. [Recording a video](#recording-a-video)
 
+![A red outline around the recorded area, and the recording bar with the time, the file size, a speaker, a microphone with its level, Stop and Discard](docs/images/video-bar.png)
+
 **1.20.0: click a window to capture it, and a toolbar you can minimise.**
 
-**Point at a window.** On Windows, press **Alt+Shift+2** and the window under your mouse lights up. Click to capture all of it, also the parts behind other windows. Prefer the list with pictures? Choose it in **Settings > Screenshots**. [Screenshots](#screenshots)
+**Point at a window.** On Windows, press **Alt+Shift+2** and the window under your mouse lights up. Click to capture all of it, also the parts behind other windows. Prefer the list with pictures? Choose it in **Settings > Screenshots**. [Capturing a window](#capturing-a-window)
 
-**Out of the way.** The small **–** next to the handle of the toolbar shrinks it to one button. Click that button, or double-click the icon in the system tray on Windows, to get the whole toolbar back. [Toolbar](#toolbar)
+![A window lit up with a green outline and its name in the middle, while everything around it is darker](docs/images/window-point.png)
+
+**Out of the way.** The small **–** next to the handle of the toolbar shrinks it to one button. Click that button, or double-click the icon in the system tray on Windows, or start the app again, to get the whole toolbar back. [Toolbar](#toolbar)
 
 **1.19.0: four times as many shapes, and Select at the top.** All of it works both while you draw on the screen and in the screenshot editor.
 
@@ -83,7 +88,7 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 
 **1.18.1: Save as remembers your folder.** In the screenshot editor, **Save as…** opens in the folder you last chose there. To start in your usual folder instead, turn this off in **Settings > Screenshots**. [The editor](#the-editor)
 
-**1.18.0: a library of shapes, real text boxes, and drawings you can change.**
+**1.18.0: a library of shapes, real text boxes, and drawings you can change.** It brought the first 156 shapes, and the bar above a selected drawing with its colour, thickness, dashes and fill. In the screenshot editor, the thickness is on the bar at the top.
 
 **Real text boxes.** Drag with the text tool to draw a box, and your text stays within its width. Double-click any text to go on typing. The bar above it has fonts, size, bold, italic, underline, strikethrough, alignment and colour. [Text](#text)
 
@@ -91,7 +96,7 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 
 **See-through bars.** Choose how transparent the toolbar and the bars above your drawings are, in **Settings > Toolbar**. A bar turns solid while you point at it. [Toolbar](#toolbar)
 
-**1.17.0: record videos with sound, frame your screenshots, and more to draw with.** Record an area as an [MP4 video](#recording-a-video), with or without the sound of your computer. Put a screenshot on a [wallpaper](#framing-a-screenshot) in the style of a Mac or of Windows. Use [emoji](#emoji), [pictures](#pictures) and six kinds of [arrows](#tools) on the screen. Press **O** to [use the mouse](#toolbar) while your drawings stay.
+**1.17.0: record videos with sound, frame your screenshots, and more to draw with.** Record an area as an [MP4 video](#recording-a-video), with or without the sound of your computer. Put a screenshot on a [wallpaper](#framing-a-screenshot) in the style of a Mac or of Windows. Use [emoji](#emoji), [pictures](#pictures) and six kinds of [arrows](#tools) on the screen. Press **O** to [use the mouse](#toolbar) while your drawings stay. In the screenshot editor, [move, copy and paste](#moving-and-copying-drawings) what you have drawn. Settings has a **Changelog** page.
 
 **1.16.0: lighter on your computer.** What you do not use now costs next to nothing, and what you close gives its memory back. On Windows the app needs about a third less memory while it waits. The pet box also has a new button, **Clear treats and toys**, which leaves the pets where they are. [How it stays light](#light-on-your-computer)
 
@@ -129,7 +134,7 @@ Get the latest version from the [Releases page](https://github.com/TomHuynhSG/ul
 
 **Windows 10 or 11:** run `Ultimate-Screen-Annotator-Setup-<version>.exe`, or use the `Portable` version, which needs no installation. The app is not signed with a paid certificate, so Windows warns you the first time: choose **More info**, then **Run anyway**.
 
-**macOS 13 or later:** download the `arm64` `.dmg` for Apple silicon (M1 or later) or the `x64` one for Intel. Open it and drag the app to Applications. Try to open it once, then allow it in **System Settings > Privacy & Security > Open Anyway**. Screenshots and the text-fitting highlighter need the **Screen Recording** permission, which macOS asks for at your first screenshot. Reopen the app after allowing it.
+**macOS 13 or later:** download the `arm64` `.dmg` for Apple silicon (M1 or later) or the `x64` one for Intel. Open it and drag the app to Applications. Try to open it once, then allow it in **System Settings > Privacy & Security > Open Anyway**. Screenshots and the text-fitting highlighter need the **Screen Recording** permission, which macOS asks for at your first screenshot. Reopen the app after allowing it. If you turn on the microphone for a video, macOS asks for the **Microphone** permission too.
 
 > [!NOTE]
 > The macOS version is built from the same code. Drawing has been tested on a Mac with Apple silicon, but screenshots and recording have not yet. On macOS, videos can have your microphone, but not the sound of the computer. Reports are welcome.
@@ -144,9 +149,9 @@ Shortcuts below are the defaults, and every one can be changed. On macOS, **Ctrl
 
 To take a screenshot, press **Alt+Shift+1** and drag over an area. It is copied at once, and opens in an editor where you can draw on it.
 
-To record a video instead, press **Alt+Shift+5**, drag over an area, and press it again when you are done. **Alt+Shift+4** does the same for a moving GIF.
+To record a video instead, press **Alt+Shift+5**, drag over an area, and press it again when you are done. To talk along, turn on **Microphone** at the top of the screen before you drag. **Alt+Shift+4** does the same for a moving GIF.
 
-The app runs in the background. Its icon in the system tray (menu bar on macOS) has a menu with the main commands, Settings and Quit. On Windows, clicking the icon starts or stops drawing, and double-clicking it brings back a hidden or minimised toolbar.
+The app runs in the background. Its icon in the system tray (menu bar on macOS) has a menu with the main commands, Settings and Quit. On Windows, clicking the icon starts or stops drawing, and double-clicking it brings back a hidden or minimised toolbar. Starting the app again does the same.
 
 ### Run at startup
 
@@ -306,7 +311,7 @@ Turn it on with **F** while drawing (**Ctrl+Alt+F** from any app), and new drawi
 
 ### Toolbar
 
-![The toolbar at rest, with a green Draw button, and the full toolbar while drawing, with a tooltip showing the arrow tool and its keys](docs/images/toolbar.png)
+![The toolbar at rest, with a green Draw button, and the full toolbar while drawing, with a tooltip showing the arrow tool and its keys; below it the minimised toolbar, at rest and green while drawing](docs/images/toolbar.png)
 
 The floating toolbar has every tool, and shrinks to a few buttons when you are not drawing.
 
@@ -315,7 +320,7 @@ The floating toolbar has every tool, and shrinks to a few buttons when you are n
 - **Clear everything** with the bin, right after auto-fade. It is also there when you are not drawing.
 - **Point at any button** to see its name and shortcut.
 - **Move it** by the handle at its end.
-- **Minimise it** with the small **–** next to that handle. One small button stays, green while you draw; click it to get the whole toolbar back. Shortcuts keep working. To hide it completely, press **Ctrl+Alt+T**.
+- **Minimise it** with the small **–** next to that handle. One small button stays, green while you draw; click it to get the whole toolbar back. Double-clicking the icon in the system tray (Windows) or starting the app again does that too. Shortcuts keep working. To hide it completely, press **Ctrl+Alt+T**.
 - **Resize it** by dragging its bottom right corner, from 70% to 160%. Double-click the corner for normal size.
 - **See through it:** set **Transparency** in **Settings > Toolbar**, up to 80%. The bars above your drawings follow, also in the screenshot editor. Each one turns solid while you point at it.
 
@@ -340,6 +345,12 @@ It stays where you put it, at the size you chose, the next time you open the app
 | **The whole screen** that the mouse is on | Alt+Shift+3 |
 
 Area and whole-screen captures include your drawings. Window captures do not. The toolbar is never in the picture.
+
+### Capturing a window
+
+Press **Alt+Shift+2** and point at a window. It lights up and shows its name. Click to capture it, or press **Esc** to cancel.
+
+![A window lit up with a green outline and its name in the middle, while everything around it is darker](docs/images/window-point.png)
 
 A window is captured whole, also where other windows cover it. To choose from a list with pictures of your open windows instead, go to **Settings > Screenshots > Choosing a window**. On macOS you always choose from the list. Minimised windows cannot be captured.
 
@@ -449,7 +460,7 @@ Show how something is done instead of describing it, for as long as it takes.
 
 | Choose the frame rate and the sound, then drag over an area | Stop when you are done |
 |---|---|
-| ![Selecting part of a slide, with 15, 30 and 60 frames per second and a With sound button at the top](docs/images/video-pick.png) | ![A red outline around the recorded area, and a bar with the time, the file size, a speaker, Stop and Discard](docs/images/video-bar.png) |
+| ![Selecting part of a slide, with 15, 30 and 60 frames per second and buttons for Computer sound and Microphone at the top, both on](docs/images/video-pick.png) | ![A red outline around the recorded area, and a bar with the time, the file size, a speaker, a microphone with its level, Stop and Discard](docs/images/video-bar.png) |
 
 The video is saved as an MP4 file (H.264 and AAC) in your screenshots folder, and plays in browsers, PowerPoint, Teams and nearly everything else. With **Copy automatically** on, it is also copied as a file. It then opens in a window where you can play it, copy it, save it elsewhere or delete it. To drag it into another app, take hold of its size and length at the bottom left.
 
@@ -790,7 +801,7 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 | **Pets** | |
 | ![Pets page: shortcuts, a preview, size, names and character](docs/images/settings-pets.png) | ![Pets page, further down: things happen by themselves, keep the screen on, the care bar, thoughts and who sees them](docs/images/settings-pets-alone.png) |
 | **Changelog** | |
-| ![Changelog page: what is new and better in version 1.20.0, with older versions below](docs/images/settings-changelog.png) | |
+| ![Changelog page: what is new and better in version 1.21.0, with older versions below](docs/images/settings-changelog.png) | |
 
 ## Light on your computer
 
@@ -819,7 +830,7 @@ npm run dist:mac           # macOS .dmg, in dist/ (must be run on a Mac)
 
 `test:hdr` needs a monitor with HDR turned on. There, set `NO_HDR=1` to run the other app tests the way they work without HDR.
 
-The app tests open windows on your screen but ignore your mouse, `test:video` plays a very soft tone, and use throwaway settings and a stand-in clipboard.
+The app tests open windows on your screen but ignore your mouse, `test:video` plays a very soft tone and has a stand-in for the microphone, and use throwaway settings and a stand-in clipboard.
 
 No Mac to build on? Run the **Build** workflow from the [Actions tab](https://github.com/TomHuynhSG/ultimate-screen-annotator/actions). It produces both versions as downloads.
 
@@ -829,7 +840,7 @@ No Mac to build on? Run the **Build** workflow from the [Actions tab](https://gi
 | `src/overlay` | The drawing engine, also used by the editor: `surface.js` (input and rendering), `scene.js` (history, fading, geometry), `draw.js` (shapes, blur), `textline.js` (finding lines of text), `textbox.js` (typing), `selection.js` and `grips.js` (the selected drawing, its handles and its bar). `pictures.js` is for pictures on the screen |
 | `src/editor` | The screenshot editor |
 | `src/gif` | Recording: the recording bar and the result, for GIFs and videos, and the worker that takes the pictures of a GIF. `src/shared/gif.js` writes the file |
-| `src/video` | The worker that records a video: pictures and sound, packed by the system. `src/shared/mp4.js` writes the file |
+| `src/video` | The worker that records a video: pictures and sound, packed by the system. `mix.js` puts the microphone and the sound of the computer together. `src/shared/mp4.js` writes the file |
 | `src/emoji` | The list of emoji while drawing on the screen. `src/shared/emoji-panel.js` is the list itself, also used by the editor |
 | `src/shapes` | The library of shapes while drawing on the screen. `src/shared/shapes.js` has the shapes, and `src/shared/shape-panel.js` the list |
 | `src/picker` | Choosing an area or a window |
