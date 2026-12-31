@@ -10,6 +10,9 @@ export const CHANGELOG = [
       'Minimise the toolbar with the small button next to its handle. One button stays, green while you draw. Click it to get the whole toolbar back.',
       'Double-click the icon in the system tray (Windows) to bring back a toolbar that is hidden or minimised. Starting the app again does the same.',
     ],
+    fixed: [
+      'Pets: the buttons to clear treats, toys and pets could stop working after dragging something out of the pet box was interrupted.',
+    ],
   },
   {
     version: '1.19.0', date: '2026-12-29', title: 'Four times as many shapes, and Select at the top',
