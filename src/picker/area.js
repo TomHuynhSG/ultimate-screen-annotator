@@ -10,7 +10,7 @@ let start = null;
 let rect = null;
 
 if (RATES[purpose]) {
-  const rates = $('rates'), sound = $('sound');
+  const rates = $('rates'), sound = $('sound'), microphone = $('microphone');
   $('help').textContent = 'Drag over the area to record. Esc to cancel.';
   rates.innerHTML = `${RATES[purpose].map((fps) => `<button data-fps="${fps}">${fps}</button>`).join('')}<span>frames per second</span>`;
   rates.hidden = false;
@@ -20,11 +20,16 @@ if (RATES[purpose]) {
   });
   sound.hidden = purpose !== 'video' || isMac; // see recorder.js
   sound.addEventListener('click', () => updateSettings({ video: { sound: sound.getAttribute('aria-pressed') !== 'true' } }));
+  microphone.hidden = purpose !== 'video';
+  microphone.addEventListener('click', () => updateSettings({ video: { microphone: microphone.getAttribute('aria-pressed') !== 'true' } }));
   onState(({ settings }) => {
-    const { sound: on } = settings.video;
+    const { sound: on, microphone: voice } = settings.video;
     sound.setAttribute('aria-pressed', on);
-    sound.innerHTML = `${on ? ICONS.sound : ICONS.muted}<span>${on ? 'With sound' : 'No sound'}</span>`;
-    sound.title = on ? 'Records what your computer plays. Click to record without sound.' : 'Click to record what your computer plays.';
+    sound.innerHTML = `${on ? ICONS.sound : ICONS.muted}<span>Computer sound</span>`;
+    sound.title = on ? 'Records what your computer plays. Click to leave it out.' : 'Click to record what your computer plays.';
+    microphone.setAttribute('aria-pressed', voice);
+    microphone.innerHTML = `${voice ? ICONS.microphone : ICONS.microphoneOff}<span>Microphone</span>`;
+    microphone.title = voice ? 'Records your voice. Click to leave it out.' : 'Click to record your voice.';
     for (const b of rates.querySelectorAll('button')) b.setAttribute('aria-pressed', Number(b.dataset.fps) === settings[purpose].fps);
   });
   ready();
@@ -58,7 +63,7 @@ function reset() {
 
 window.addEventListener('pointerdown', (e) => {
   if (e.button === 2) { picker.cancel(); return; }
-  if (e.button !== 0 || e.target.closest('#rates, #sound')) return;
+  if (e.button !== 0 || e.target.closest('#rates, #sound, #microphone')) return;
   document.documentElement.setPointerCapture(e.pointerId);
   start = { x: e.clientX, y: e.clientY };
   box.hidden = false;

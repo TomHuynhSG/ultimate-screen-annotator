@@ -26,7 +26,7 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 - **The mouse is one key away:** click and scroll in your app, then go on drawing. Everything stays where it is.
 - **Cleans up after itself:** drawings can fade away after a few seconds.
 - **Screenshots** of an area, a window or the whole screen, copied automatically and ready to annotate, blur, black out or decorate with emoji. Move, copy and paste what you have drawn. Put it on a wallpaper with one click. Add more pictures to compare them side by side.
-- **Record an area as a video**, with or without the sound of your computer (sound on Windows), or as a **GIF**, to show how something is done.
+- **Record an area as a video**, with the sound of your computer (Windows), your microphone, both or neither, or as a **GIF**, to show how something is done.
 - **Share a link:** upload a screenshot to Imgur with one click, and its link is copied for you.
 - **Share one window in Teams, drawings included**, without sharing your whole screen (Windows).
 - **Whiteboard and blackboard** one key away.
@@ -46,7 +46,7 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 - **Using it**
   - [Drawing on the screen](#drawing-on-the-screen): tools, shapes, text, changing a drawing, emoji, pictures, highlighter, auto-fade, boards, toolbar
   - [Screenshots](#screenshots): the editor, comparing pictures, copying, Imgur
-  - [Recording a video](#recording-a-video): with or without sound
+  - [Recording a video](#recording-a-video): with the sound of your computer, your voice, or neither
   - [Recording a GIF](#recording-a-gif)
   - [Presenting in Microsoft Teams](#presenting-in-microsoft-teams)
   - [Pets](#pets): needs, games, big projects, who is who, treats and toys
@@ -62,6 +62,8 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
   - [Author](#author)
 
 ## What's new
+
+**1.21.0: record your voice in videos.** Turn on **Microphone** before you drag over the area, by itself or together with the sound of your computer. A small level shows that it hears you, and a click mutes it for a while. [Recording a video](#recording-a-video)
 
 **1.20.0: click a window to capture it, and a toolbar you can minimise.**
 
@@ -130,7 +132,7 @@ Get the latest version from the [Releases page](https://github.com/TomHuynhSG/ul
 **macOS 13 or later:** download the `arm64` `.dmg` for Apple silicon (M1 or later) or the `x64` one for Intel. Open it and drag the app to Applications. Try to open it once, then allow it in **System Settings > Privacy & Security > Open Anyway**. Screenshots and the text-fitting highlighter need the **Screen Recording** permission, which macOS asks for at your first screenshot. Reopen the app after allowing it.
 
 > [!NOTE]
-> The macOS version is built from the same code. Drawing has been tested on a Mac with Apple silicon, but screenshots and recording have not yet. Videos have no sound on macOS. Reports are welcome.
+> The macOS version is built from the same code. Drawing has been tested on a Mac with Apple silicon, but screenshots and recording have not yet. On macOS, videos can have your microphone, but not the sound of the computer. Reports are welcome.
 
 ## Quick start
 
@@ -441,8 +443,8 @@ The first time, you are asked for a Client ID, which Imgur gives to each app or 
 Show how something is done instead of describing it, for as long as it takes.
 
 1. Press **Alt+Shift+5**, or click the camera on the toolbar.
-2. At the top of the screen, choose the **frames per second** (15, 30 or 60) and **With sound** or **No sound**. Your choices are remembered.
-3. **Drag over the area.** Recording starts straight away. A red outline shows the area, and a small bar shows the time, the size of the file so far and whether sound is recorded.
+2. At the top of the screen, choose the **frames per second** (15, 30 or 60) and turn **Computer sound** and **Microphone** on or off. Green is on. Your choices are remembered.
+3. **Drag over the area.** Recording starts straight away. A red outline shows the area, and a small bar shows the time, the size of the file so far and what sound is recorded.
 4. Press **Alt+Shift+5** again, or click **Stop**. **Discard** throws the recording away.
 
 | Choose the frame rate and the sound, then drag over an area | Stop when you are done |
@@ -453,7 +455,8 @@ The video is saved as an MP4 file (H.264 and AAC) in your screenshots folder, an
 
 ![The finished video in a player, with its size and length, and buttons to delete it, show the file, save it elsewhere or copy it](docs/images/video-result.png)
 
-- **Sound** is everything your computer plays, such as a video or a call. It is **not your microphone**. Recording sound works on Windows only.
+- **Computer sound** is everything your computer plays, such as a video or a call. This works on Windows only.
+- **Microphone** is your voice, from the microphone your system uses by default. It is off until you turn it on. While recording, the microphone in the bar fills with green when it hears you; click it to mute yourself, and again to go on. If it is orange, your voice is not recorded: point at it to see why. You can record both together.
 - Plug in your headphones or choose other speakers before you start, not while recording.
 - You can draw while recording, also on the whiteboard. Your drawings, the mouse pointer and pets are in the video; the toolbar, the outline and the recording bar are not. Recent macOS versions may show them anyway.
 - The screen stays on while you record. A recording stops and saves itself after 3 hours.
@@ -765,7 +768,7 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 |---|---|
 | Shortcuts | Click a shortcut and press the new keys. If the keys were in use, you are told what lost them. Keys that another app already uses turn red. |
 | Auto-fade | On or off, delay, fade length, waiting until you pause, fading on boards |
-| Screenshots | Their shortcuts, choosing a window by clicking it or from a list, automatic copying, framing every screenshot, the folder to save in, whether **Save as** remembers its last folder, the frame rate of GIFs and videos, recording sound, and your Imgur Client ID |
+| Screenshots | Their shortcuts, choosing a window by clicking it or from a list, automatic copying, framing every screenshot, the folder to save in, whether **Save as** remembers its last folder, the frame rate of GIFs and videos, recording the sound of the computer and your microphone, and your Imgur Client ID |
 | Pens and colours | Fitting the highlighter to text, the styles of numbered markers and arrows, and the 8 colours |
 | Display | Which buttons both toolbars have, and in what order |
 | Toolbar | Show, shrink, size, transparency, layout, and hiding it from screen shares |

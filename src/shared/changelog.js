@@ -4,6 +4,14 @@
 
 export const CHANGELOG = [
   {
+    version: '1.21.0', date: '2026-12-31', title: 'Record your voice in videos',
+    added: [
+      'Videos can have your voice: turn on Microphone at the top of the screen before you drag over the area. Use it by itself, or together with the sound of your computer (Windows). It is off until you turn it on, and your choice is remembered.',
+      'While recording, the microphone in the small bar fills with green when it hears you. Click it to mute yourself, and again to go on.',
+      'If your microphone cannot be used, the recording goes on without it. The microphone in the bar turns orange, and says why when you point at it.',
+    ],
+  },
+  {
     version: '1.20.0', date: '2026-12-31', title: 'Click a window to capture it, and a toolbar you can minimise',
     added: [
       'Screenshot a window by pointing at it (Windows): the window under your mouse lights up, and a click captures all of it, also the parts behind other windows. To choose from a list as before, go to Settings > Screenshots.',

@@ -1226,9 +1226,9 @@ test('recording settings', () => {
   assert.deepEqual(clean({ fps: '30' }), { fps: 30 }, 'as a menu sends it');
   assert.deepEqual(clean({ fps: 1000 }), { fps: 15 });
   const video = (raw) => sanitizeSettings({ video: raw }, false).video;
-  assert.deepEqual(video(undefined), { fps: 30, sound: true });
-  assert.deepEqual(video({ fps: '60', sound: false }), { fps: 60, sound: false });
-  assert.deepEqual(video({ fps: 7, sound: 'no' }), { fps: 30, sound: true });
+  assert.deepEqual(video(undefined), { fps: 30, sound: true, microphone: false });
+  assert.deepEqual(video({ fps: '60', sound: false, microphone: true }), { fps: 60, sound: false, microphone: true });
+  assert.deepEqual(video({ fps: 7, sound: 'no', microphone: 'yes' }), { fps: 30, sound: true, microphone: false });
 });
 
 /** The boxes in an MP4 file, by path, such as 'moov/trak/mdia'; each a list of { at, body }. */

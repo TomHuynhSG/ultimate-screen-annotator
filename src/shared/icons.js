@@ -56,6 +56,8 @@ export const ICONS = {
   videoArea: svg('<rect x="2.500" y="5" width="10.500" height="10" rx="1.500"/><path d="M13 9l4.500-2.500v7L13 11z" fill="currentColor"/>'),
   sound: svg('<path d="M3 8v4h2.500L9.500 15.500v-11L5.500 8z" fill="currentColor"/><path d="M12.500 7.500a3.500 3.500 0 010 5M14.700 5.300a6.600 6.600 0 010 9.400"/>'),
   muted: svg('<path d="M3 8v4h2.500L9.500 15.500v-11L5.500 8z" fill="currentColor"/><path d="M12.500 8l4 4M16.500 8l-4 4"/>'),
+  microphone: svg('<rect x="7.500" y="2.500" width="5" height="9" rx="2.500" fill="currentColor"/><path d="M4.500 9.500a5.500 5.500 0 0011 0M10 15v2.500M7 17.500h6"/>'),
+  microphoneOff: svg('<rect x="7.500" y="2.500" width="5" height="9" rx="2.500"/><path d="M4.500 9.500a5.500 5.500 0 0011 0M10 15v2.500M7 17.500h6M3 3l14 14"/>'),
   fade: svg('<circle cx="10" cy="10.500" r="6.500"/><path d="M10 7v3.500l2.300 1.500M8 2.500h4"/>'),
   settings: svg('<path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/>'),
   pets: svg('<path d="M10 9.500c-2.300 0-4.500 2.400-4.500 4.500 0 1.500 1 2.300 2.300 2.300.9 0 1.400-.5 2.200-.5s1.300.5 2.200.5c1.300 0 2.300-.8 2.300-2.300 0-2.100-2.200-4.500-4.500-4.500z" fill="currentColor"/><path d="M3.700 9.300v.4M7.600 5.300v.5M12.400 5.300v.5M16.300 9.300v.4" stroke-width="3"/>'),

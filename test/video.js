@@ -1,5 +1,5 @@
 // Recording a video. Records only our own whiteboard, and plays a very soft tone.
-import { BrowserWindow, screen } from 'electron';
+import { BrowserWindow, screen, session } from 'electron';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,8 +15,28 @@ const WHITE = [255, 255, 255], RED = [229, 50, 45];
 const AREA = { x: 300, y: 250, width: 401, height: 201 };
 const windows = process.platform === 'win32';
 
+/** Stand-in for the microphone, so tests never listen to the real one: a tone of 440 Hz, or no microphone at all. */
+let standIn = null;
+function microphoneIs(there) {
+  const file = path.join(profile, `microphone-${there}.cjs`);
+  fs.writeFileSync(file, `require('electron').contextBridge.executeInMainWorld({ args: [${there}], func: (there) => {
+    const { mediaDevices } = navigator, real = mediaDevices.getUserMedia.bind(mediaDevices);
+    mediaDevices.getUserMedia = async (wanted) => {
+      if (wanted.video || !wanted.audio) return real(wanted);
+      if (!there) throw new DOMException('Requested device not found', 'NotFoundError');
+      const audio = new AudioContext({ sinkId: { type: 'none' } }), out = audio.createMediaStreamDestination();
+      const tone = new OscillatorNode(audio, { frequency: 440 }), soft = new GainNode(audio, { gain: 0.1 });
+      tone.connect(soft).connect(out);
+      tone.start();
+      await audio.resume();
+      return out.stream;
+    };
+  } });`);
+  if (standIn) session.defaultSession.unregisterPreloadScript(standIn);
+  standIn = session.defaultSession.registerPreloadScript({ type: 'frame', filePath: file });
+}
 let player = null, kept = 0;
-/** What Chromium makes of the file: size, length, pixels at some moments [[seconds, x, y]], and how loud each 10 ms is. */
+/** What Chromium makes of the file: size, length, pixels at some moments [[seconds, x, y]], how loud each 10 ms is, and the tones of the computer and the microphone in it. */
 async function played(file, points = []) {
   if (process.env.SHOTS) fs.copyFileSync(file, path.join(process.env.SHOTS, `video-${++kept}.mp4`)); // to look at
   if (!player) {
@@ -43,23 +63,25 @@ async function played(file, points = []) {
       for (ctx.drawImage(video, 0, 0); !ctx.getImageData(0, 0, 1, 1).data[3]; ctx.drawImage(video, 0, 0)) await new Promise((ok) => setTimeout(ok, 20));
       pixels.push([...ctx.getImageData(Math.round(x * width), Math.round(y * height), 1, 1).data].slice(0, 3));
     }
-    let loud = null, tone = null; // how loud each hundredth of a second is, and the tone of 880 Hz around it
+    let loud = null, tone = null, voice = null; // how loud each hundredth of a second is, and the tones of 880 and 440 Hz around it
     try {
       const sound = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(bytes.slice(0)), one = sound.getChannelData(0);
       loud = Array.from({ length: Math.floor(one.length / 480) }, (_, i) => Math.max(...one.subarray(i * 480, i * 480 + 480).map(Math.abs)));
-      tone = loud.map((_, i) => {
+      const strength = (pitch) => loud.map((_, i) => {
         const part = one.subarray(Math.max(0, i * 480 - 960), i * 480 + 1440); // 50 ms: other notes hardly count
         let re = 0, im = 0;
-        part.forEach((v, j) => { const w = 2 * Math.PI * 880 * j / 48000; re += v * Math.cos(w); im += v * Math.sin(w); });
+        part.forEach((v, j) => { const w = 2 * Math.PI * pitch * j / 48000; re += v * Math.cos(w); im += v * Math.sin(w); });
         return Math.hypot(re, im) * 2 / part.length;
       });
+      tone = strength(880);
+      voice = strength(440);
     } catch { /* no sound in it */ }
-    return { width, height, duration, pixels, loud, tone };
+    return { width, height, duration, pixels, loud, tone, voice };
   })()`);
 }
 
 let display, overlay;
-async function begin({ x, y, width, height } = AREA, { fps = 30, sound = false, first = false } = {}) {
+async function begin({ x, y, width, height } = AREA, { fps = 30, sound = false, microphone = false, first = false } = {}) {
   for (const w of rec().viewers()) w.destroy(); // of a step that failed
   it.runAction('videoArea');
   const pick = await until(() => it.screenshots.picker?.windows.find((w) => w.isVisible()), 'the area picker');
@@ -68,7 +90,8 @@ async function begin({ x, y, width, height } = AREA, { fps = 30, sound = false, 
   if (first) await shot(pick, 'video-picker');
   if (it.store.data.video.fps !== fps) await press(`[data-fps="${fps}"]`);
   if (windows && it.store.data.video.sound !== sound) await press('#sound');
-  await until(() => it.store.data.video.fps === fps && (!windows || it.store.data.video.sound === sound), 'the choices');
+  if (it.store.data.video.microphone !== microphone) await press('#microphone');
+  await until(() => it.store.data.video.fps === fps && (!windows || it.store.data.video.sound === sound) && it.store.data.video.microphone === microphone, 'the choices');
   assert.ok(it.screenshots.picker, 'choosing does not select an area');
   await drag(pick, [x, y], [x + 50, y + 50], [x + width, y + height]).catch(() => {});
   await until(() => rec().bar?.isVisible(), 'the recording bar');
@@ -154,6 +177,68 @@ step('sound is recorded, in step with the picture', { skip: !windows }, async ()
   assert.ok(Math.abs(loud.length / 100 - duration) < 0.1, 'as long as the pictures');
   assert.equal(await say(win), 'Saved');
   await close(win);
+});
+
+for (const sound of windows ? [false, true] : [false]) {
+  step(`the microphone is recorded ${sound ? 'together with' : 'without'} the sound of the computer, and can be muted`, async () => {
+    it.runAction('whiteboard');
+    await sleep(200);
+    microphoneIs(true);
+    await begin(AREA, { sound, microphone: true });
+    const began = Date.now(), bar = rec().bar;
+    const button = (what) => js(bar, `document.querySelector('#microphone').${what}`);
+    const silent = sound && await js(bar, `document.querySelector('#sound').classList.contains('problem')`);
+    assert.equal(await button('hidden'), false);
+    assert.equal(await button(`classList.contains('problem')`), false, await button('title'));
+    await until(() => button(`style.getPropertyValue('--level') > 0.1`), 'the level');
+    await shot(bar, `video-bar-microphone${sound ? '-sound' : ''}`);
+    assert.ok(await js(bar, `document.querySelector('#bar').getBoundingClientRect().width <= innerWidth`), 'the bar fits');
+    // The computer plays a soft tone all the time, also when that is not recorded.
+    await overlay.webContents.executeJavaScript(`(async () => {
+      const audio = new AudioContext(), tone = new OscillatorNode(audio, { frequency: 880 }), soft = new GainNode(audio, { gain: 0.02 });
+      await audio.resume();
+      tone.connect(soft).connect(audio.destination);
+      tone.start();
+      setTimeout(() => audio.close(), 4000);
+    })()`, true);
+    await sleep(1500);
+    await button('click()');
+    assert.match(await button('title'), /muted/);
+    const muted = (Date.now() - began) / 1000;
+    await sleep(1500);
+    it.runAction('videoArea');
+    const win = await finished(), { duration, loud, tone, voice } = await played(newest());
+    assert.ok(loud, 'there is a sound track');
+    const middle = (list, from, to) => list.slice(Math.round(from * 100), Math.round(to * 100)).sort((a, b) => a - b)[Math.round((to - from) * 50)];
+    const [on, off, computer] = [middle(voice, muted - 1, muted - 0.2), middle(voice, duration - 1, duration - 0.2), middle(tone, duration - 1, duration - 0.2)];
+    console.log(`   microphone ${on.toFixed(4)}, muted ${off.toFixed(4)}; computer ${computer.toFixed(4)}; ${duration.toFixed(2)} s, sound ${(loud.length / 100).toFixed(2)} s`);
+    assert.ok(on > 0.05, 'the microphone is heard');
+    assert.ok(off < on / 20, 'but not while muted');
+    if (sound && !silent) assert.ok(computer > 0.004, 'the computer is still heard'); else assert.ok(computer < 0.001, 'the computer is not heard');
+    assert.ok(Math.abs(loud.length / 100 - duration) < 0.1, 'as long as the pictures');
+    await close(win);
+  });
+}
+
+step('without a microphone the recording goes on, and says so', async () => {
+  microphoneIs(false);
+  try {
+    it.runAction('whiteboard');
+    await sleep(200);
+    await begin(AREA, { microphone: true });
+    assert.equal(await js(rec().bar, `document.querySelector('#microphone').classList.contains('problem')`), true);
+    assert.match(await js(rec().bar, `document.querySelector('#microphone').title`), /No microphone found/);
+    await shot(rec().bar, 'video-bar-no-microphone');
+    await sleep(300);
+    it.runAction('videoArea');
+    const win = await finished();
+    assert.match(await say(win), /without all of your voice/);
+    assert.ok((await played(newest())).duration > 0.3);
+    await close(win);
+  } finally {
+    session.defaultSession.unregisterPreloadScript(standIn);
+    standIn = null;
+  }
 });
 
 step('discarding leaves nothing, and a tiny area works', async () => {

@@ -10,7 +10,13 @@ i { width: 10px; height: 10px; border-radius: 50%; background: #ff5a52; animatio
 #sound.problem { color: #f3a27c; }
 #sound svg { width: 18px; height: 18px; }
 button { all: unset; box-sizing: border-box; padding: 9px 12px; border-radius: 8px; cursor: default; }
+#microphone { display: grid; margin: 0 -4px 0 -6px; padding: 6px; background: linear-gradient(to top, rgba(108, 199, 159, .55) calc(var(--level, 0) * 100%), transparent 0); }
+#microphone[hidden] { display: none; }
+#microphone svg { width: 18px; height: 18px; }
+#microphone.muted { color: #a9b6b0; }
+#microphone.problem { color: #f3a27c; opacity: 1; }
 button:hover { background: rgba(255, 255, 255, .1); }
+#microphone:hover:not(:disabled) { background-color: rgba(255, 255, 255, .1); }
 .primary { background: #6cc79f; color: #0e2119; }
 .primary:hover { background: #82d3b0; }
 button:disabled { opacity: .5; }

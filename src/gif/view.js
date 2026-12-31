@@ -53,12 +53,14 @@ async function show() {
   }
   return about;
 }
-const { width, height, time, bytes, file, copied, soundless, problem } = await show();
+const { width, height, time, bytes, file, copied, soundless, voiceless, problem } = await show();
 const seconds = Math.round(time / 1000);
 const length = seconds < 60 ? `${(time / 1000).toFixed(1)} s` : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} min`;
 $('info').textContent = `${width} × ${height}  ·  ${length}  ·  ${sizeText(bytes)}`;
 const saved = copied ? 'Saved and copied' : 'Saved';
 if (problem) say(`${saved}, but the recording stopped early. ${problem}`, true);
+else if (soundless && voiceless) say(`${saved}, but without all of the sound and your microphone`, true);
+else if (voiceless) say(`${saved}, but without all of your voice: the microphone was not available`, true);
 else if (soundless) say(`${saved}, but without all of the sound: the computer stopped giving it, or has none`, true);
 else say(saved);
 $('status').title = `${$('status').textContent}

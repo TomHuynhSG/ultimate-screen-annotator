@@ -1,7 +1,7 @@
 {
   "name": "ultimate-screen-annotator",
   "productName": "Ultimate Screen Annotator",
-  "version": "1.20.0",
+  "version": "1.21.0",
   "description": "Draw on your screen and annotate screenshots while you present, teach or explain.",
   "author": "Ultimate Screen Annotator",
   "license": "MIT",
@@ -66,8 +66,11 @@
       "category": "public.app-category.education",
       "identity": "-",
       "hardenedRuntime": false,
+      "entitlements": "assets/entitlements.mac.plist",
+      "entitlementsInherit": "assets/entitlements.mac.plist",
       "extendInfo": {
-        "LSUIElement": true
+        "LSUIElement": true,
+        "NSMicrophoneUsageDescription": "To record your voice in a video, if you turn the microphone on."
       },
       "target": [
         {

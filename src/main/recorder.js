@@ -1,7 +1,7 @@
 // Recording a part of the screen as a GIF or a video: the outline and small bar shown meanwhile,
 // and the window with the result. The pictures are taken and packed in src/gif/worker.js and
 // src/video/worker.js.
-import { BrowserWindow, dialog, ipcMain, nativeImage, powerSaveBlocker, shell } from 'electron';
+import { BrowserWindow, dialog, ipcMain, nativeImage, powerSaveBlocker, shell, systemPreferences } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -15,7 +15,7 @@ const KINDS = {
   video: { extension: 'mp4', name: 'MP4 video', limit: 3 * 3600_000 },
 };
 const EDGE = 3;         // thickness of the outline
-const BAR = { width: 330, height: 56 };
+const BAR = { width: 370, height: 56 };
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
 
 /** Under the recorded area, or above it, or else inside it. */
@@ -91,7 +91,7 @@ export function createRecorder(host) {
 
   /** `box` is the part of the display to record, in fractions of it; `kind` is 'gif' or 'video'. */
   function start({ display, source, box }, kind) {
-    const { fps, sound = false } = host.settings()[kind];
+    const { fps, sound = false, microphone = false } = host.settings()[kind];
     const file = kind === 'video' ? createFile(host.settings(), KINDS.video.extension) : null;
     const { bounds, workArea } = display;
     const x = Math.floor(bounds.x + box.x * bounds.width), y = Math.floor(bounds.y + box.y * bounds.height);
@@ -114,7 +114,7 @@ export function createRecorder(host) {
     bar.webContents.on('render-process-gone', () => { if (now?.bar === bar) fail('The recording stopped unexpectedly.'); });
     now = {
       kind,
-      job: { kind, source, box, fps, sound: sound && process.platform === 'win32', limit: KINDS[kind].limit },
+      job: { kind, source, box, fps, sound: sound && process.platform === 'win32', microphone, limit: KINDS[kind].limit },
       display,
       bar,
       outline,
@@ -233,7 +233,11 @@ export function createRecorder(host) {
 
   ipcMain.handle('gif:job', async (e) => {
     if (!isBar(e)) return null;
-    const mine = now, hdr = await recordHdr(mine.display, mine.job.box);
+    const mine = now;
+    // macOS asks only once. If the answer is no, the bar says that there is no microphone.
+    if (mine.job.microphone && process.platform === 'darwin') await systemPreferences.askForMediaAccess('microphone').catch(() => {});
+    if (now !== mine) return null; // discarded meanwhile
+    const hdr = await recordHdr(mine.display, mine.job.box);
     if (now !== mine) hdr?.close(); // discarded meanwhile
     else mine.hdr = hdr;
     return { ...mine.job, hdr: Boolean(hdr) };

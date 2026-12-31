@@ -70,7 +70,7 @@ export function defaultSettings(isMac) {
     border: { match: true, color: '#ffffff' }, // around a screenshot, where drawings stick out
     frame: { always: false, wallpaper: WALLPAPERS[0].id, padding: 0.08, corners: 12, shadow: true, bar: 'none' },
     gif: { fps: 15 },
-    video: { fps: 30, sound: true },
+    video: { fps: 30, sound: true, microphone: false },
     clearOnExit: true,
     launchAtLogin: false,
     welcomed: false,
@@ -222,6 +222,7 @@ export function sanitizeSettings(raw, isMac) {
     video: {
       fps: VIDEO_RATES.includes(Number(obj(s.video).fps)) ? Number(s.video.fps) : d.video.fps,
       sound: bool(obj(s.video).sound, d.video.sound),
+      microphone: bool(obj(s.video).microphone, d.video.microphone),
     },
     clearOnExit: bool(s.clearOnExit, d.clearOnExit),
     launchAtLogin: bool(s.launchAtLogin, false),
