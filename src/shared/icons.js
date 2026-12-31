@@ -71,7 +71,6 @@ export const ICONS = {
   dash: svg('<path d="M2.500 10h3M8.500 10h3M14.500 10h3" stroke-width="2.200"/>'),
   duplicate: svg('<rect x="7" y="7" width="10" height="10" rx="1.500"/><path d="M4.500 13H4a1 1 0 01-1-1V4a1 1 0 011-1h8a1 1 0 011 1v.500"/>'),
   turn: svg('<path d="M15.500 11a5.500 5.500 0 11-1.700-5"/><path d="M14.500 2.500v4h-4"/>'),
-  expand: svg('<path d="M11.500 4H16v4.500M16 4l-5 5M8.500 16H4v-4.500M4 16l5-5"/>'),
   minus: svg('<path d="M5 10h10"/>'),
   plus: svg('<path d="M5 10h10M10 5v10"/>'),
 };

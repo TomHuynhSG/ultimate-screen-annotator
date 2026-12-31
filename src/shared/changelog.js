@@ -4,6 +4,12 @@
 
 export const CHANGELOG = [
   {
+    version: '1.21.1', date: '2026-12-31', title: 'Hide the toolbar with one click',
+    better: [
+      'The small button next to the handle of the toolbar now hides all of it, like Show toolbar in the menu of the tray or menu bar icon. Before, one button stayed on the screen. To get the toolbar back, press Ctrl+Alt+T, use that menu, double-click the tray icon (Windows) or start the app again.',
+    ],
+  },
+  {
     version: '1.21.0', date: '2026-12-31', title: 'Record your voice in videos',
     added: [
       'Videos can have your voice: turn on Microphone at the top of the screen before you drag over the area. Use it by itself, or together with the sound of your computer (Windows). It is off until you turn it on, and your choice is remembered.',

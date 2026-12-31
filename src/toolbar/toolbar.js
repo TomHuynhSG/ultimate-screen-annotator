@@ -14,13 +14,9 @@ let layout = null; // rebuilt only when it changes
 const tips = new Map(); // action -> { label, keys }
 
 const GRIP = '<div class="grip"></div>';
-const resizeButton = (id, label, icon) => `<button class="${id}" data-tip="${id}" aria-label="${label}">${icon}</button>`;
-tips.set('minimize', { label: 'Minimise the toolbar', keys: [] });
-tips.set('restore', { label: 'Show the whole toolbar', keys: [] });
 
-function build(full, minimized, arranged) {
-  bar.innerHTML = minimized ? GRIP + resizeButton('restore', 'Show the whole toolbar', ICONS.expand)
-    : `<div class="head">${GRIP}${resizeButton('minimize', 'Minimise the toolbar', ICONS.minus)}</div>${button('toggleDraw', '', 'draw')}${
+function build(full, arranged) {
+  bar.innerHTML = `<div class="head">${GRIP}${button('toggleToolbar', ICONS.minus, 'hide')}</div>${button('toggleDraw', '', 'draw')}${
     sections('toolbar', arranged, { idle: !full, usable: (id) => !api.isMac || !WINDOWS_ONLY.has(id) })}`;
 }
 
@@ -77,10 +73,9 @@ api.onState((s) => {
   drawing = s.drawing;
   applyTransparency(s.settings);
   const full = s.drawing || !toolbar.collapse;
-  const wanted = JSON.stringify([full, toolbar.minimized, s.settings.layout.toolbar]);
-  if (layout !== wanted) { build(full, toolbar.minimized, s.settings.layout.toolbar); layout = wanted; }
+  const wanted = JSON.stringify([full, s.settings.layout.toolbar]);
+  if (layout !== wanted) { build(full, s.settings.layout.toolbar); layout = wanted; }
   bar.classList.toggle('horizontal', toolbar.orientation === 'horizontal');
-  frame.classList.toggle('minimized', toolbar.minimized);
   bar.classList.toggle('drawing', s.drawing);
   bar.classList.toggle('compact', screen.availHeight < 760); // small or strongly scaled screens
 
@@ -105,6 +100,7 @@ api.onState((s) => {
           : id === 'present' && s.presenting ? 'Stop presenting'
           : (id === 'gifArea' || id === 'videoArea') && s.recordingAs ? 'Stop recording'
           : id === 'image' && s.drawing && !s.pointing && s.tool === id ? 'Add another picture'
+          : id === 'toggleToolbar' ? 'Hide the toolbar'
           : id === 'pets' ? 'Pets: open the pet box'
           : LOOKS[id] && s.drawing && !s.pointing && s.tool === id ? `${actionLabel(id)}: next style`
           : id === 'toggleFade' ? `Auto-fade: ${fade.enabled ? `after ${fade.delay} s` : 'off'}` : actionLabel(id),
@@ -139,7 +135,7 @@ bar.addEventListener('pointerover', (e) => {
   hovered = el;
   tipTimer = setTimeout(() => {
     const { left, top, width, height } = el.getBoundingClientRect();
-    api.tip.show({ ...tips.get(el.dataset.action ?? el.dataset.tip), x: left + width / 2, y: top + height / 2 });
+    api.tip.show({ ...tips.get(el.dataset.action), x: left + width / 2, y: top + height / 2 });
   }, wait);
 });
 bar.addEventListener('pointerleave', hideTip);
@@ -155,15 +151,10 @@ corner.addEventListener('pointerleave', hideTip);
 bar.addEventListener('pointerdown', () => { clearTimeout(tipTimer); api.tip.show(null); });
 
 bar.addEventListener('click', (e) => {
-  const resize = e.target.closest('[data-tip]');
-  if (resize) {
-    hideTip();
-    api.updateSettings({ toolbar: { minimized: resize.dataset.tip === 'minimize' } });
-    return;
-  }
   const el = e.target.closest('[data-action]');
   if (!el) return;
   const { action } = el.dataset;
+  if (action === 'toggleToolbar') hideTip(); // the toolbar goes, and the mouse may never leave it
   // With the mouse in use, the shortcut goes back to drawing, but this button still says Stop.
   api.action(action === 'toggleDraw' && drawing ? 'exitDraw' : action);
 });

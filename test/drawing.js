@@ -578,7 +578,7 @@ step('Display page: buttons are moved, hidden and restored', async () => {
   const where = (id, bar = 'toolbar') => js(w, `(() => { const r = document.querySelector('.bar-card[data-bar=${bar}] [data-id=${id}]').getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; })()`);
   const middle = async (id, bar) => { const [x, y, a, b] = await where(id, bar); return [x + Math.round(a / 2), y + Math.round(b / 2)]; };
   const layout = () => it.store.data.layout;
-  const buttons = () => js(it.toolbar, `[...document.querySelectorAll('#bar [data-action]')].map((b) => b.dataset.action)`);
+  const buttons = () => js(it.toolbar, `[...document.querySelectorAll('#bar [data-action]:not(.hide)')].map((b) => b.dataset.action)`);
   it.runAction('pen');
   await sleep(200);
 
@@ -656,32 +656,29 @@ step('dragging the corner resizes the toolbar', async () => {
   it.runAction('exitDraw');
 });
 
-step('the toolbar minimises to one button, and comes back', async () => {
-  const click = async (name) => {
-    const [x, y] = await js(it.toolbar, `(() => { const r = document.querySelector('#bar .${name}').getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; })()`);
-    for (const type of ['mouseDown', 'mouseUp']) it.toolbar.webContents.sendInputEvent({ type, x, y, button: 'left', clickCount: 1 });
-    await sleep(300);
-  };
+step('the small button by the handle hides the toolbar, as the tray menu does', async () => {
   for (const orientation of ['vertical', 'horizontal']) {
     await js(it.toolbar, `annotator.updateSettings({ toolbar: { orientation: '${orientation}' } })`);
     await sleep(300);
     const before = it.toolbar.getBounds();
-    await shot(it.toolbar, `toolbar-${orientation}-minimise`);
-    await click('minimize');
-    assert.equal(it.store.data.toolbar.minimized, true, 'remembered');
-    const small = it.toolbar.getBounds();
-    assert.ok(small.width < 90 && small.height < 90, `${small.width} x ${small.height}`);
-    assert.ok(it.toolbar.isVisible());
-    await shot(it.toolbar, `toolbar-${orientation}-minimised`);
+    await shot(it.toolbar, `toolbar-${orientation}-hide`);
+    const [x, y] = await js(it.toolbar, `(() => { const r = document.querySelector('#bar .hide').getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; })()`);
+    it.toolbar.webContents.sendInputEvent({ type: 'mouseMove', x, y });
+    await until(() => it.tooltip.isVisible(), 'the tooltip');
+    await shot(it.tooltip, 'tip-hide');
+    for (const type of ['mouseDown', 'mouseUp']) it.toolbar.webContents.sendInputEvent({ type, x, y, button: 'left', clickCount: 1 });
+    await until(() => !it.toolbar.isVisible(), 'the toolbar to go');
+    assert.equal(it.store.data.toolbar.visible, false, 'remembered');
+    await sleep(500);
+    assert.equal(it.tooltip.isVisible(), false, 'its tooltip goes too');
     it.runAction('toggleDraw');
     await sleep(300);
     assert.equal(it.session.drawing, true, 'shortcuts still work');
-    assert.deepEqual(it.toolbar.getSize(), [small.width, small.height], 'stays small while drawing');
-    await shot(it.toolbar, `toolbar-${orientation}-minimised-drawing`);
+    assert.equal(it.toolbar.isVisible(), false, 'stays away while drawing');
     it.runAction('exitDraw');
+    it.runAction('toggleToolbar');
+    await until(() => it.toolbar.isVisible(), 'the toolbar');
     await sleep(300);
-    await click('restore');
-    assert.equal(it.store.data.toolbar.minimized, false);
     assert.deepEqual(it.toolbar.getBounds(), before, 'back as it was');
   }
   await js(it.toolbar, `annotator.updateSettings({ toolbar: { orientation: 'vertical' } })`);
@@ -689,18 +686,16 @@ step('the toolbar minimises to one button, and comes back', async () => {
 });
 
 step('double-clicking the tray icon brings the toolbar back, without drawing', { skip: process.platform === 'darwin' }, async () => {
-  for (const away of ['{ minimized: true }', '{ visible: false }']) {
-    await js(it.toolbar, `annotator.updateSettings({ toolbar: ${away} })`);
-    await sleep(300);
-    it.tray.emit('click');
-    it.tray.emit('double-click');
-    await sleep(700);
-    const { visible, minimized } = it.store.data.toolbar;
-    assert.deepEqual({ visible, minimized }, { visible: true, minimized: false });
-    assert.ok(it.toolbar.isVisible());
-    assert.equal(it.session.drawing, false);
-  }
-  await js(it.toolbar, `annotator.updateSettings({ toolbar: { minimized: true } })`);
+  it.runAction('toggleToolbar');
+  await sleep(300);
+  assert.equal(it.toolbar.isVisible(), false);
+  it.tray.emit('click');
+  it.tray.emit('double-click');
+  await sleep(700);
+  assert.equal(it.store.data.toolbar.visible, true);
+  assert.ok(it.toolbar.isVisible());
+  assert.equal(it.session.drawing, false);
+  it.runAction('toggleToolbar');
   it.tray.emit('click');
   await until(() => it.session.drawing, 'one click still draws');
   it.runAction('exitDraw');

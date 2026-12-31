@@ -25,7 +25,7 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 - **Quick to reach:** every tool has a shortcut, and you can change all of them.
 - **The mouse is one key away:** click and scroll in your app, then go on drawing. Everything stays where it is.
 - **Cleans up after itself:** drawings can fade away after a few seconds.
-- **A toolbar that keeps out of the way:** minimise it to one button, resize it, make it see-through, and keep only the buttons you use.
+- **A toolbar that keeps out of the way:** hide it with one click, resize it, make it see-through, and keep only the buttons you use.
 - **Screenshots** of an area, the whole screen or a window that you point at, copied automatically and ready to annotate, blur, black out or decorate with emoji. Move, copy and paste what you have drawn. Put it on a wallpaper with one click. Add more pictures to compare them side by side.
 - **Record an area as a video**, with the sound of your computer (Windows), your microphone, both or neither, or as a **GIF**, to show how something is done.
 - **Share a link:** upload a screenshot to Imgur with one click, and its link is copied for you.
@@ -64,17 +64,19 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 
 ## What's new
 
+**1.21.1: hide the toolbar with one click.** The small **–** next to the handle now hides the whole toolbar, where one button used to stay. **Ctrl+Alt+T** brings it back. [Toolbar](#toolbar)
+
 **1.21.0: record your voice in videos.** Turn on **Microphone** before you drag over the area, by itself or together with the sound of your computer. A small level shows that it hears you, and a click mutes it for a while. [Recording a video](#recording-a-video)
 
 ![A red outline around the recorded area, and the recording bar with the time, the file size, a speaker, a microphone with its level, Stop and Discard](docs/images/video-bar.png)
 
-**1.20.0: click a window to capture it, and a toolbar you can minimise.**
+**1.20.0: click a window to capture it, and a toolbar that is easy to put away.**
 
 **Point at a window.** On Windows, press **Alt+Shift+2** and the window under your mouse lights up. Click to capture all of it, also the parts behind other windows. Prefer the list with pictures? Choose it in **Settings > Screenshots**. [Capturing a window](#capturing-a-window)
 
 ![A window lit up with a green outline and its name in the middle, while everything around it is darker](docs/images/window-point.png)
 
-**Out of the way.** The small **–** next to the handle of the toolbar shrinks it to one button. Click that button, or double-click the icon in the system tray on Windows, or start the app again, to get the whole toolbar back. [Toolbar](#toolbar)
+**Out of the way.** The small **–** next to the handle of the toolbar hides it. Press **Ctrl+Alt+T**, double-click the icon in the system tray (Windows) or start the app again to get it back. [Toolbar](#toolbar)
 
 **1.19.0: four times as many shapes, and Select at the top.** All of it works both while you draw on the screen and in the screenshot editor.
 
@@ -151,7 +153,7 @@ To take a screenshot, press **Alt+Shift+1** and drag over an area. It is copied 
 
 To record a video instead, press **Alt+Shift+5**, drag over an area, and press it again when you are done. To talk along, turn on **Microphone** at the top of the screen before you drag. **Alt+Shift+4** does the same for a moving GIF.
 
-The app runs in the background. Its icon in the system tray (menu bar on macOS) has a menu with the main commands, Settings and Quit. On Windows, clicking the icon starts or stops drawing, and double-clicking it brings back a hidden or minimised toolbar. Starting the app again does the same.
+The app runs in the background. Its icon in the system tray (menu bar on macOS) has a menu with the main commands, Settings and Quit. On Windows, clicking the icon starts or stops drawing, and double-clicking it brings back a hidden toolbar. Starting the app again does the same.
 
 ### Run at startup
 
@@ -311,7 +313,7 @@ Turn it on with **F** while drawing (**Ctrl+Alt+F** from any app), and new drawi
 
 ### Toolbar
 
-![The toolbar at rest, with a green Draw button, and the full toolbar while drawing, with a tooltip showing the arrow tool and its keys; below it the minimised toolbar, at rest and green while drawing](docs/images/toolbar.png)
+![The toolbar at rest, with a green Draw button, and the full toolbar while drawing, with a tooltip showing the arrow tool and its keys](docs/images/toolbar.png)
 
 The floating toolbar has every tool, and shrinks to a few buttons when you are not drawing.
 
@@ -320,7 +322,7 @@ The floating toolbar has every tool, and shrinks to a few buttons when you are n
 - **Clear everything** with the bin, right after auto-fade. It is also there when you are not drawing.
 - **Point at any button** to see its name and shortcut.
 - **Move it** by the handle at its end.
-- **Minimise it** with the small **–** next to that handle. One small button stays, green while you draw; click it to get the whole toolbar back. Double-clicking the icon in the system tray (Windows) or starting the app again does that too. Shortcuts keep working. To hide it completely, press **Ctrl+Alt+T**.
+- **Hide it** with the small **–** next to that handle, or press **Ctrl+Alt+T**. Shortcuts keep working. To get it back, press **Ctrl+Alt+T** again, tick **Show toolbar** in the menu of the tray or menu bar icon, double-click the tray icon (Windows), or start the app again.
 - **Resize it** by dragging its bottom right corner, from 70% to 160%. Double-click the corner for normal size.
 - **See through it:** set **Transparency** in **Settings > Toolbar**, up to 80%. The bars above your drawings follow, also in the screenshot editor. Each one turns solid while you point at it.
 
@@ -801,7 +803,7 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 | **Pets** | |
 | ![Pets page: shortcuts, a preview, size, names and character](docs/images/settings-pets.png) | ![Pets page, further down: things happen by themselves, keep the screen on, the care bar, thoughts and who sees them](docs/images/settings-pets-alone.png) |
 | **Changelog** | |
-| ![Changelog page: what is new and better in version 1.21.0, with older versions below](docs/images/settings-changelog.png) | |
+| ![Changelog page: what is new and better in version 1.21.1, with older versions below](docs/images/settings-changelog.png) | |
 
 ## Light on your computer
 

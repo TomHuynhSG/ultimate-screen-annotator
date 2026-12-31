@@ -324,12 +324,10 @@ function showToolbar() {
   if (store.data.toolbar.visible) { toolbar.showInactive(); raiseToolbar(); } else toolbar.hide();
 }
 
-const toolbarAway = () => !store.data.toolbar.visible || store.data.toolbar.minimized;
-
-/** The whole toolbar again, after it was hidden or minimised. */
+/** The toolbar again, after it was hidden. */
 function restoreToolbar() {
-  if (!toolbarAway()) return;
-  store.update({ toolbar: { visible: true, minimized: false } });
+  if (store.data.toolbar.visible) return;
+  store.update({ toolbar: { visible: true } });
   showToolbar();
   broadcast();
   refreshTray();
@@ -667,7 +665,7 @@ function createTray() {
     let clicked;
     tray.on('click', () => {
       clearTimeout(clicked);
-      if (toolbarAway()) clicked = setTimeout(() => runAction('toggleDraw'), DOUBLE_CLICK);
+      if (!store.data.toolbar.visible) clicked = setTimeout(() => runAction('toggleDraw'), DOUBLE_CLICK);
       else runAction('toggleDraw');
     });
     tray.on('double-click', () => { clearTimeout(clicked); restoreToolbar(); });
