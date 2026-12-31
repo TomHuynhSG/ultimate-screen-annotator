@@ -63,6 +63,12 @@ For talks, meetings, demos, lessons, video calls and tutorials: anywhere you sho
 
 ## What's new
 
+**1.20.0: click a window to capture it, and a toolbar you can minimise.**
+
+**Point at a window.** On Windows, press **Alt+Shift+2** and the window under your mouse lights up. Click to capture all of it, also the parts behind other windows. Prefer the list with pictures? Choose it in **Settings > Screenshots**. [Screenshots](#screenshots)
+
+**Out of the way.** The small **–** next to the handle of the toolbar shrinks it to one button. Click that button, or double-click the icon in the system tray on Windows, to get the whole toolbar back. [Toolbar](#toolbar)
+
 **1.19.0: four times as many shapes, and Select at the top.** All of it works both while you draw on the screen and in the screenshot editor.
 
 **More than 650 shapes.** Press **J** for the library, now in 21 groups: popular shapes, callouts, signs, people, charts, flowcharts, UML, networks, app design, electronics, engineering, mathematics, science, floor plans and more. Go to a group with the small pictures at the top, or search by name, then drag a shape to where you want it. [More shapes](#more-shapes)
@@ -138,7 +144,7 @@ To take a screenshot, press **Alt+Shift+1** and drag over an area. It is copied 
 
 To record a video instead, press **Alt+Shift+5**, drag over an area, and press it again when you are done. **Alt+Shift+4** does the same for a moving GIF.
 
-The app runs in the background. Its icon in the system tray (menu bar on macOS) has a menu with the main commands, Settings and Quit. On Windows, clicking the icon starts or stops drawing.
+The app runs in the background. Its icon in the system tray (menu bar on macOS) has a menu with the main commands, Settings and Quit. On Windows, clicking the icon starts or stops drawing, and double-clicking it brings back a hidden or minimised toolbar.
 
 ### Run at startup
 
@@ -307,6 +313,7 @@ The floating toolbar has every tool, and shrinks to a few buttons when you are n
 - **Clear everything** with the bin, right after auto-fade. It is also there when you are not drawing.
 - **Point at any button** to see its name and shortcut.
 - **Move it** by the handle at its end.
+- **Minimise it** with the small **–** next to that handle. One small button stays, green while you draw; click it to get the whole toolbar back. Shortcuts keep working. To hide it completely, press **Ctrl+Alt+T**.
 - **Resize it** by dragging its bottom right corner, from 70% to 160%. Double-click the corner for normal size.
 - **See through it:** set **Transparency** in **Settings > Toolbar**, up to 80%. The bars above your drawings follow, also in the screenshot editor. Each one turns solid while you point at it.
 
@@ -327,10 +334,12 @@ It stays where you put it, at the size you chose, the next time you open the app
 | Capture | Shortcut |
 |---|---|
 | **An area:** the screen freezes and you drag over the part you want | Alt+Shift+1, or **S** while drawing |
-| **A window:** pick one from pictures of your open windows | Alt+Shift+2 |
+| **A window:** point at it, and it lights up; click to capture it | Alt+Shift+2 |
 | **The whole screen** that the mouse is on | Alt+Shift+3 |
 
-Area and whole-screen captures include your drawings. Window captures do not, and minimised windows are not listed. The toolbar is never in the picture.
+Area and whole-screen captures include your drawings. Window captures do not. The toolbar is never in the picture.
+
+A window is captured whole, also where other windows cover it. To choose from a list with pictures of your open windows instead, go to **Settings > Screenshots > Choosing a window**. On macOS you always choose from the list. Minimised windows cannot be captured.
 
 ### HDR monitors
 
@@ -756,7 +765,7 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 |---|---|
 | Shortcuts | Click a shortcut and press the new keys. If the keys were in use, you are told what lost them. Keys that another app already uses turn red. |
 | Auto-fade | On or off, delay, fade length, waiting until you pause, fading on boards |
-| Screenshots | Their shortcuts, automatic copying, framing every screenshot, the folder to save in, whether **Save as** remembers its last folder, the frame rate of GIFs and videos, recording sound, and your Imgur Client ID |
+| Screenshots | Their shortcuts, choosing a window by clicking it or from a list, automatic copying, framing every screenshot, the folder to save in, whether **Save as** remembers its last folder, the frame rate of GIFs and videos, recording sound, and your Imgur Client ID |
 | Pens and colours | Fitting the highlighter to text, the styles of numbered markers and arrows, and the 8 colours |
 | Display | Which buttons both toolbars have, and in what order |
 | Toolbar | Show, shrink, size, transparency, layout, and hiding it from screen shares |
@@ -778,7 +787,7 @@ Open Settings from the toolbar or the tray / menu-bar icon.
 | **Pets** | |
 | ![Pets page: shortcuts, a preview, size, names and character](docs/images/settings-pets.png) | ![Pets page, further down: things happen by themselves, keep the screen on, the care bar, thoughts and who sees them](docs/images/settings-pets-alone.png) |
 | **Changelog** | |
-| ![Changelog page: what is new and better in version 1.19.0, with older versions below](docs/images/settings-changelog.png) | |
+| ![Changelog page: what is new and better in version 1.20.0, with older versions below](docs/images/settings-changelog.png) | |
 
 ## Light on your computer
 

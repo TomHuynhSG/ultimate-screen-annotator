@@ -54,7 +54,7 @@ export function defaultSettings(isMac) {
     palette: ['#e5322d', '#f5871f', '#ffd21f', '#1fa84a', '#1f7ae0', '#8b3fd9', '#ffffff', '#111111'],
     fade: { enabled: false, delay: 5, duration: 1, together: true, onBoard: false },
     toolbar: {
-      visible: true, orientation: 'vertical', collapse: true, hideFromCapture: true, position: null, scale: 1, transparency: 0,
+      visible: true, minimized: false, orientation: 'vertical', collapse: true, hideFromCapture: true, position: null, scale: 1, transparency: 0,
     },
     highlighter: { fitText: true },
     steps: { style: 'filled', letters: false },
@@ -66,7 +66,7 @@ export function defaultSettings(isMac) {
     pets: {
       size: 1, mood: 'normal', thoughts: true, careBar: true, aboveTaskbar: false, shared: true, surprises: true, keepAwake: true, names: petNames(null),
     },
-    screenshot: { autoCopy: true, folder: null, rememberFolder: true, saveAsFolder: null, imgurClientId: '', emoji: DEFAULT_EMOJI },
+    screenshot: { windowPicker: 'point', autoCopy: true, folder: null, rememberFolder: true, saveAsFolder: null, imgurClientId: '', emoji: DEFAULT_EMOJI },
     border: { match: true, color: '#ffffff' }, // around a screenshot, where drawings stick out
     frame: { always: false, wallpaper: WALLPAPERS[0].id, padding: 0.08, corners: 12, shadow: true, bar: 'none' },
     gif: { fps: 15 },
@@ -159,6 +159,7 @@ export function sanitizeSettings(raw, isMac) {
     },
     toolbar: {
       visible: bool(bar.visible, true),
+      minimized: bool(bar.minimized, false), // to a single button
       orientation: bar.orientation === 'horizontal' ? 'horizontal' : 'vertical',
       collapse: bool(bar.collapse, true),
       hideFromCapture: bool(bar.hideFromCapture, true),
@@ -197,6 +198,7 @@ export function sanitizeSettings(raw, isMac) {
       aboveTaskbar: bool(obj(s.pets).aboveTaskbar, d.pets.aboveTaskbar),
     },
     screenshot: {
+      windowPicker: shot.windowPicker === 'list' ? 'list' : 'point', // how to choose a window
       autoCopy: bool(shot.autoCopy, d.screenshot.autoCopy),
       folder: typeof shot.folder === 'string' && shot.folder ? shot.folder : null,
       rememberFolder: bool(shot.rememberFolder, d.screenshot.rememberFolder), // for Save as

@@ -13,8 +13,14 @@ let drawing = false;
 let layout = null; // rebuilt only when it changes
 const tips = new Map(); // action -> { label, keys }
 
-function build(full, arranged) {
-  bar.innerHTML = `<div class="grip"></div>${button('toggleDraw', '', 'draw')}${
+const GRIP = '<div class="grip"></div>';
+const resizeButton = (id, label, icon) => `<button class="${id}" data-tip="${id}" aria-label="${label}">${icon}</button>`;
+tips.set('minimize', { label: 'Minimise the toolbar', keys: [] });
+tips.set('restore', { label: 'Show the whole toolbar', keys: [] });
+
+function build(full, minimized, arranged) {
+  bar.innerHTML = minimized ? GRIP + resizeButton('restore', 'Show the whole toolbar', ICONS.expand)
+    : `<div class="head">${GRIP}${resizeButton('minimize', 'Minimise the toolbar', ICONS.minus)}</div>${button('toggleDraw', '', 'draw')}${
     sections('toolbar', arranged, { idle: !full, usable: (id) => !api.isMac || !WINDOWS_ONLY.has(id) })}`;
 }
 
@@ -71,9 +77,11 @@ api.onState((s) => {
   drawing = s.drawing;
   applyTransparency(s.settings);
   const full = s.drawing || !toolbar.collapse;
-  const wanted = JSON.stringify([full, s.settings.layout.toolbar]);
-  if (layout !== wanted) { build(full, s.settings.layout.toolbar); layout = wanted; }
+  const wanted = JSON.stringify([full, toolbar.minimized, s.settings.layout.toolbar]);
+  if (layout !== wanted) { build(full, toolbar.minimized, s.settings.layout.toolbar); layout = wanted; }
   bar.classList.toggle('horizontal', toolbar.orientation === 'horizontal');
+  frame.classList.toggle('minimized', toolbar.minimized);
+  bar.classList.toggle('drawing', s.drawing);
   bar.classList.toggle('compact', screen.availHeight < 760); // small or strongly scaled screens
 
   refresh(bar, s, {
@@ -104,7 +112,8 @@ api.onState((s) => {
       });
     },
   });
-  bar.querySelector('[data-action=toggleDraw]').innerHTML = s.drawing
+  const drawButton = bar.querySelector('[data-action=toggleDraw]');
+  if (drawButton) drawButton.innerHTML = s.drawing
     ? `${ICONS.stop}<span>Stop</span>` : `${ICONS.pen}<span>Draw</span>`;
   const fadeButton = bar.querySelector('[data-action=toggleFade]');
   if (fadeButton) fadeButton.innerHTML = fade.enabled ? `${fade.delay}s` : ICONS.fade;
@@ -122,7 +131,7 @@ function hideTip() {
   api.tip.show(null);
 }
 bar.addEventListener('pointerover', (e) => {
-  const el = e.target.closest('[data-action]');
+  const el = e.target.closest('button');
   if (el === hovered) return;
   if (!el) { hideTip(); return; }
   clearTimeout(tipTimer);
@@ -130,7 +139,7 @@ bar.addEventListener('pointerover', (e) => {
   hovered = el;
   tipTimer = setTimeout(() => {
     const { left, top, width, height } = el.getBoundingClientRect();
-    api.tip.show({ ...tips.get(el.dataset.action), x: left + width / 2, y: top + height / 2 });
+    api.tip.show({ ...tips.get(el.dataset.action ?? el.dataset.tip), x: left + width / 2, y: top + height / 2 });
   }, wait);
 });
 bar.addEventListener('pointerleave', hideTip);
@@ -146,6 +155,12 @@ corner.addEventListener('pointerleave', hideTip);
 bar.addEventListener('pointerdown', () => { clearTimeout(tipTimer); api.tip.show(null); });
 
 bar.addEventListener('click', (e) => {
+  const resize = e.target.closest('[data-tip]');
+  if (resize) {
+    hideTip();
+    api.updateSettings({ toolbar: { minimized: resize.dataset.tip === 'minimize' } });
+    return;
+  }
   const el = e.target.closest('[data-action]');
   if (!el) return;
   const { action } = el.dataset;

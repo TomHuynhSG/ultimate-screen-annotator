@@ -1513,6 +1513,11 @@ test('the button to select moves to the top of a saved toolbar, unless the user 
   assert.deepEqual(after(own).sections.tools, own);
 });
 
+test('a window is chosen by pointing at it, unless the user prefers the list', () => {
+  const clean = (screenshot) => sanitizeSettings({ screenshot }, false).screenshot.windowPicker;
+  assert.deepEqual([clean({}), clean({ windowPicker: 'x' }), clean({ windowPicker: 'list' })], ['point', 'point', 'list']);
+});
+
 test('settings of Save as', () => {
   const clean = (screenshot) => { const { rememberFolder, saveAsFolder } = sanitizeSettings({ screenshot }, false).screenshot; return [rememberFolder, saveAsFolder]; };
   assert.deepEqual(clean({}), [true, null]);

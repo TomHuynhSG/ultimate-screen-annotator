@@ -243,15 +243,17 @@ export function createPets(host) {
     tick();
     ask('take', { what, x: at.x - stage.display.bounds.x, y: at.y - stage.display.bounds.y });
   });
-  onBar('pets:release', () => {
+  onBar('pets:release', endDrag);
+  function endDrag() {
     if (!dragging) return;
     tick(); // where the mouse is now
     ask('release');
     dragging = false;
     if (bar.win.getOpacity() < 1) { bar.win.hide(); bar.win.setOpacity(1); }
     showBar();
-  });
+  }
   onBar('pets:order', ({ order, what = null, id = null }) => {
+    endDrag(); // a click means that the hand is free; while dragging, the box does not follow what is out
     if (order === 'send' && isPrize(what)) ask('send', { what, id });
     else if (order === 'play' && isParty(what) && stage) ask('play', { what });
     else if (order === 'trick' && stage) ask('trick', { id });

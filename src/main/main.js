@@ -324,6 +324,17 @@ function showToolbar() {
   if (store.data.toolbar.visible) { toolbar.showInactive(); raiseToolbar(); } else toolbar.hide();
 }
 
+const toolbarAway = () => !store.data.toolbar.visible || store.data.toolbar.minimized;
+
+/** The whole toolbar again, after it was hidden or minimised. */
+function restoreToolbar() {
+  if (!toolbarAway()) return;
+  store.update({ toolbar: { visible: true, minimized: false } });
+  showToolbar();
+  broadcast();
+  refreshTray();
+}
+
 /** Open Settings, on the page `tab` if given. */
 function openSettings(tab = '') {
   setDrawing(false);
@@ -645,11 +656,22 @@ function refreshTray() {
   ]));
 }
 
+const DOUBLE_CLICK = 500; // ms, as Windows has it unless changed
+
 function createTray() {
   const image = nativeImage.createFromPath(asset(isMac ? 'trayTemplate.png' : 'tray.png'));
   tray = new Tray(image);
   tray.setToolTip('Ultimate Screen Annotator');
-  if (!isMac) tray.on('click', () => runAction('toggleDraw'));
+  if (!isMac) {
+    // A click draws. A double-click brings the toolbar back, so while that is away, wait to see which it is.
+    let clicked;
+    tray.on('click', () => {
+      clearTimeout(clicked);
+      if (toolbarAway()) clicked = setTimeout(() => runAction('toggleDraw'), DOUBLE_CLICK);
+      else runAction('toggleDraw');
+    });
+    tray.on('double-click', () => { clearTimeout(clicked); restoreToolbar(); });
+  }
   tray.on('mouse-enter', followStartup); // about to open the menu
   refreshTray();
 }
@@ -764,7 +786,7 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   if (isMac) app.setActivationPolicy('accessory'); // menu-bar app, no Dock icon
-  app.on('second-instance', () => openSettings());
+  app.on('second-instance', () => { restoreToolbar(); openSettings(); });
   app.on('activate', () => openSettings());
   app.on('window-all-closed', () => { /* keep running in the tray */ });
   app.on('before-quit', (e) => {
@@ -903,6 +925,7 @@ export const internals = {
   runAction, session, overlays, asleep,
   get store() { return store; },
   get toolbar() { return toolbar; },
+  get tray() { return tray; },
   get tooltip() { return tooltip; },
   get presenter() { return presenter; },
   get pets() { return pets; },

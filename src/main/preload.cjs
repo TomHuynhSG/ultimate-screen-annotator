@@ -29,6 +29,7 @@ contextBridge.exposeInMainWorld('annotator', {
     shown: () => ipcRenderer.send('picker:shown'),
     area: (box) => ipcRenderer.send('picker:area', box),
     windows: () => ipcRenderer.invoke('picker:windows'),
+    pointWindows: () => ipcRenderer.invoke('picker:point-windows'),
     window: (png) => ipcRenderer.send('picker:window', png),
     hdrWindow: (id) => ipcRenderer.invoke('picker:hdr-window', id),
     present: (id) => ipcRenderer.send('picker:present', id),

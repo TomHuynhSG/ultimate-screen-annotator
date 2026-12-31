@@ -656,6 +656,58 @@ step('dragging the corner resizes the toolbar', async () => {
   it.runAction('exitDraw');
 });
 
+step('the toolbar minimises to one button, and comes back', async () => {
+  const click = async (name) => {
+    const [x, y] = await js(it.toolbar, `(() => { const r = document.querySelector('#bar .${name}').getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; })()`);
+    for (const type of ['mouseDown', 'mouseUp']) it.toolbar.webContents.sendInputEvent({ type, x, y, button: 'left', clickCount: 1 });
+    await sleep(300);
+  };
+  for (const orientation of ['vertical', 'horizontal']) {
+    await js(it.toolbar, `annotator.updateSettings({ toolbar: { orientation: '${orientation}' } })`);
+    await sleep(300);
+    const before = it.toolbar.getBounds();
+    await shot(it.toolbar, `toolbar-${orientation}-minimise`);
+    await click('minimize');
+    assert.equal(it.store.data.toolbar.minimized, true, 'remembered');
+    const small = it.toolbar.getBounds();
+    assert.ok(small.width < 90 && small.height < 90, `${small.width} x ${small.height}`);
+    assert.ok(it.toolbar.isVisible());
+    await shot(it.toolbar, `toolbar-${orientation}-minimised`);
+    it.runAction('toggleDraw');
+    await sleep(300);
+    assert.equal(it.session.drawing, true, 'shortcuts still work');
+    assert.deepEqual(it.toolbar.getSize(), [small.width, small.height], 'stays small while drawing');
+    await shot(it.toolbar, `toolbar-${orientation}-minimised-drawing`);
+    it.runAction('exitDraw');
+    await sleep(300);
+    await click('restore');
+    assert.equal(it.store.data.toolbar.minimized, false);
+    assert.deepEqual(it.toolbar.getBounds(), before, 'back as it was');
+  }
+  await js(it.toolbar, `annotator.updateSettings({ toolbar: { orientation: 'vertical' } })`);
+  await sleep(300);
+});
+
+step('double-clicking the tray icon brings the toolbar back, without drawing', { skip: process.platform === 'darwin' }, async () => {
+  for (const away of ['{ minimized: true }', '{ visible: false }']) {
+    await js(it.toolbar, `annotator.updateSettings({ toolbar: ${away} })`);
+    await sleep(300);
+    it.tray.emit('click');
+    it.tray.emit('double-click');
+    await sleep(700);
+    const { visible, minimized } = it.store.data.toolbar;
+    assert.deepEqual({ visible, minimized }, { visible: true, minimized: false });
+    assert.ok(it.toolbar.isVisible());
+    assert.equal(it.session.drawing, false);
+  }
+  await js(it.toolbar, `annotator.updateSettings({ toolbar: { minimized: true } })`);
+  it.tray.emit('click');
+  await until(() => it.session.drawing, 'one click still draws');
+  it.runAction('exitDraw');
+  it.tray.emit('double-click');
+  await sleep(300);
+});
+
 step('horizontal toolbar fits', async () => {
   await js(it.toolbar, `annotator.updateSettings({ toolbar: { orientation: 'horizontal' } })`);
   await sleep(300);

@@ -189,6 +189,39 @@ step('treats and toys can be cleared on their own', async () => {
   it.runAction('pets');
 });
 
+step('a drag that is interrupted does not leave the clear buttons dead', async () => {
+  await moveTo(bounds().x + 300, bounds().y + 60);
+  it.runAction('pets');
+  await until(() => it.pets.bar?.isVisible(), 'the pet box');
+  const { bar } = it.pets, off = () => js(bar, `document.querySelector('.tidy').disabled`);
+  const click = async (selector) => { const [x, y] = await middleOf(bar, selector); for (const type of ['mouseMove', 'mouseDown', 'mouseUp']) send(bar, type, x, y); await sleep(100); };
+  const hand = () => js(it.pets.stage, `import('./stage.js').then((m) => Boolean(m.world.carry))`);
+  await sleep(200);
+  if (!it.pets.state.out) await click('[data-take="pet:cat"]'); // when run by itself
+  await until(async () => it.pets.state.out && await off(), 'a pet, and no toys yet', 9000);
+  const { out } = it.pets.state;
+  for (const next of ['[data-take=duck]', '[data-take=radio]']) {
+    const [x, y] = await middleOf(bar, '[data-take=ball]');
+    send(bar, 'mouseMove', x, y);
+    send(bar, 'mouseDown', x, y);
+    send(bar, 'mouseMove', x + 10, y + 4, { modifiers: ['leftButtonDown'] });
+    await until(hand, 'the ball in the hand'); // and the mouse never comes up
+    await click(next);
+    await until(async () => !await hand() && !await off(), 'the ball to be let go, and a button for the toys');
+    await click('.tidy');
+    await until(async () => !(await items()).length && await off(), 'the toys to be gone');
+  }
+  // Even if the box itself never says that the drag is over.
+  await js(bar, `annotator.pets.take('ball')`);
+  await until(hand, 'the ball in the hand');
+  await js(bar, `annotator.pets.order({ order: 'send', what: 'duck' })`);
+  await until(async () => !await hand() && !await off(), 'a button for the toys');
+  await click('.tidy');
+  await until(async () => !(await items()).length && await off(), 'the toys to be gone');
+  assert.equal(it.pets.state.out, out, 'the pets are still there');
+  it.runAction('pets');
+});
+
 step('cost of two pets', async () => {
   app.getAppMetrics();
   await sleep(4000);

@@ -97,6 +97,7 @@ export async function run() {
   });
   await app.whenReady();
   await until(() => it.toolbar?.isVisible(), 'the toolbar');
+  it.store.update({ screenshot: { windowPicker: 'list' } }); // most steps choose the test window by name
   it.store.update({ clearOnExit: false }); // most steps look at drawings after stopping; one tests this setting
   await sleep(500);
   for (const [name, fn] of steps) {

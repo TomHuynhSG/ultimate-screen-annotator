@@ -271,6 +271,41 @@ step('window: lists other apps only, captures the chosen one', async () => {
   await closed();
 });
 
+step('a window: point at it on the screen, and click', { skip: process.platform !== 'win32' }, async () => {
+  const there = screen.getDisplayNearestPoint({ x: SPOT.x + 310, y: SPOT.y + 210 });
+  const begin = async () => {
+    it.runAction('shotWindow');
+    const picks = await until(() => it.screenshots.picker?.windows.every((w) => w.isVisible()) && it.screenshots.picker.windows, 'the picker');
+    assert.equal(picks.length, screen.getAllDisplays().length, 'every display');
+    return picks.find((w) => w.getBounds().x === there.bounds.x && w.getBounds().y === there.bounds.y);
+  };
+  it.store.update({ screenshot: { windowPicker: 'point' } });
+  try {
+    const before = copies.length;
+    let pick = await begin();
+    const spot = { x: SPOT.x - there.bounds.x + 310, y: SPOT.y - there.bounds.y + 210 };
+    pick.webContents.sendInputEvent({ type: 'mouseMove', ...spot });
+    await until(() => js(pick, `!document.querySelector('#box').hidden && document.querySelector('#name').textContent === 'Annotator test window'`), 'the window to light up');
+    const box = await js(pick, `(({ x, y, width, height }) => ({ x, y, width, height }))(document.querySelector('#box').getBoundingClientRect())`);
+    assert.ok(Math.abs(box.x + box.width / 2 - spot.x) < 12 && Math.abs(box.width - 620) < 20 && Math.abs(box.height - 420) < 20, JSON.stringify(box));
+    await shot(pick, 'point-picker');
+    for (const type of ['mouseDown', 'mouseUp']) pick.webContents.sendInputEvent({ type, ...spot, button: 'left', clickCount: 1 });
+    const win = await ready();
+    const { width, height } = copies[before].getSize();
+    assert.ok(Math.abs(width - 620 * there.scaleFactor) < 30 && Math.abs(height - 420 * there.scaleFactor) < 30, `${width}x${height}`);
+    check(pixel(copies[before], width / 2, height * 0.8), [20, 90, 200], 'the window alone, without shade or outline', 20);
+    await key(win, 'Escape');
+    await closed();
+    pick = await begin();
+    await key(pick, 'Escape');
+    await until(() => !it.screenshots.picker, 'Esc to cancel');
+    assert.equal(copies.length, before + 1);
+  } finally {
+    it.screenshots.picker?.finish(null);
+    it.store.update({ screenshot: { windowPicker: 'list' } });
+  }
+});
+
 step('blur removes detail, black-out covers, both stay on the picture', async () => {
   it.runAction('shotWindow');
   const before = copies.length;
@@ -655,7 +690,7 @@ step('move tool: any drawing is dragged, deleted, copied and pasted', async () =
   // Esc gives up a move halfway, then lets go, and does not close the editor.
   const [bx, by] = await spot(0.1, 0.55);
   const send = (type, x, y, extra = {}) => win.webContents.sendInputEvent({ type, x, y, button: 'left', ...extra });
-  send('mouseMove', bx, by); send('mouseDown', bx, by, { clickCount: 1 });
+  send('mouseMove', bx, by); send('mouseDown', bx, by, { clickCount: 1 }); await sleep(100);
   const start = await frame();
   send('mouseMove', bx + 60, by + 60, { modifiers: ['leftButtonDown'] }); await sleep(100);
   assert.notDeepEqual(await frame(), start, 'moving');

@@ -155,6 +155,7 @@ for (const [name, rates] of [['gif', GIF_RATES], ['video', VIDEO_RATES]]) {
   $(`[data-setting="${name}.fps"]`).append(...rates.map((fps) => new Option(`${fps} per second`, fps)));
 }
 if (api.isMac) $('#video-sound').remove(); // see recorder.js
+if (api.isMac) $('#window-picker').remove(); // macOS has only the list, see screenshots.js
 
 const fields = [...document.querySelectorAll('[data-setting]')];
 const amount = (field, v) => ({ '%': `${Math.round(v * 100)}%`, px: `${v} px` })[field.dataset.unit] ?? `${Number(v)} s`;

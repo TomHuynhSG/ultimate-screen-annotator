@@ -8,6 +8,7 @@ import { lastSaveAs, newFile } from './files.js';
 import { captureHdrDisplay, captureHdrWindow } from './hdr.js';
 import { REGISTER_URL, deleteFromImgur, uploadToImgur } from './imgur.js';
 import { createRecorder } from './recorder.js';
+import { loadWin32 } from './win32.js';
 
 const isMac = process.platform === 'darwin';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -19,6 +20,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
  */
 export function createScreenshots(host) {
   let busy = false;
+  let win32 = null;
   let picker = null;          // { windows, finish(result), shots, purpose } while choosing
   const editors = new Map();  // webContents id -> { win, png, file, dirty, focused, asking, closing }
   const recorder = createRecorder({ ...host, reveal, updateCover });
@@ -111,7 +113,7 @@ export function createScreenshots(host) {
       let result;
       if (mode === 'window') {
         host.stopDrawing();
-        result = await pickWindow(here);
+        result = await (canPoint() ? pointAtWindow(here) : pickWindow(here));
       } else if (recording) {
         // Drawing goes on: explaining something with a pen is worth recording.
         const area = await pickArea(await captureDisplays(screen.getAllDisplays()), here, mode);
@@ -183,6 +185,57 @@ export function createScreenshots(host) {
       return win;
     });
     return choose(windows, { shots, here, purpose });
+  }
+
+  /** Finding out where the windows of other apps are has only been built for Windows. */
+  function canPoint() {
+    if (process.platform !== 'win32' || host.settings().screenshot.windowPicker !== 'point') return false;
+    try {
+      win32 ??= loadWin32();
+      return true;
+    } catch (err) {
+      console.error('Cannot look up windows, so showing the list:', err);
+      return false;
+    }
+  }
+
+  /** Cover every display with a see-through window, on which the window under the mouse lights up. */
+  function pointAtWindow(here) {
+    const displays = screen.getAllDisplays();
+    const windows = displays.map((display) => {
+      const win = new BrowserWindow({
+        ...host.floating, ...display.bounds, enableLargerThanScreen: true, webPreferences: host.webPreferences,
+      });
+      host.prepare(win);
+      host.floatAbove(win, 2);
+      win.setBounds(display.bounds);
+      win.loadFile(path.join(host.src, 'picker', 'point.html'));
+      return win;
+    });
+    return choose(windows, { shots: displays.map((display) => ({ display })), here, purpose: 'shot' });
+  }
+
+  /** The windows on a display, front to back, in its own coordinates. */
+  function windowsOn(display) {
+    // Our own cannot be chosen. Those that float are ignored; the others do cover what is behind them.
+    const own = new Map(BrowserWindow.getAllWindows().map((w) => [Number(w.getMediaSourceId().split(':')[1]), w.isMinimizable()]));
+    const area = screen.dipToScreenRect(null, display.bounds), scale = display.scaleFactor;
+    const windows = [];
+    for (const { hwnd, name } of win32.list()) {
+      if (own.get(hwnd) === false) continue;
+      const b = win32.bounds(hwnd);
+      if (!b || b.width < 1 || b.height < 1 || b.x >= area.x + area.width || b.y >= area.y + area.height
+        || b.x + b.width <= area.x || b.y + b.height <= area.y) continue;
+      windows.push({
+        id: own.has(hwnd) ? null : `window:${hwnd}:0`,
+        name,
+        x: (b.x - area.x) / scale,
+        y: (b.y - area.y) / scale,
+        width: b.width / scale,
+        height: b.height / scale,
+      });
+    }
+    return windows;
   }
 
   function pickWindow(here, purpose = 'shot') {
@@ -357,11 +410,19 @@ export function createScreenshots(host) {
     };
     picker.finish({ image: image.crop(crop), display });
   });
+  /** Where the picture will be shown: on the display where the window was clicked. */
+  const displayOf = (e) => picker.shots?.[picker.windows.indexOf(pickerWindow(e))].display ?? picker.here;
+  ipcMain.handle('picker:point-windows', (e) => {
+    if (!pickerWindow(e) || !picker.shots || !win32) return { windows: [], cursor: null };
+    const display = displayOf(e), { x, y } = screen.getCursorScreenPoint();
+    const here = screen.getDisplayNearestPoint({ x, y }).id === display.id;
+    return { windows: windowsOn(display), cursor: here ? { x: x - display.bounds.x, y: y - display.bounds.y } : null };
+  });
   ipcMain.handle('picker:windows', (e) => (pickerWindow(e) ? listWindows() : []));
   ipcMain.on('picker:window', (e, png) => {
     if (!pickerWindow(e) || picker.purpose !== 'shot') return;
     const image = nativeImage.createFromBuffer(Buffer.from(png));
-    picker.finish(image.isEmpty() ? null : { image, display: picker.here });
+    picker.finish(image.isEmpty() ? null : { image, display: displayOf(e) });
   });
   /** On an HDR monitor the picture is taken here; false means that the page has to do it. */
   ipcMain.handle('picker:hdr-window', async (e, id) => {
@@ -369,7 +430,7 @@ export function createScreenshots(host) {
     if (!hwnd || !pickerWindow(e) || picker.purpose !== 'shot') return false;
     const image = await captureHdrWindow(Number(hwnd));
     if (!image) return false;
-    if (pickerWindow(e)) picker.finish({ image, display: picker.here }); // unless cancelled meanwhile
+    if (pickerWindow(e)) picker.finish({ image, display: displayOf(e) }); // unless cancelled meanwhile
     return true;
   });
   ipcMain.on('picker:present', (e, id) => {

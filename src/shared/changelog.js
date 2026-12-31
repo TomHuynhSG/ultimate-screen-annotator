@@ -4,6 +4,14 @@
 
 export const CHANGELOG = [
   {
+    version: '1.20.0', date: '2026-12-31', title: 'Click a window to capture it, and a toolbar you can minimise',
+    added: [
+      'Screenshot a window by pointing at it (Windows): the window under your mouse lights up, and a click captures all of it, also the parts behind other windows. To choose from a list as before, go to Settings > Screenshots.',
+      'Minimise the toolbar with the small button next to its handle. One button stays, green while you draw. Click it to get the whole toolbar back.',
+      'Double-click the icon in the system tray (Windows) to bring back a toolbar that is hidden or minimised. Starting the app again does the same.',
+    ],
+  },
+  {
     version: '1.19.0', date: '2026-12-29', title: 'Four times as many shapes, and Select at the top',
     added: [
       'More shapes: the library grew from 156 to more than 650, on the screen and in the screenshot editor. New are callouts and banners, brackets and lines, signs, people, everyday things, nature, transport, charts, UML and data models, app design, mathematics, science and floor plans.',

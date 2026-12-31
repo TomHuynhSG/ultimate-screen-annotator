@@ -1,4 +1,4 @@
-import { toPng } from '../shared/png.js';
+import { capture } from './capture.js';
 
 const { picker } = window.annotator;
 const list = document.getElementById('list');
@@ -8,31 +8,6 @@ const HELP = presenting
   ? 'Your audience will see this window with your drawings on it. Minimised windows are not listed.'
   : 'Minimised windows are not listed. Drawings on top of the window are not included.';
 if (presenting) document.querySelector('h1').textContent = 'Which window do you want to present?';
-
-/**
- * Grab one frame of the window at its real size. (Electron's own window
- * thumbnails are always resampled, which blurs text.)
- */
-async function capture(id) {
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: false,
-    video: {
-      mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: id, maxWidth: 16384, maxHeight: 16384 },
-    },
-  });
-  try {
-    const reader = new MediaStreamTrackProcessor({ track: stream.getVideoTracks()[0] }).readable.getReader();
-    const late = new Promise((_, reject) => setTimeout(() => reject(new Error('timed out')), 4000));
-    const { value: frame } = await Promise.race([reader.read(), late]);
-    if (!frame) throw new Error('no picture');
-    const canvas = new OffscreenCanvas(frame.displayWidth, frame.displayHeight);
-    canvas.getContext('2d').drawImage(frame, 0, 0);
-    frame.close();
-    return await toPng(canvas);
-  } finally {
-    for (const track of stream.getTracks()) track.stop();
-  }
-}
 
 function image(src) {
   const img = new Image();

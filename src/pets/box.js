@@ -115,12 +115,14 @@ function report() {
 
 let press = null; // { what, x, y, dragging }
 bar.addEventListener('pointerdown', (e) => {
+  if (e.button === 0) finish(e); // the last one, if its end was never heard of
   const el = e.target.closest('[data-take]');
   if (!el || e.button !== 0) return;
   press = { what: el.dataset.take, x: e.clientX, y: e.clientY, dragging: false };
   bar.setPointerCapture(e.pointerId);
 });
 bar.addEventListener('pointermove', (e) => {
+  if (press && !(e.buttons & 1)) finish(e);
   if (!press || press.dragging || Math.hypot(e.clientX - press.x, e.clientY - press.y) < 5) return;
   press.dragging = true;
   pets.take(press.what);
@@ -134,6 +136,7 @@ function finish(e) {
 }
 bar.addEventListener('pointerup', finish);
 bar.addEventListener('pointercancel', finish);
+bar.addEventListener('lostpointercapture', finish); // the system can take the mouse away, and then there is no pointerup
 bar.addEventListener('click', (e) => {
   const el = e.target.closest('[data-order]');
   if (el) pets.order({ order: el.dataset.order, what: el.dataset.what ?? null, id: look.care?.id ?? null });

@@ -4,6 +4,9 @@ import { createRequire } from 'node:module';
 
 const DWMWA_EXTENDED_FRAME_BOUNDS = 9; // without the invisible border GetWindowRect includes
 const [GW_HWNDNEXT, GW_HWNDPREV] = [2, 3];
+const DWMWA_CLOAKED = 14; // there, but not shown: on another desktop, or an app that is asleep
+const GWL_EXSTYLE = -20;
+const [WS_EX_TRANSPARENT, WS_EX_TOOLWINDOW] = [0x20, 0x80];
 const HWND_BOTTOM = 1;
 const [SWP_NOSIZE, SWP_NOMOVE, SWP_NOACTIVATE] = [0x1, 0x2, 0x10];
 
@@ -73,8 +76,32 @@ export function loadWin32() {
   const setForeground = user32.func('__stdcall', 'SetForegroundWindow', 'bool', ['intptr']);
   const setPos = user32.func('__stdcall', 'SetWindowPos', 'bool', ['intptr', 'intptr', 'int', 'int', 'int', 'int', 'uint']);
   const getAttribute = dwmapi.func('__stdcall', 'DwmGetWindowAttribute', 'long', ['intptr', 'uint', koffi.out(koffi.pointer(RECT)), 'uint']);
+  const getFlag = dwmapi.func('__stdcall', 'DwmGetWindowAttribute', 'long', ['intptr', 'uint', koffi.out('uint *'), 'uint']);
+  const getTop = user32.func('__stdcall', 'GetTopWindow', 'intptr', ['intptr']);
+  const getLong = user32.func('__stdcall', 'GetWindowLongW', 'long', ['intptr', 'int']);
+  const getText = user32.func('__stdcall', 'GetWindowTextW', 'int', ['intptr', 'void *', 'int']);
+  const getClass = user32.func('__stdcall', 'GetClassNameW', 'int', ['intptr', 'void *', 'int']);
+  const text = (read, hwnd) => {
+    const buffer = Buffer.alloc(1024);
+    return buffer.toString('utf16le', 0, read(hwnd, buffer, buffer.length / 2) * 2);
+  };
+  const isCloaked = (hwnd) => {
+    const flag = [0];
+    return getFlag(hwnd, DWMWA_CLOAKED, flag, 4) === 0 && flag[0] !== 0;
+  };
 
   return {
+    /** The windows that the user can see, front to back: { hwnd, name }. Not the desktop and the taskbar. */
+    list() {
+      const found = [], seen = new Set();
+      for (let hwnd = Number(getTop(0)); hwnd && !seen.has(hwnd); hwnd = Number(getWindow(hwnd, GW_HWNDNEXT))) {
+        seen.add(hwnd); // the order can change while we go through it
+        if (!isVisible(hwnd) || isIconic(hwnd) || getLong(hwnd, GWL_EXSTYLE) & (WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW)) continue;
+        const name = text(getText, hwnd);
+        if (name && !isCloaked(hwnd) && text(getClass, hwnd) !== 'Progman') found.push({ hwnd, name });
+      }
+      return found;
+    },
     exists: isWindow,
     isMinimized: isIconic,
     active: () => Number(getForeground()),
